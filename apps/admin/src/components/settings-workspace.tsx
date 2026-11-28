@@ -73,11 +73,13 @@ export function SettingsWorkspaceShell({
   groups,
   defaultId,
   directoryLabel = "Settings directory",
+  sidebarMode = "inline",
   className,
 }: {
   groups: SettingsWorkspaceGroup[];
   defaultId?: string;
   directoryLabel?: string;
+  sidebarMode?: "inline" | "app";
   className?: string;
 }) {
   const router = useRouter({ warn: false });
@@ -217,9 +219,21 @@ export function SettingsWorkspaceShell({
 
   const ActiveComponent = activeItem?.component;
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeItem?.id) return;
+    window.dispatchEvent(
+      new CustomEvent("admin:settings-active", {
+        detail: { url: window.location.pathname, tab: activeItem.id },
+      })
+    );
+  }, [activeItem?.id]);
+
   return (
     <SettingsWorkspaceContext.Provider value={contextValue}>
-      <div className={cn("admin-settings-workspace", className)}>
+      <div
+        className={cn("admin-settings-workspace", className)}
+        data-sidebar-mode={sidebarMode}
+      >
         <nav aria-label={directoryLabel} className="admin-settings-sidebar">
           {groups.map((group) => (
             <div className="admin-settings-sidebar__group" key={group.id}>

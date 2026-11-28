@@ -24,7 +24,15 @@ import {
 import { LanguageSwitch } from "@workspace/ui/composed/language-switch";
 import { useTheme } from "@workspace/ui/integrations/theme";
 import { cn } from "@workspace/ui/lib/utils";
-import { Check, ChevronDown, Laptop, LogOut, Moon, Sun } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Laptop,
+  LogOut,
+  Moon,
+  Sun,
+} from "lucide-react";
 import React, { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AdminThemeSwitch } from "@/components/theme-switch";
@@ -34,6 +42,11 @@ import { Logout } from "@/utils/common";
 import packageJson from "../../../../package.json";
 import { AdminSearch } from "./admin-search";
 import { type NavItem, useNavs } from "./navs";
+import {
+  getDefaultSettingsTab,
+  isSettingsPath,
+  useSettingsNavGroups,
+} from "./settings-nav";
 import TimezoneSwitch from "./timezone-switch";
 
 function hasChildren(item: NavItem): item is NavItem & { items: NavItem[] } {
@@ -75,8 +88,18 @@ export function SidebarLeft({
   const { site } = common;
   const rawNavs = useNavs();
   const navs = useMemo(() => toSidebarNavs(rawNavs), [rawNavs]);
+  const settingsGroups = useSettingsNavGroups();
   const groupIdPrefix = React.useId();
   const pathname = useLocation({ select: (location) => location.pathname });
+  const settingsMode = isSettingsPath(pathname);
+  const lastAppPathRef = React.useRef("/dashboard");
+  const [activeSettingsTab, setActiveSettingsTab] = useState<string>(() => {
+    if (typeof window === "undefined") return getDefaultSettingsTab(pathname);
+    return (
+      new URLSearchParams(window.location.search).get("tab") ||
+      getDefaultSettingsTab(pathname)
+    );
+  });
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
   const applyTheme = useAdminThemeTransition();
@@ -196,6 +219,38 @@ export function SidebarLeft({
   React.useEffect(() => setOpenCollapsedGroup(null), [state, isMobile]);
 
   React.useEffect(() => {
+    if (!settingsMode && pathname.startsWith("/dashboard")) {
+      lastAppPathRef.current = pathname;
+    }
+  }, [pathname, settingsMode]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncTab = () => {
+      const param = new URLSearchParams(window.location.search).get("tab");
+      setActiveSettingsTab(param || getDefaultSettingsTab(pathname));
+    };
+    const handleTabChange = (event: Event) => {
+      const custom = event as CustomEvent<{ tab?: string; url?: string }>;
+      if (
+        custom.detail?.tab &&
+        (!custom.detail.url || custom.detail.url === window.location.pathname)
+      ) {
+        setActiveSettingsTab(custom.detail.tab);
+      }
+    };
+    syncTab();
+    window.addEventListener("popstate", syncTab);
+    window.addEventListener("admin:settings-tab", handleTabChange);
+    window.addEventListener("admin:settings-active", handleTabChange);
+    return () => {
+      window.removeEventListener("popstate", syncTab);
+      window.removeEventListener("admin:settings-tab", handleTabChange);
+      window.removeEventListener("admin:settings-active", handleTabChange);
+    };
+  }, [pathname]);
+
+  React.useEffect(() => {
     setOpenGroups((current) => {
       const next = { ...current };
       for (const nav of navs) {
@@ -220,7 +275,15 @@ export function SidebarLeft({
       updateActiveIndicator();
     });
     return () => cancelAnimationFrame(frame);
-  }, [openGroups, pathname, state, updateActiveIndicator, updateScrollEdges]);
+  }, [
+    openGroups,
+    pathname,
+    state,
+    settingsMode,
+    activeSettingsTab,
+    updateActiveIndicator,
+    updateScrollEdges,
+  ]);
 
   React.useLayoutEffect(() => {
     const element = scrollRef.current;
@@ -403,12 +466,32 @@ export function SidebarLeft({
     </DropdownMenu>
   );
 
+  const backToAppControl = (
+    <Link
+      aria-label={t("common.backToApp", "Back to app")}
+      className={cn(
+        "flex h-7 items-center gap-1.5 rounded-[5px] text-left font-medium text-[13px] text-sidebar-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isCollapsedDesktop
+          ? "mx-auto size-7 justify-center px-0"
+          : "min-w-0 flex-1 px-1.5"
+      )}
+      onClick={handleNavigate}
+      title={t("common.backToApp", "Back to app")}
+      to={lastAppPathRef.current as "/dashboard"}
+    >
+      <ArrowLeft className="size-3.5 shrink-0 text-sidebar-foreground/75" />
+      {!isCollapsedDesktop && (
+        <span className="truncate">{t("common.backToApp", "Back to app")}</span>
+      )}
+    </Link>
+  );
+
   return (
     <Sidebar className="admin-sidebar" collapsible="icon" {...props}>
       <SidebarHeader className="px-2.5 pt-2.5 pb-1.5">
         {isCollapsedDesktop ? (
           <div className="flex flex-col items-center gap-1">
-            {workspaceMenu}
+            {settingsMode ? backToAppControl : workspaceMenu}
             <AdminSearch enableShortcut variant="icon" />
             <SidebarTrigger
               aria-label={t("accessibility.toggleSidebar", "Toggle sidebar")}
@@ -417,7 +500,7 @@ export function SidebarLeft({
           </div>
         ) : (
           <div className="flex items-center justify-between gap-1">
-            {workspaceMenu}
+            {settingsMode ? backToAppControl : workspaceMenu}
             <div className="flex shrink-0 items-center gap-0.5">
               <AdminSearch enableShortcut variant="icon" />
               <SidebarTrigger
@@ -457,114 +540,171 @@ export function SidebarLeft({
           }
         />
         <SidebarMenu className="gap-0.5">
-          {isCollapsedDesktop
-            ? navs.map((nav) => (
-                <SidebarMenuItem className="py-0.5" key={getNavGroupKey(nav)}>
-                  {renderCollapsedItem(nav)}
-                </SidebarMenuItem>
-              ))
-            : navs.map((nav) => {
-                const NavIcon = nav.icon;
-                const groupKey = getNavGroupKey(nav);
-
-                if (!hasChildren(nav)) {
-                  return (
-                    <SidebarMenuItem className="mb-0.5" key={groupKey}>
-                      <SidebarMenuButton
-                        asChild={Boolean(nav.url)}
-                        className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
-                        isActive={isGroupActive(nav)}
-                        tooltip={nav.title}
-                      >
-                        {nav.url ? (
-                          <Link onClick={handleNavigate} to={nav.url}>
-                            {NavIcon ? (
-                              <NavIcon className="size-3.5 opacity-75" />
-                            ) : null}
-                            <span>{nav.title}</span>
-                          </Link>
-                        ) : (
-                          <>
-                            {NavIcon ? (
-                              <NavIcon className="size-3.5 opacity-75" />
-                            ) : null}
-                            <span>{nav.title}</span>
-                          </>
-                        )}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                }
-
-                const isOpen = openGroups[groupKey] ?? false;
-                const groupId = `${groupIdPrefix}-${navs.indexOf(nav)}`;
-                return (
-                  <SidebarGroup className="mt-2 p-0" key={groupKey}>
-                    <button
-                      aria-controls={groupId}
-                      aria-expanded={isOpen}
-                      className={cn(
-                        "flex h-6 w-full items-center gap-1 rounded-[5px] px-2 text-left font-medium text-[11.5px] text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        isGroupActive(nav) && "text-sidebar-foreground/80"
-                      )}
-                      onClick={() =>
-                        setOpenGroups((current) => ({
-                          ...current,
-                          [groupKey]: !isOpen,
-                        }))
-                      }
-                      type="button"
-                    >
-                      <span className="min-w-0 truncate">{nav.title}</span>
-                      <ChevronDown
-                        className={cn(
-                          "admin-sidebar-chevron size-3 shrink-0 opacity-65",
-                          !isOpen && "-rotate-90"
-                        )}
-                      />
-                    </button>
-                    <div
-                      className="admin-sidebar-group-motion"
-                      data-open={isOpen}
-                      id={groupId}
-                    >
-                      <div className="admin-sidebar-group-motion__inner">
-                        <SidebarGroupContent
-                          aria-hidden={!isOpen}
-                          inert={!isOpen}
-                        >
-                          <div className="mt-0.5 flex flex-col gap-0.5">
-                            {nav.items.map((item) => {
-                              const ItemIcon = item.icon;
-                              return (
-                                <SidebarMenuItem key={item.url || item.title}>
-                                  <SidebarMenuButton
-                                    asChild
-                                    className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
-                                    isActive={Boolean(
-                                      item.url && isActiveUrl(item.url)
-                                    )}
-                                  >
-                                    <Link
-                                      onClick={handleNavigate}
-                                      to={item.url || "/dashboard"}
-                                    >
-                                      {ItemIcon ? (
-                                        <ItemIcon className="size-3.5 opacity-75" />
-                                      ) : null}
-                                      <span>{item.title}</span>
-                                    </Link>
-                                  </SidebarMenuButton>
-                                </SidebarMenuItem>
-                              );
-                            })}
-                          </div>
-                        </SidebarGroupContent>
-                      </div>
+          {settingsMode
+            ? settingsGroups.map((group) => (
+                <SidebarGroup className="mt-2 first:mt-0 p-0" key={group.id}>
+                  {!isCollapsedDesktop && (
+                    <div className="flex h-6 items-center px-2 font-medium text-[11px] text-sidebar-foreground/50 uppercase tracking-[0.04em]">
+                      <span className="truncate">{group.title}</span>
                     </div>
-                  </SidebarGroup>
-                );
-              })}
+                  )}
+                  <div className="mt-0.5 flex flex-col gap-0.5">
+                    {group.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      const currentNormalized = normalize(pathname);
+                      const isSameRoute = currentNormalized === item.url;
+                      const isItemActive =
+                        isSameRoute && activeSettingsTab === item.id;
+                      return (
+                        <SidebarMenuItem key={`${item.url}:${item.id}`}>
+                          <SidebarMenuButton
+                            asChild
+                            className={cn(
+                              "relative h-7 rounded-[5px] font-normal text-[13px]",
+                              isCollapsedDesktop
+                                ? "mx-auto size-7 justify-center px-0"
+                                : "px-2"
+                            )}
+                            isActive={isItemActive}
+                            tooltip={item.title}
+                          >
+                            <Link
+                              onClick={(event) => {
+                                if (isSameRoute) {
+                                  event.preventDefault();
+                                  window.dispatchEvent(
+                                    new CustomEvent("admin:settings-tab", {
+                                      detail: { url: item.url, tab: item.id },
+                                    })
+                                  );
+                                }
+                                handleNavigate();
+                              }}
+                              search={{ tab: item.id }}
+                              to={item.url}
+                            >
+                              <ItemIcon className="size-3.5 shrink-0 opacity-75" />
+                              {isCollapsedDesktop ? (
+                                <span className="sr-only">{item.title}</span>
+                              ) : (
+                                <span className="truncate">{item.title}</span>
+                              )}
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </div>
+                </SidebarGroup>
+              ))
+            : isCollapsedDesktop
+              ? navs.map((nav) => (
+                  <SidebarMenuItem className="py-0.5" key={getNavGroupKey(nav)}>
+                    {renderCollapsedItem(nav)}
+                  </SidebarMenuItem>
+                ))
+              : navs.map((nav) => {
+                  const NavIcon = nav.icon;
+                  const groupKey = getNavGroupKey(nav);
+
+                  if (!hasChildren(nav)) {
+                    return (
+                      <SidebarMenuItem className="mb-0.5" key={groupKey}>
+                        <SidebarMenuButton
+                          asChild={Boolean(nav.url)}
+                          className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
+                          isActive={isGroupActive(nav)}
+                          tooltip={nav.title}
+                        >
+                          {nav.url ? (
+                            <Link onClick={handleNavigate} to={nav.url}>
+                              {NavIcon ? (
+                                <NavIcon className="size-3.5 opacity-75" />
+                              ) : null}
+                              <span>{nav.title}</span>
+                            </Link>
+                          ) : (
+                            <>
+                              {NavIcon ? (
+                                <NavIcon className="size-3.5 opacity-75" />
+                              ) : null}
+                              <span>{nav.title}</span>
+                            </>
+                          )}
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  }
+
+                  const isOpen = openGroups[groupKey] ?? false;
+                  const groupId = `${groupIdPrefix}-${navs.indexOf(nav)}`;
+                  return (
+                    <SidebarGroup className="mt-2 p-0" key={groupKey}>
+                      <button
+                        aria-controls={groupId}
+                        aria-expanded={isOpen}
+                        className={cn(
+                          "flex h-6 w-full items-center gap-1 rounded-[5px] px-2 text-left font-medium text-[11.5px] text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          isGroupActive(nav) && "text-sidebar-foreground/80"
+                        )}
+                        onClick={() =>
+                          setOpenGroups((current) => ({
+                            ...current,
+                            [groupKey]: !isOpen,
+                          }))
+                        }
+                        type="button"
+                      >
+                        <span className="min-w-0 truncate">{nav.title}</span>
+                        <ChevronDown
+                          className={cn(
+                            "admin-sidebar-chevron size-3 shrink-0 opacity-65",
+                            !isOpen && "-rotate-90"
+                          )}
+                        />
+                      </button>
+                      <div
+                        className="admin-sidebar-group-motion"
+                        data-open={isOpen}
+                        id={groupId}
+                      >
+                        <div className="admin-sidebar-group-motion__inner">
+                          <SidebarGroupContent
+                            aria-hidden={!isOpen}
+                            inert={!isOpen}
+                          >
+                            <div className="mt-0.5 flex flex-col gap-0.5">
+                              {nav.items.map((item) => {
+                                const ItemIcon = item.icon;
+                                return (
+                                  <SidebarMenuItem key={item.url || item.title}>
+                                    <SidebarMenuButton
+                                      asChild
+                                      className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
+                                      isActive={Boolean(
+                                        item.url && isActiveUrl(item.url)
+                                      )}
+                                    >
+                                      <Link
+                                        onClick={handleNavigate}
+                                        to={item.url || "/dashboard"}
+                                      >
+                                        {ItemIcon ? (
+                                          <ItemIcon className="size-3.5 opacity-75" />
+                                        ) : null}
+                                        <span>{item.title}</span>
+                                      </Link>
+                                    </SidebarMenuButton>
+                                  </SidebarMenuItem>
+                                );
+                              })}
+                            </div>
+                          </SidebarGroupContent>
+                        </div>
+                      </div>
+                    </SidebarGroup>
+                  );
+                })}
         </SidebarMenu>
       </SidebarContent>
 

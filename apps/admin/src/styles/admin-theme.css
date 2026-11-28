@@ -3897,3 +3897,242 @@ html.admin-console
   > .admin-pagination[data-variant="linear"] {
   padding-inline: 1rem;
 }
+
+/* Linear Settings Mode + Horizontal Setting Rows (Phase 4) */
+@media (min-width: 768px) {
+  .admin-settings-workspace[data-sidebar-mode="app"] {
+    display: block;
+  }
+
+  .admin-settings-workspace[data-sidebar-mode="app"] > .admin-settings-sidebar {
+    display: none;
+  }
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane {
+  max-width: 44rem;
+  margin-inline: auto;
+  padding-top: 0.25rem;
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane:has(
+    textarea,
+    .monaco-editor,
+    .cm-editor,
+    .w-md-editor,
+    [data-slot="tabs"]
+  ) {
+  max-width: 54rem;
+}
+
+html.admin-console
+  .admin-settings-workspace
+  .admin-settings-pane__header {
+  padding-bottom: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+html.admin-console
+  .admin-settings-workspace
+  .admin-settings-pane__title {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.625rem;
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane
+  .admin-settings-section__header {
+  padding: 0.75rem 1rem;
+  background: color-mix(in srgb, var(--muted) 30%, var(--card));
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane
+  [data-slot="form-item"] {
+  min-height: 0;
+  margin-top: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  border-radius: 0;
+  padding: 0.875rem 0;
+  background: transparent;
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane
+  .admin-settings-section
+  [data-slot="form-item"] {
+  padding-inline: 1rem;
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane
+  .admin-settings-section
+  [data-slot="form-item"]:last-child {
+  border-bottom: 0;
+}
+
+html.admin-console
+  .admin-settings-workspace[data-sidebar-mode="app"]
+  .admin-settings-pane
+  [data-slot="form-item"]
+  [role="switch"] {
+  float: none;
+  margin-top: 0;
+}
+
+@media (min-width: 640px) {
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [data-slot="form-label"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem);
+    align-items: center;
+    column-gap: 1.5rem;
+    row-gap: 0.25rem;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [data-slot="form-label"])
+    > [data-slot="form-label"] {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.84375rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [data-slot="form-label"])
+    > [data-slot="form-description"] {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+    color: var(--admin-text-secondary);
+    font-size: 0.78125rem;
+    line-height: 1.35;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [data-slot="form-label"])
+    > [data-slot="form-message"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [data-slot="form-label"])
+    > :not([data-slot="form-label"]):not([data-slot="form-description"]):not(
+      [data-slot="form-message"]
+    ) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    justify-self: end;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [role="switch"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(> [role="switch"])
+    > [role="switch"] {
+    width: auto;
+    align-self: center;
+    justify-self: end;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(
+      textarea,
+      .monaco-editor,
+      .cm-editor,
+      .w-md-editor,
+      [role="tablist"],
+      table
+    ),
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [class*="grid-cols-2"]
+    [data-slot="form-item"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.5rem;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(
+      textarea,
+      .monaco-editor,
+      .cm-editor,
+      .w-md-editor,
+      [role="tablist"],
+      table
+    )
+    > :not([data-slot="form-label"]):not([data-slot="form-description"]):not(
+      [data-slot="form-message"]
+    ),
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [class*="grid-cols-2"]
+    [data-slot="form-item"]
+    > :not([data-slot="form-label"]):not([data-slot="form-description"]):not(
+      [data-slot="form-message"]
+    ) {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: stretch;
+  }
+
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [data-slot="form-item"]:has(
+      textarea,
+      .monaco-editor,
+      .cm-editor,
+      .w-md-editor,
+      [role="tablist"],
+      table
+    )
+    > [data-slot="form-description"],
+  html.admin-console
+    .admin-settings-workspace[data-sidebar-mode="app"]
+    .admin-settings-pane
+    [class*="grid-cols-2"]
+    [data-slot="form-item"]
+    > [data-slot="form-description"] {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}

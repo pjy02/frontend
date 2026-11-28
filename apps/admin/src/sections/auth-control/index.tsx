@@ -143,6 +143,7 @@ export default function AuthControl() {
         defaultId="email"
         directoryLabel={t("pageTitle", "Authentication Control")}
         groups={groups}
+        sidebarMode="app"
       />
     </div>
   );

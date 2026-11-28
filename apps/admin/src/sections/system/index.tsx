@@ -154,6 +154,7 @@ export default function System() {
         defaultId="site"
         directoryLabel={t("pageTitle", "System Settings")}
         groups={groups}
+        sidebarMode="app"
       />
     </div>
   );
