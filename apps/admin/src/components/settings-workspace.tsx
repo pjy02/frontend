@@ -177,10 +177,24 @@ export function SettingsWorkspaceShell({
         requestSelect(nextTab);
       }
     };
+    const handleTabEvent = (event: Event) => {
+      const custom = event as CustomEvent<{ tab?: string; url?: string }>;
+      const nextTab = custom.detail?.tab;
+      if (
+        nextTab &&
+        validIds.has(nextTab) &&
+        nextTab !== activeIdRef.current &&
+        (!custom.detail?.url || custom.detail.url === window.location.pathname)
+      ) {
+        requestSelect(nextTab);
+      }
+    };
     window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener("admin:settings-tab", handleTabEvent);
     const unsubscribe = router?.subscribe?.("onResolved", syncFromUrl);
     return () => {
       window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener("admin:settings-tab", handleTabEvent);
       unsubscribe?.();
     };
   }, [requestSelect, router, validIds]);

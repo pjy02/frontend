@@ -53,6 +53,7 @@
   --admin-surface: #ffffff;
   --admin-surface-subtle: #f6f7f9;
   --admin-surface-hover: #edeff2;
+  --admin-surface-active: #e8eaee;
   --admin-text-secondary: #555c68;
   --admin-text-tertiary: #626a78;
   --admin-success: #157347;
@@ -315,6 +316,7 @@
   --admin-surface: #0f1012;
   --admin-surface-subtle: #15171c;
   --admin-surface-hover: #1b1e24;
+  --admin-surface-active: #20232a;
   --admin-text-secondary: #98a0ad;
   --admin-text-tertiary: #8c94a3;
   --admin-success: #6ee7a0;
@@ -340,7 +342,7 @@ html.admin-console.dark body {
 }
 
 html.admin-console body {
-  overflow-x: hidden;
+  overflow-x: clip;
   color: var(--foreground);
   font-family: var(--admin-font-sans);
   font-feature-settings:
@@ -1231,7 +1233,7 @@ html.admin-console [data-sonner-toast][data-type="success"] [data-icon] {
 
 .admin-content {
   min-height: calc(100svh - 3.75rem);
-  overflow: auto;
+  overflow: visible;
 }
 
 .admin-content__inner {
@@ -2538,8 +2540,8 @@ html.admin-console
 }
 
 .admin-protocol-rail__dot[data-status="enabled"] {
-  border-color: var(--admin-status-success);
-  background: var(--admin-status-success);
+  border-color: var(--admin-success);
+  background: var(--admin-success);
 }
 
 .admin-protocol-rail__dot[data-status="error"] {
@@ -3369,7 +3371,7 @@ html.admin-console .admin-pro-table[data-tablet-layout] {
 .admin-settings-pane {
   display: flex;
   flex-direction: column;
-  max-width: 48rem;
+  max-width: 56rem;
   min-width: 0;
   gap: 0;
 }
@@ -3410,6 +3412,14 @@ html.admin-console .admin-pro-table[data-tablet-layout] {
   > [data-slot="scroll-area-viewport"] {
   overflow: visible !important;
   height: auto !important;
+}
+
+.admin-settings-pane
+  > [data-slot="scroll-area"]
+  > [data-slot="scroll-area-viewport"]
+  > div {
+  display: block !important;
+  min-width: 0 !important;
 }
 
 .admin-settings-pane

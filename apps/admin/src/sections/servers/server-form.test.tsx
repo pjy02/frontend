@@ -320,4 +320,66 @@ describe("server editor protocol preservation", () => {
       }),
     ]);
   });
+
+  it("preserves already-enabled VLESS settings when switching to and configuring AnyTLS", async () => {
+    const submit = vi.fn().mockResolvedValue(true);
+    render(
+      <ServerForm
+        initialValues={{
+          id: 9,
+          name: "Multi-Protocol",
+          address: "203.0.113.99",
+          protocols: [{ ...reality, enable: true }],
+        }}
+        onSubmit={submit}
+        open
+        title="Edit Server"
+      />
+    );
+
+    const vlessPort = document.querySelector<HTMLInputElement>(
+      '[name="protocols.2.port"]'
+    );
+    expect(vlessPort?.value).toBe("443");
+
+    fireEvent.click(screen.getByRole("button", { name: /anytls/i }));
+    fireEvent.click(screen.getByRole("switch", { name: "Enable anytls" }));
+
+    const anytlsPort = document.querySelector<HTMLInputElement>(
+      '[name="protocols.6.port"]'
+    );
+    const anytlsSni = document.querySelector<HTMLInputElement>(
+      '[name="protocols.6.sni"]'
+    );
+    expect(anytlsPort).not.toBeNull();
+    expect(anytlsSni).not.toBeNull();
+    fireEvent.change(anytlsPort!, { target: { value: "8443" } });
+    fireEvent.change(anytlsSni!, { target: { value: "anytls.example.com" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /vless/i }));
+    const vlessPortAfter = document.querySelector<HTMLInputElement>(
+      '[name="protocols.2.port"]'
+    );
+    expect(vlessPortAfter?.value).toBe("443");
+
+    await save();
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0]![0].protocols).toEqual([
+      expect.objectContaining({
+        type: "vless",
+        enable: true,
+        port: 443,
+        security: "reality",
+        sni: reality.sni,
+        reality_private_key: reality.reality_private_key,
+        reality_public_key: reality.reality_public_key,
+      }),
+      expect.objectContaining({
+        type: "anytls",
+        enable: true,
+        port: 8443,
+        sni: "anytls.example.com",
+      }),
+    ]);
+  });
 });

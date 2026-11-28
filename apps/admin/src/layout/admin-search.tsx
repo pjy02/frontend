@@ -27,102 +27,136 @@ interface SearchItem {
 const SETTING_SHORTCUTS = [
   {
     id: "site",
+    ns: "system",
+    titleKey: "site.title",
     title: "Site Configuration",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "currency",
+    ns: "system",
+    titleKey: "currency.title",
     title: "Currency Settings",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "tos",
+    ns: "system",
+    titleKey: "tos.title",
     title: "Terms of Service",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "privacy",
+    ns: "system",
+    titleKey: "privacyPolicy.title",
     title: "Privacy Policy",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "register",
+    ns: "system",
+    titleKey: "register.title",
     title: "Registration Settings",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "invite",
+    ns: "system",
+    titleKey: "invite.title",
     title: "Invite & Referral",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "verify",
+    ns: "system",
+    titleKey: "verify.title",
     title: "Turnstile Verification",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "verify-code",
+    ns: "system",
+    titleKey: "verifyCode.title",
     title: "Verification Code Rules",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "log-cleanup",
+    ns: "system",
+    titleKey: "logCleanup.title",
     title: "Log Cleanup Policy",
     url: "/dashboard/system",
     kind: "system",
   },
   {
     id: "email",
+    ns: "auth-control",
+    titleKey: "email.title",
     title: "Email Delivery Settings",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "phone",
+    ns: "auth-control",
+    titleKey: "phone.title",
     title: "Phone & SMS Settings",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "apple",
+    ns: "auth-control",
+    titleKey: "apple.title",
     title: "Apple Sign-In",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "google",
+    ns: "auth-control",
+    titleKey: "google.title",
     title: "Google Sign-In",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "facebook",
+    ns: "auth-control",
+    titleKey: "facebook.title",
     title: "Facebook Sign-In",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "github",
+    ns: "auth-control",
+    titleKey: "github.title",
     title: "GitHub Sign-In",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "telegram",
+    ns: "auth-control",
+    titleKey: "telegram.title",
     title: "Telegram Auth",
     url: "/dashboard/auth-control",
     kind: "auth",
   },
   {
     id: "device",
+    ns: "auth-control",
+    titleKey: "device.title",
     title: "Device Authentication",
     url: "/dashboard/auth-control",
     kind: "auth",
@@ -154,7 +188,7 @@ function flattenNavs(navs: NavItem[]): SearchItem[] {
 }
 
 export function AdminSearch() {
-  const { t } = useTranslation("components");
+  const { t } = useTranslation(["components", "system", "auth-control"]);
   const navs = useNavs();
   const navigate = useNavigate();
   const applyTheme = useAdminThemeTransition();
@@ -196,6 +230,11 @@ export function AdminSearch() {
   const goToSetting = (url: string, tab: string) => {
     setOpen(false);
     navigate({ to: url as "/dashboard", search: { tab } as never });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("admin:settings-tab", { detail: { url, tab } })
+      );
+    }
   };
 
   const switchTheme = (next: "light" | "dark" | "system") => {
@@ -265,44 +304,48 @@ export function AdminSearch() {
             </CommandGroup>
           ))}
           <CommandSeparator />
-          <CommandGroup heading="Settings">
+          <CommandGroup heading={t("system:pageTitle", "System Settings")}>
             {SETTING_SHORTCUTS.map((setting) => {
-              const Icon = setting.kind === "system" ? Settings : Shield;
+              const SettingIcon = setting.kind === "system" ? Settings : Shield;
+              const localizedTitle = t(
+                `${setting.ns}:${setting.titleKey}`,
+                setting.title
+              );
               return (
                 <CommandItem
                   key={setting.id}
                   onSelect={() => goToSetting(setting.url, setting.id)}
-                  value={`settings ${setting.id} ${setting.title}`}
+                  value={`settings ${setting.id} ${setting.title} ${localizedTitle}`}
                 >
-                  <Icon className="size-4 text-muted-foreground" />
-                  <span>{setting.title}</span>
+                  <SettingIcon className="size-4 text-muted-foreground" />
+                  <span>{localizedTitle}</span>
                   <CommandShortcut>↵</CommandShortcut>
                 </CommandItem>
               );
             })}
           </CommandGroup>
           <CommandSeparator />
-          <CommandGroup heading="Theme">
+          <CommandGroup heading={t("components:theme.toggle", "Toggle theme")}>
             <CommandItem
               onSelect={() => switchTheme("light")}
-              value="theme light appearance"
+              value={`theme light appearance ${t("components:theme.light", "Light")}`}
             >
               <Sun className="size-4 text-muted-foreground" />
-              <span>Light</span>
+              <span>{t("components:theme.light", "Light")}</span>
             </CommandItem>
             <CommandItem
               onSelect={() => switchTheme("dark")}
-              value="theme dark appearance"
+              value={`theme dark appearance ${t("components:theme.dark", "Dark")}`}
             >
               <Moon className="size-4 text-muted-foreground" />
-              <span>Dark</span>
+              <span>{t("components:theme.dark", "Dark")}</span>
             </CommandItem>
             <CommandItem
               onSelect={() => switchTheme("system")}
-              value="theme system auto appearance"
+              value={`theme system auto appearance ${t("components:theme.system", "System")}`}
             >
               <Laptop className="size-4 text-muted-foreground" />
-              <span>System</span>
+              <span>{t("components:theme.system", "System")}</span>
             </CommandItem>
           </CommandGroup>
         </CommandList>

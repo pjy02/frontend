@@ -734,7 +734,8 @@ export default function Statistics() {
             >
               <div
                 className={cn(
-                  "dashboard-kpi-strip grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card",
+                  "dashboard-kpi-strip grid overflow-hidden rounded-lg border border-border bg-card",
+                  entry.ids.length === 1 ? "grid-cols-1" : "grid-cols-2",
                   KPI_GRID_COLS[entry.ids.length] ?? "xl:grid-cols-4"
                 )}
               >
@@ -744,7 +745,10 @@ export default function Statistics() {
                     data-dashboard-module={id}
                     key={id}
                   >
-                    <DashboardCardEntrance index={entry.startIndex + offset}>
+                    <DashboardCardEntrance
+                      className="flex h-full flex-col justify-between"
+                      index={entry.startIndex + offset}
+                    >
                       {modules[id]}
                       {moduleSources[id] && (
                         <div className="space-y-1 px-4 pb-2.5">

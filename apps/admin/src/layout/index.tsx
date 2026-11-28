@@ -91,7 +91,7 @@ export default function DashboardLayout() {
           {t("accessibility.skipToContent", "Skip to main content")}
         </button>
         <SidebarLeft />
-        <SidebarInset className="admin-main relative flex-grow overflow-hidden">
+        <SidebarInset className="admin-main relative flex-grow overflow-x-clip">
           <Header />
           <main
             className="admin-content flex-grow outline-none"

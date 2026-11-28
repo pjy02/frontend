@@ -1,3 +1,4 @@
+import { cn } from "@workspace/ui/lib/utils";
 import {
   animate,
   type MotionValue,
@@ -258,9 +259,11 @@ export function DashboardHeightRegion({ children }: { children: ReactNode }) {
 /** First-mount micro-stagger for Dashboard grid modules; never replays on updates. */
 export function DashboardCardEntrance({
   children,
+  className,
   index,
 }: {
   children: ReactNode;
+  className?: string;
   index: number;
 }) {
   const { reducedMotion, presets } = useAdminMotion();
@@ -294,7 +297,7 @@ export function DashboardCardEntrance({
   }, [index, presets.dataEnter, reducedMotion]);
 
   return (
-    <div className="min-w-0" ref={ref}>
+    <div className={cn("min-w-0", className)} ref={ref}>
       {children}
     </div>
   );

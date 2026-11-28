@@ -451,7 +451,7 @@ function renderFieldsByGroup(
           control={control}
           field={field}
           form={form}
-          key={field.name}
+          key={`${protocolIndex}.${field.name}`}
           protocolData={protocolData}
           protocolIndex={protocolIndex}
         />
@@ -535,6 +535,8 @@ export default function ServerForm(props: ServerFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const revealProtocolError = useRef(false);
   const open = controlledOpen ?? internalOpen;
+  const previousOpenRef = useRef(open);
+  const previousServerIdRef = useRef(initialValues?.id);
 
   const setOpen = (nextOpen: boolean) => {
     if (controlledOpen === undefined) {
@@ -565,6 +567,20 @@ export default function ServerForm(props: ServerFormProps) {
   );
   const uneditableProtocols = getUneditableProtocols(initialValues?.protocols);
   const serverId = initialValues?.id;
+
+  useEffect(() => {
+    const openedNow = open && !previousOpenRef.current;
+    const serverChanged = previousServerIdRef.current !== serverId;
+    if (openedNow || serverChanged) {
+      const firstEnabled = initialValues?.protocols?.find(
+        (protocol) =>
+          protocol?.enable && PROTOCOLS.includes(protocol.type as ProtocolType)
+      )?.type as ProtocolType | undefined;
+      setSelectedProtocol(firstEnabled ?? PROTOCOLS[0]);
+    }
+    previousOpenRef.current = open;
+    previousServerIdRef.current = serverId;
+  }, [initialValues?.protocols, open, serverId]);
 
   useEffect(() => {
     if (open && serverId) fetchNodes();
@@ -1072,7 +1088,7 @@ export default function ServerForm(props: ServerFormProps) {
                   })}
                 </div>
 
-                <div className="admin-protocol-canvas">
+                <div className="admin-protocol-canvas" key={activeProtocolType}>
                   <div className="admin-protocol-canvas__header">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-semibold text-foreground text-sm capitalize tracking-[-0.01em]">
