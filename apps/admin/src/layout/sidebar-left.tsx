@@ -3,6 +3,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import {
@@ -15,19 +17,22 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
+  SidebarTrigger,
   useSidebar,
 } from "@workspace/ui/components/sidebar";
 import { LanguageSwitch } from "@workspace/ui/composed/language-switch";
+import { useTheme } from "@workspace/ui/integrations/theme";
 import { cn } from "@workspace/ui/lib/utils";
-import { ChevronDown } from "lucide-react";
-import React, { type CSSProperties, useState } from "react";
+import { Check, ChevronDown, Laptop, LogOut, Moon, Sun } from "lucide-react";
+import React, { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminThemeSwitch } from "@/components/theme-switch";
+import { useAdminThemeTransition } from "@/components/theme-transition-provider";
 import { useGlobalStore } from "@/stores/global";
+import { Logout } from "@/utils/common";
 import packageJson from "../../../../package.json";
+import { AdminSearch } from "./admin-search";
 import { type NavItem, useNavs } from "./navs";
 import TimezoneSwitch from "./timezone-switch";
 
@@ -46,30 +51,53 @@ function getNavGroupKey(nav: NavItem) {
   );
 }
 
+function toSidebarNavs(navs: NavItem[]): NavItem[] {
+  return navs.map((nav) => {
+    if (
+      nav.items?.length &&
+      nav.items.every((item) => item.url?.startsWith("/dashboard/log/"))
+    ) {
+      return {
+        title: nav.title,
+        url: "/dashboard/log/admin",
+        icon: nav.icon,
+      };
+    }
+    return nav;
+  });
+}
+
 export function SidebarLeft({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
-  const { common } = useGlobalStore();
-  const { t } = useTranslation("components");
+  const { common, user } = useGlobalStore();
+  const { t } = useTranslation(["components", "auth"]);
   const { site } = common;
-  const navs = useNavs();
+  const rawNavs = useNavs();
+  const navs = useMemo(() => toSidebarNavs(rawNavs), [rawNavs]);
   const groupIdPrefix = React.useId();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { state, isMobile, setOpenMobile } = useSidebar();
+  const { theme, setTheme } = useTheme();
+  const applyTheme = useAdminThemeTransition();
+  const identifier = user?.auth_methods?.[0]?.auth_identifier || "Admin";
   const [openCollapsedGroup, setOpenCollapsedGroup] = useState<string | null>(
     null
   );
   const navigationClosing = React.useRef(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
-      navs.filter(hasChildren).map((nav) => [
-        getNavGroupKey(nav),
-        nav.items.some(
-          (item) =>
-            item.url &&
-            (pathname === item.url || pathname.startsWith(`${item.url}/`))
-        ) || (nav.defaultOpen ?? true),
-      ])
+      navs
+        .filter(hasChildren)
+        .map((nav) => [
+          getNavGroupKey(nav),
+          nav.items.some(
+            (item) =>
+              item.url &&
+              (pathname === item.url || pathname.startsWith(`${item.url}/`))
+          ) ||
+            (nav.defaultOpen ?? true),
+        ])
     )
   );
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -99,7 +127,7 @@ export function SidebarLeft({
       const container = scrollRef.current;
       if (!container) return;
       let active = container.querySelector<HTMLElement>(
-        '[data-sidebar="menu-button"][data-active="true"], [data-sidebar="menu-sub-button"][data-active="true"]'
+        '[data-sidebar="menu-button"][data-active="true"]'
       );
       const closedGroup = active?.closest<HTMLElement>(
         '.admin-sidebar-group-motion[data-open="false"]'
@@ -135,6 +163,12 @@ export function SidebarLeft({
     const currentPath = normalize(pathname);
     const target = normalize(url);
     if (target === "/dashboard") return currentPath === target;
+    if (
+      target === "/dashboard/log/admin" &&
+      currentPath.startsWith("/dashboard/log")
+    ) {
+      return true;
+    }
     return currentPath === target || currentPath.startsWith(`${target}/`);
   };
 
@@ -148,6 +182,14 @@ export function SidebarLeft({
     setOpenCollapsedGroup(null);
     if (isMobile) {
       setOpenMobile(false);
+    }
+  };
+
+  const switchTheme = (next: "light" | "dark" | "system") => {
+    if (applyTheme) {
+      applyTheme(next, null);
+    } else {
+      setTheme(next);
     }
   };
 
@@ -204,12 +246,12 @@ export function SidebarLeft({
       return (
         <SidebarMenuButton
           asChild
-          className="mx-auto size-8 justify-center rounded-md"
+          className="mx-auto size-7 justify-center rounded-[5px]"
           isActive={isActiveUrl(nav.url)}
           tooltip={nav.title}
         >
           <Link onClick={handleNavigate} to={nav.url}>
-            {NavIcon ? <NavIcon className="size-[15px]" /> : null}
+            {NavIcon ? <NavIcon className="size-3.5" /> : null}
             <span className="sr-only">{nav.title}</span>
           </Link>
         </SidebarMenuButton>
@@ -227,17 +269,17 @@ export function SidebarLeft({
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
             aria-label={nav.title}
-            className="mx-auto size-8 justify-center rounded-md"
+            className="mx-auto size-7 justify-center rounded-[5px]"
             isActive={isGroupActive(nav)}
           >
-            {NavIcon ? <NavIcon className="size-[15px]" /> : null}
+            {NavIcon ? <NavIcon className="size-3.5" /> : null}
             <span className="sr-only">{nav.title}</span>
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
           aria-label={nav.title}
-          className="z-[60] w-64 overflow-hidden p-0"
+          className="z-[60] w-56 overflow-hidden p-0"
           collisionPadding={8}
           onCloseAutoFocus={(event) => {
             if (!navigationClosing.current) return;
@@ -247,20 +289,20 @@ export function SidebarLeft({
           side="right"
           sideOffset={10}
         >
-          <div className="flex items-center gap-2 border-b px-3 py-2.5">
+          <div className="flex items-center gap-2 border-b px-3 py-2">
             {NavIcon ? (
-              <NavIcon className="size-4 text-muted-foreground" />
+              <NavIcon className="size-3.5 text-muted-foreground" />
             ) : null}
-            <span className="truncate font-semibold text-sm">{nav.title}</span>
+            <span className="truncate font-medium text-xs">{nav.title}</span>
           </div>
-          <div className="p-1.5">
+          <div className="p-1">
             {nav.items?.map((item) => {
               const ItemIcon = item.icon;
               return (
                 <DropdownMenuItem asChild key={item.url || item.title}>
                   <Link
                     className={cn(
-                      "flex min-h-9 items-center gap-2 rounded-md px-2.5 text-sm transition-colors",
+                      "flex h-7 items-center gap-2 rounded-[5px] px-2 text-[13px] transition-colors",
                       item.url && isActiveUrl(item.url)
                         ? "bg-accent font-medium text-accent-foreground"
                         : "text-foreground hover:bg-muted"
@@ -269,7 +311,7 @@ export function SidebarLeft({
                     to={item.url || "/dashboard"}
                   >
                     {ItemIcon ? (
-                      <ItemIcon className="size-4 text-muted-foreground" />
+                      <ItemIcon className="size-3.5 text-muted-foreground" />
                     ) : null}
                     <span className="truncate">{item.title}</span>
                   </Link>
@@ -282,40 +324,113 @@ export function SidebarLeft({
     );
   };
 
+  const isCollapsedDesktop = !isMobile && state === "collapsed";
+
+  const workspaceMenu = (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label={site.site_name || "PPanel"}
+          className={cn(
+            "flex h-7 items-center gap-1.5 rounded-[5px] text-left font-medium text-[13px] text-sidebar-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isCollapsedDesktop
+              ? "mx-auto size-7 justify-center px-0"
+              : "min-w-0 flex-1 px-1.5"
+          )}
+          type="button"
+        >
+          <div className="flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-card ring-1 ring-border">
+            <img
+              alt=""
+              className="size-3.5 object-contain"
+              height={14}
+              src={site.site_logo || "/favicon.svg"}
+              width={14}
+            />
+          </div>
+          {!isCollapsedDesktop && (
+            <>
+              <span className="min-w-0 flex-1 truncate tracking-[-0.01em]">
+                {site.site_name || "PPanel"}
+              </span>
+              <ChevronDown className="size-3 shrink-0 text-sidebar-foreground/55" />
+            </>
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56" sideOffset={6}>
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex flex-col gap-0.5">
+            <span className="truncate font-medium text-foreground text-xs">
+              {site.site_name || "PPanel"}
+            </span>
+            {user ? (
+              <span className="truncate text-[11px] text-muted-foreground">
+                {identifier}
+              </span>
+            ) : null}
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="py-1 font-normal text-[11px] text-muted-foreground">
+          {t("theme.toggle", "Toggle theme")}
+        </DropdownMenuLabel>
+        <DropdownMenuItem onClick={() => switchTheme("light")}>
+          <Sun className="size-3.5 text-muted-foreground" />
+          <span className="flex-1">{t("theme.light", "Light")}</span>
+          {theme === "light" && <Check className="size-3.5" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => switchTheme("dark")}>
+          <Moon className="size-3.5 text-muted-foreground" />
+          <span className="flex-1">{t("theme.dark", "Dark")}</span>
+          {theme === "dark" && <Check className="size-3.5" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => switchTheme("system")}>
+          <Laptop className="size-3.5 text-muted-foreground" />
+          <span className="flex-1">{t("theme.system", "System")}</span>
+          {theme === "system" && <Check className="size-3.5" />}
+        </DropdownMenuItem>
+        {user ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive" onClick={Logout}>
+              <LogOut className="size-3.5" />
+              <span>{t("auth:logout", "Logout")}</span>
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <Sidebar className="admin-sidebar" collapsible="icon" {...props}>
-      <SidebarHeader className="px-2.5 pt-2.5 pb-1">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              className="h-9 rounded-md px-2 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-1!"
-              size="lg"
-              tooltip={site.site_name || "PPanel"}
-            >
-              <Link onClick={handleNavigate} to="/dashboard">
-                <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-card shadow-2xs ring-1 ring-border">
-                  <img
-                    alt=""
-                    className="size-4 object-contain"
-                    height={16}
-                    src={site.site_logo || "/favicon.svg"}
-                    width={16}
-                  />
-                </div>
-                <div className="min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-                  <div className="truncate font-semibold text-[13px] tracking-[-0.01em]">
-                    {site.site_name || "PPanel"}
-                  </div>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarHeader className="px-2.5 pt-2.5 pb-1.5">
+        {isCollapsedDesktop ? (
+          <div className="flex flex-col items-center gap-1">
+            {workspaceMenu}
+            <AdminSearch enableShortcut variant="icon" />
+            <SidebarTrigger
+              aria-label={t("accessibility.toggleSidebar", "Toggle sidebar")}
+              className="size-[26px] rounded-[5px] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            />
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-1">
+            {workspaceMenu}
+            <div className="flex shrink-0 items-center gap-0.5">
+              <AdminSearch enableShortcut variant="icon" />
+              <SidebarTrigger
+                aria-label={t("accessibility.toggleSidebar", "Toggle sidebar")}
+                className="size-[26px] rounded-[5px] text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              />
+            </div>
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent
-        className="admin-sidebar-scroll px-2 py-2"
+        className="admin-sidebar-scroll px-2 py-1.5"
         data-can-scroll-down={scrollEdges.down}
         data-can-scroll-up={scrollEdges.up}
         onScroll={updateScrollEdges}
@@ -341,13 +456,10 @@ export function SidebarLeft({
             } as CSSProperties
           }
         />
-        <SidebarMenu>
-          {!isMobile && state === "collapsed"
+        <SidebarMenu className="gap-0.5">
+          {isCollapsedDesktop
             ? navs.map((nav) => (
-                <SidebarMenuItem
-                  className="py-0.5"
-                  key={getNavGroupKey(nav)}
-                >
+                <SidebarMenuItem className="py-0.5" key={getNavGroupKey(nav)}>
                   {renderCollapsedItem(nav)}
                 </SidebarMenuItem>
               ))
@@ -360,21 +472,21 @@ export function SidebarLeft({
                     <SidebarMenuItem className="mb-0.5" key={groupKey}>
                       <SidebarMenuButton
                         asChild={Boolean(nav.url)}
-                        className="relative h-8 rounded-md px-2.5 text-[13px]"
+                        className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
                         isActive={isGroupActive(nav)}
                         tooltip={nav.title}
                       >
                         {nav.url ? (
                           <Link onClick={handleNavigate} to={nav.url}>
                             {NavIcon ? (
-                              <NavIcon className="size-[15px] opacity-80" />
+                              <NavIcon className="size-3.5 opacity-75" />
                             ) : null}
                             <span>{nav.title}</span>
                           </Link>
                         ) : (
                           <>
                             {NavIcon ? (
-                              <NavIcon className="size-[15px] opacity-80" />
+                              <NavIcon className="size-3.5 opacity-75" />
                             ) : null}
                             <span>{nav.title}</span>
                           </>
@@ -387,36 +499,30 @@ export function SidebarLeft({
                 const isOpen = openGroups[groupKey] ?? false;
                 const groupId = `${groupIdPrefix}-${navs.indexOf(nav)}`;
                 return (
-                  <SidebarGroup className="p-0 pb-0.5" key={groupKey}>
-                    <SidebarMenuButton
+                  <SidebarGroup className="mt-2 p-0" key={groupKey}>
+                    <button
                       aria-controls={groupId}
                       aria-expanded={isOpen}
                       className={cn(
-                        "relative h-8 rounded-md px-2.5 text-[13px]",
-                        isGroupActive(nav) &&
-                          "font-medium text-sidebar-accent-foreground"
+                        "flex h-6 w-full items-center gap-1 rounded-[5px] px-2 text-left font-medium text-[11.5px] text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isGroupActive(nav) && "text-sidebar-foreground/80"
                       )}
-                      isActive={false}
                       onClick={() =>
                         setOpenGroups((current) => ({
                           ...current,
                           [groupKey]: !isOpen,
                         }))
                       }
+                      type="button"
                     >
-                      {NavIcon ? (
-                        <NavIcon className="size-[15px] opacity-80" />
-                      ) : null}
-                      <span className="min-w-0 flex-1 truncate">
-                        {nav.title}
-                      </span>
+                      <span className="min-w-0 truncate">{nav.title}</span>
                       <ChevronDown
                         className={cn(
-                          "admin-sidebar-chevron size-3.5 text-sidebar-foreground/50",
+                          "admin-sidebar-chevron size-3 shrink-0 opacity-65",
                           !isOpen && "-rotate-90"
                         )}
                       />
-                    </SidebarMenuButton>
+                    </button>
                     <div
                       className="admin-sidebar-group-motion"
                       data-open={isOpen}
@@ -427,16 +533,14 @@ export function SidebarLeft({
                           aria-hidden={!isOpen}
                           inert={!isOpen}
                         >
-                          <SidebarMenuSub className="my-0.5 border-sidebar-border/70">
+                          <div className="mt-0.5 flex flex-col gap-0.5">
                             {nav.items.map((item) => {
                               const ItemIcon = item.icon;
                               return (
-                                <SidebarMenuSubItem
-                                  key={item.url || item.title}
-                                >
-                                  <SidebarMenuSubButton
+                                <SidebarMenuItem key={item.url || item.title}>
+                                  <SidebarMenuButton
                                     asChild
-                                    className="relative h-[30px] rounded-md text-[13px]"
+                                    className="relative h-7 rounded-[5px] px-2 font-normal text-[13px]"
                                     isActive={Boolean(
                                       item.url && isActiveUrl(item.url)
                                     )}
@@ -446,15 +550,15 @@ export function SidebarLeft({
                                       to={item.url || "/dashboard"}
                                     >
                                       {ItemIcon ? (
-                                        <ItemIcon className="size-3.5 opacity-80" />
+                                        <ItemIcon className="size-3.5 opacity-75" />
                                       ) : null}
                                       <span>{item.title}</span>
                                     </Link>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
+                                  </SidebarMenuButton>
+                                </SidebarMenuItem>
                               );
                             })}
-                          </SidebarMenuSub>
+                          </div>
                         </SidebarGroupContent>
                       </div>
                     </div>
@@ -464,18 +568,28 @@ export function SidebarLeft({
         </SidebarMenu>
       </SidebarContent>
 
-      <SidebarFooter className="border-sidebar-border border-t px-3 py-3">
-        {isMobile ? (
-          <div className="mb-2 flex items-center gap-1 border-sidebar-border border-b pb-2">
+      <SidebarFooter className="border-sidebar-border/60 border-t px-2 py-1.5">
+        <div
+          className={cn(
+            "admin-sidebar-footer-tools flex items-center gap-0.5",
+            isCollapsedDesktop ? "flex-col justify-center" : "justify-between"
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center gap-0.5",
+              isCollapsedDesktop && "flex-col"
+            )}
+          >
             <LanguageSwitch />
             <TimezoneSwitch />
+            <AdminThemeSwitch />
           </div>
-        ) : null}
-        <div className="flex items-center gap-2 px-2 text-sidebar-foreground/60 text-xs group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <span className="size-2 rounded-full bg-emerald-500" />
-          <span className="truncate group-data-[collapsible=icon]:hidden">
-            {t("admin.consoleName", "PPanel Console")} · v{packageJson.version}
-          </span>
+          {!isCollapsedDesktop && (
+            <span className="truncate pr-1 font-mono text-[11px] text-sidebar-foreground/45 tabular-nums">
+              v{packageJson.version}
+            </span>
+          )}
         </div>
       </SidebarFooter>
       <SidebarRail

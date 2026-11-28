@@ -37,13 +37,13 @@ describe("protected Admin UI contract", () => {
     );
   });
 
-  it("keeps the local Header, Sidebar, page container, and content-only route transition", () => {
+  it("keeps the flat Linear Sidebar, mobile bar, page container, and content-only route transition", () => {
     const layout = readProjectFile("apps/admin/src/layout/index.tsx");
-    const header = readProjectFile("apps/admin/src/layout/header.tsx");
     const sidebar = readProjectFile("apps/admin/src/layout/sidebar-left.tsx");
 
     expect(layout).toContain("<SidebarLeft />");
-    expect(layout).toContain("<Header />");
+    expect(layout).not.toContain("<Header />");
+    expect(layout).toContain("admin-mobile-bar");
     expect(layout).toContain('className="admin-shell"');
     expect(layout).toMatch(
       /<AdminPageTransition\b[^>]*transitionKey=\{pageTransitionKey\}[^>]*>/
@@ -56,10 +56,10 @@ describe("protected Admin UI contract", () => {
     expect(transition).toContain(
       'className="admin-content__inner admin-page-transition"'
     );
-    expect(header).toContain('className="admin-header"');
     expect(sidebar).toContain('className="admin-sidebar"');
     expect(sidebar).toContain('className="admin-sidebar-active-indicator"');
     expect(sidebar).toContain('className="admin-sidebar-group-motion"');
+    expect(sidebar).toContain("admin-sidebar-footer-tools");
     // asChild HoverCard/Tooltip triggers replace data-slot on collapsed items.
     expect(sidebar).toContain(
       '[data-sidebar="menu-button"][data-active="true"]'

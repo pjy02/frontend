@@ -187,7 +187,13 @@ function flattenNavs(navs: NavItem[]): SearchItem[] {
   });
 }
 
-export function AdminSearch() {
+export function AdminSearch({
+  variant = "bar",
+  enableShortcut = true,
+}: {
+  variant?: "bar" | "icon";
+  enableShortcut?: boolean;
+}) {
   const { t } = useTranslation(["components", "system", "auth-control"]);
   const navs = useNavs();
   const navigate = useNavigate();
@@ -211,6 +217,7 @@ export function AdminSearch() {
   }, []);
 
   useEffect(() => {
+    if (!enableShortcut) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
@@ -220,7 +227,7 @@ export function AdminSearch() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [enableShortcut]);
 
   const goTo = (url: string) => {
     setOpen(false);
@@ -248,20 +255,33 @@ export function AdminSearch() {
 
   return (
     <>
-      <Button
-        aria-label={t("admin.search.open", "Search admin pages")}
-        className="h-7 w-7 shrink-0 justify-start rounded-md border-border bg-muted/45 px-0 text-muted-foreground hover:bg-muted/80 sm:w-56 sm:px-2.5 md:w-64"
-        onClick={() => setOpen(true)}
-        variant="outline"
-      >
-        <Search className="size-3.5 shrink-0 sm:me-1.5" />
-        <span className="hidden min-w-0 flex-1 truncate text-left font-normal text-xs sm:block">
-          {t("admin.search.placeholder", "Search pages and settings")}
-        </span>
-        <kbd className="hidden items-center gap-0.5 rounded border border-border/80 bg-card px-1.5 py-0.5 font-medium font-mono text-[10px] text-muted-foreground md:inline-flex">
-          {shortcutLabel}
-        </kbd>
-      </Button>
+      {variant === "icon" ? (
+        <Button
+          aria-label={t("admin.search.open", "Search admin pages")}
+          className="size-[26px] shrink-0 rounded-[5px] text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          onClick={() => setOpen(true)}
+          size="icon"
+          title={`${t("admin.search.placeholder", "Search pages and settings")} (${shortcutLabel})`}
+          variant="ghost"
+        >
+          <Search className="size-3.5" />
+        </Button>
+      ) : (
+        <Button
+          aria-label={t("admin.search.open", "Search admin pages")}
+          className="h-7 w-7 shrink-0 justify-start rounded-md border-border bg-muted/45 px-0 text-muted-foreground hover:bg-muted/80 sm:w-56 sm:px-2.5 md:w-64"
+          onClick={() => setOpen(true)}
+          variant="outline"
+        >
+          <Search className="size-3.5 shrink-0 sm:me-1.5" />
+          <span className="hidden min-w-0 flex-1 truncate text-left font-normal text-xs sm:block">
+            {t("admin.search.placeholder", "Search pages and settings")}
+          </span>
+          <kbd className="hidden items-center gap-0.5 rounded border border-border/80 bg-card px-1.5 py-0.5 font-medium font-mono text-[10px] text-muted-foreground md:inline-flex">
+            {shortcutLabel}
+          </kbd>
+        </Button>
+      )}
 
       <CommandDialog
         className="max-w-xl overflow-hidden border-border shadow-2xl"

@@ -35,6 +35,14 @@ vi.mock("./navs", () => {
   return { useNavs: () => navs };
 });
 vi.mock("./timezone-switch", () => ({ default: () => null }));
+vi.mock("./admin-search", () => ({ AdminSearch: () => null }));
+vi.mock("@/components/theme-switch", () => ({ AdminThemeSwitch: () => null }));
+vi.mock("@/components/theme-transition-provider", () => ({
+  useAdminThemeTransition: () => null,
+}));
+vi.mock("@workspace/ui/integrations/theme", () => ({
+  useTheme: () => ({ theme: "light", setTheme: vi.fn() }),
+}));
 vi.mock("@workspace/ui/composed/language-switch", () => ({
   LanguageSwitch: () => null,
 }));

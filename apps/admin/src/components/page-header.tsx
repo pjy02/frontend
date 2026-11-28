@@ -22,12 +22,15 @@ export function PageHeader({
     <header className={cn("admin-page-header", className)} {...props}>
       <div className="admin-page-header__copy">
         {eyebrow ? (
-          <div className="admin-page-header__eyebrow">{eyebrow}</div>
+          <>
+            <span className="admin-page-header__eyebrow">{eyebrow}</span>
+            <span aria-hidden="true" className="admin-page-header__sep">
+              /
+            </span>
+          </>
         ) : null}
         <h1 className="admin-page-header__title">{title}</h1>
-        {description ? (
-          <p className="admin-page-header__description">{description}</p>
-        ) : null}
+        {description ? <p className="sr-only">{description}</p> : null}
         {children}
       </div>
       {actions ? (
