@@ -670,7 +670,7 @@ export default function Statistics() {
               onValueChange={(value) => setRange(value as DashboardRange)}
               value={range}
             >
-              <TabsList className="dashboard-range-tabs__list h-8">
+              <TabsList className="dashboard-range-tabs__list h-7">
                 <TabsTrigger
                   className="dashboard-range-tabs__trigger text-xs"
                   value="month"
@@ -730,6 +730,7 @@ export default function Statistics() {
           entry.kind === "kpi-strip" ? (
             <div
               className="col-span-2 min-w-0 xl:col-span-12"
+              data-kpi-leading={entry.startIndex === 0 ? "true" : undefined}
               key={`kpi-strip-${entry.ids[0]}`}
             >
               <div

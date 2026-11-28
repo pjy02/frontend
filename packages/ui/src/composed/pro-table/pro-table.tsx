@@ -88,8 +88,8 @@ import {
   useRowActionWorkspaces,
 } from "./row-action-workspaces";
 import {
-  parseTablePreferences,
   type ProTableVariant,
+  parseTablePreferences,
   type SavedTableView,
   safeViewFilters,
   tablePreferenceStorageKey,
@@ -798,7 +798,12 @@ export function ProTable<
     if (typeof window === "undefined") return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey)
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
         return;
       if (
         document.querySelector(
@@ -817,8 +822,11 @@ export function ProTable<
       }
       if (visibleRowCount === 0) return;
 
-      const focusInsideTable = Boolean(target && rootRef.current?.contains(target));
-      const focusNeutral = target === document.body || target === document.documentElement;
+      const focusInsideTable = Boolean(
+        target && rootRef.current?.contains(target)
+      );
+      const focusNeutral =
+        target === document.body || target === document.documentElement;
       const isArrowNav = event.key === "ArrowDown" || event.key === "ArrowUp";
       const isVimNav = event.key === "j" || event.key === "k";
 

@@ -415,3 +415,41 @@ html.admin-console .dashboard-traffic-detail {
   background: var(--popover);
   fill: var(--popover);
 }
+
+/* Linear Insights full-bleed leading KPI strip */
+.dashboard-page
+.admin-page-header:has(+ .dashboard-module-grid [data-kpi-leading="true"]) {
+  margin-bottom: 0;
+}
+
+.dashboard-page
+  .admin-page-header
+  + .dashboard-module-grid:has([data-kpi-leading="true"]) {
+  margin-top: 0;
+}
+
+.dashboard-page [data-kpi-leading="true"] {
+  margin-inline: calc(var(--admin-canvas-px) * -1);
+}
+
+.dashboard-page [data-kpi-leading="true"] > .dashboard-kpi-strip {
+  border-inline: 0;
+  border-top: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 1280px) {
+  .dashboard-page
+    [data-kpi-leading="true"]
+    > .dashboard-kpi-strip
+    > .dashboard-kpi-strip__cell:first-child {
+    padding-left: calc(var(--admin-canvas-px) - 1rem);
+  }
+
+  .dashboard-page
+    [data-kpi-leading="true"]
+    > .dashboard-kpi-strip
+    > .dashboard-kpi-strip__cell:last-child {
+    padding-right: calc(var(--admin-canvas-px) - 1rem);
+  }
+}

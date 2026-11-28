@@ -19,17 +19,13 @@ const DashboardWithdrawalLazyRouteImport = createFileRoute(
   '/dashboard/withdrawal',
 )()
 const DashboardNodesLazyRouteImport = createFileRoute('/dashboard/nodes')()
+const DashboardUserRouteLazyRouteImport = createFileRoute('/dashboard/user')()
 const DashboardServersRouteLazyRouteImport =
   createFileRoute('/dashboard/servers')()
 const DashboardProductRouteLazyRouteImport =
   createFileRoute('/dashboard/product')()
 const DashboardLogRouteLazyRouteImport = createFileRoute('/dashboard/log')()
-const DashboardUserRouteLazyRouteImport =
-  createFileRoute('/dashboard/user')()
 const DashboardUserIndexLazyRouteImport = createFileRoute('/dashboard/user/')()
-const DashboardUserUserIdLazyRouteImport = createFileRoute(
-  '/dashboard/user/$userId',
-)()
 const DashboardTicketIndexLazyRouteImport =
   createFileRoute('/dashboard/ticket/')()
 const DashboardSystemIndexLazyRouteImport =
@@ -63,6 +59,9 @@ const DashboardAnnouncementIndexLazyRouteImport = createFileRoute(
   '/dashboard/announcement/',
 )()
 const DashboardAdsIndexLazyRouteImport = createFileRoute('/dashboard/ads/')()
+const DashboardUserUserIdLazyRouteImport = createFileRoute(
+  '/dashboard/user/$userId',
+)()
 const DashboardServersNewLazyRouteImport = createFileRoute(
   '/dashboard/servers/new',
 )()
@@ -152,6 +151,13 @@ const DashboardNodesLazyRoute = DashboardNodesLazyRouteImport.update({
 } as any).lazy(() =>
   import('./routes/dashboard/nodes.lazy').then((d) => d.Route),
 )
+const DashboardUserRouteLazyRoute = DashboardUserRouteLazyRouteImport.update({
+  id: '/user',
+  path: '/user',
+  getParentRoute: () => DashboardRouteRoute,
+} as any).lazy(() =>
+  import('./routes/dashboard/user/route.lazy').then((d) => d.Route),
+)
 const DashboardServersRouteLazyRoute =
   DashboardServersRouteLazyRouteImport.update({
     id: '/servers',
@@ -175,26 +181,12 @@ const DashboardLogRouteLazyRoute = DashboardLogRouteLazyRouteImport.update({
 } as any).lazy(() =>
   import('./routes/dashboard/log/route.lazy').then((d) => d.Route),
 )
-const DashboardUserRouteLazyRoute = DashboardUserRouteLazyRouteImport.update({
-  id: '/user',
-  path: '/user',
-  getParentRoute: () => DashboardRouteRoute,
-} as any).lazy(() =>
-  import('./routes/dashboard/user/route.lazy').then((d) => d.Route),
-)
 const DashboardUserIndexLazyRoute = DashboardUserIndexLazyRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardUserRouteLazyRoute,
 } as any).lazy(() =>
   import('./routes/dashboard/user/index.lazy').then((d) => d.Route),
-)
-const DashboardUserUserIdLazyRoute = DashboardUserUserIdLazyRouteImport.update({
-  id: '/$userId',
-  path: '/$userId',
-  getParentRoute: () => DashboardUserRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/dashboard/user/$userId.lazy').then((d) => d.Route),
 )
 const DashboardTicketIndexLazyRoute =
   DashboardTicketIndexLazyRouteImport.update({
@@ -297,6 +289,13 @@ const DashboardAdsIndexLazyRoute = DashboardAdsIndexLazyRouteImport.update({
   getParentRoute: () => DashboardRouteRoute,
 } as any).lazy(() =>
   import('./routes/dashboard/ads/index.lazy').then((d) => d.Route),
+)
+const DashboardUserUserIdLazyRoute = DashboardUserUserIdLazyRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => DashboardUserRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/dashboard/user/$userId.lazy').then((d) => d.Route),
 )
 const DashboardServersNewLazyRoute = DashboardServersNewLazyRouteImport.update({
   id: '/new',
@@ -452,6 +451,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/log': typeof DashboardLogRouteLazyRouteWithChildren
   '/dashboard/product': typeof DashboardProductRouteLazyRouteWithChildren
   '/dashboard/servers': typeof DashboardServersRouteLazyRouteWithChildren
+  '/dashboard/user': typeof DashboardUserRouteLazyRouteWithChildren
   '/dashboard/nodes': typeof DashboardNodesLazyRoute
   '/dashboard/withdrawal': typeof DashboardWithdrawalLazyRoute
   '/dashboard/': typeof DashboardIndexLazyRoute
@@ -488,7 +488,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/subscribe': typeof DashboardSubscribeIndexLazyRoute
   '/dashboard/system': typeof DashboardSystemIndexLazyRoute
   '/dashboard/ticket': typeof DashboardTicketIndexLazyRoute
-  '/dashboard/user': typeof DashboardUserRouteLazyRouteWithChildren
   '/dashboard/user/': typeof DashboardUserIndexLazyRoute
 }
 export interface FileRoutesByTo {
@@ -586,6 +585,7 @@ export interface FileRouteTypes {
     | '/dashboard/log'
     | '/dashboard/product'
     | '/dashboard/servers'
+    | '/dashboard/user'
     | '/dashboard/nodes'
     | '/dashboard/withdrawal'
     | '/dashboard/'
@@ -622,7 +622,6 @@ export interface FileRouteTypes {
     | '/dashboard/subscribe'
     | '/dashboard/system'
     | '/dashboard/ticket'
-    | '/dashboard/user'
     | '/dashboard/user/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -754,6 +753,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardNodesLazyRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/user': {
+      id: '/dashboard/user'
+      path: '/user'
+      fullPath: '/dashboard/user'
+      preLoaderRoute: typeof DashboardUserRouteLazyRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/servers': {
       id: '/dashboard/servers'
       path: '/servers'
@@ -775,12 +781,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardLogRouteLazyRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
-    '/dashboard/user': {
-      id: '/dashboard/user'
-      path: '/user'
-      fullPath: '/dashboard/user'
-      preLoaderRoute: typeof DashboardUserRouteLazyRouteImport
-      parentRoute: typeof DashboardRouteRoute
+    '/dashboard/user/': {
+      id: '/dashboard/user/'
+      path: '/'
+      fullPath: '/dashboard/user/'
+      preLoaderRoute: typeof DashboardUserIndexLazyRouteImport
+      parentRoute: typeof DashboardUserRouteLazyRoute
     }
     '/dashboard/ticket/': {
       id: '/dashboard/ticket/'
@@ -873,6 +879,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdsIndexLazyRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/user/$userId': {
+      id: '/dashboard/user/$userId'
+      path: '/$userId'
+      fullPath: '/dashboard/user/$userId'
+      preLoaderRoute: typeof DashboardUserUserIdLazyRouteImport
+      parentRoute: typeof DashboardUserRouteLazyRoute
+    }
     '/dashboard/servers/new': {
       id: '/dashboard/servers/new'
       path: '/new'
@@ -900,20 +913,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/product/$productId'
       preLoaderRoute: typeof DashboardProductProductIdLazyRouteImport
       parentRoute: typeof DashboardProductRouteLazyRoute
-    }
-    '/dashboard/user/$userId': {
-      id: '/dashboard/user/$userId'
-      path: '/$userId'
-      fullPath: '/dashboard/user/$userId'
-      preLoaderRoute: typeof DashboardUserUserIdLazyRouteImport
-      parentRoute: typeof DashboardUserRouteLazyRoute
-    }
-    '/dashboard/user/': {
-      id: '/dashboard/user/'
-      path: '/'
-      fullPath: '/dashboard/user/'
-      preLoaderRoute: typeof DashboardUserIndexLazyRouteImport
-      parentRoute: typeof DashboardUserRouteLazyRoute
     }
     '/dashboard/log/traffic-details': {
       id: '/dashboard/log/traffic-details'
@@ -1065,37 +1064,21 @@ const DashboardLogRouteLazyRouteWithChildren =
   )
 
 interface DashboardProductRouteLazyRouteChildren {
-  DashboardProductNewLazyRoute: typeof DashboardProductNewLazyRoute
   DashboardProductProductIdLazyRoute: typeof DashboardProductProductIdLazyRoute
+  DashboardProductNewLazyRoute: typeof DashboardProductNewLazyRoute
   DashboardProductIndexLazyRoute: typeof DashboardProductIndexLazyRoute
 }
 
 const DashboardProductRouteLazyRouteChildren: DashboardProductRouteLazyRouteChildren =
   {
-    DashboardProductNewLazyRoute: DashboardProductNewLazyRoute,
     DashboardProductProductIdLazyRoute: DashboardProductProductIdLazyRoute,
+    DashboardProductNewLazyRoute: DashboardProductNewLazyRoute,
     DashboardProductIndexLazyRoute: DashboardProductIndexLazyRoute,
   }
 
 const DashboardProductRouteLazyRouteWithChildren =
   DashboardProductRouteLazyRoute._addFileChildren(
     DashboardProductRouteLazyRouteChildren,
-  )
-
-interface DashboardUserRouteLazyRouteChildren {
-  DashboardUserUserIdLazyRoute: typeof DashboardUserUserIdLazyRoute
-  DashboardUserIndexLazyRoute: typeof DashboardUserIndexLazyRoute
-}
-
-const DashboardUserRouteLazyRouteChildren: DashboardUserRouteLazyRouteChildren =
-  {
-    DashboardUserUserIdLazyRoute: DashboardUserUserIdLazyRoute,
-    DashboardUserIndexLazyRoute: DashboardUserIndexLazyRoute,
-  }
-
-const DashboardUserRouteLazyRouteWithChildren =
-  DashboardUserRouteLazyRoute._addFileChildren(
-    DashboardUserRouteLazyRouteChildren,
   )
 
 interface DashboardServersRouteLazyRouteChildren {
@@ -1114,6 +1097,22 @@ const DashboardServersRouteLazyRouteChildren: DashboardServersRouteLazyRouteChil
 const DashboardServersRouteLazyRouteWithChildren =
   DashboardServersRouteLazyRoute._addFileChildren(
     DashboardServersRouteLazyRouteChildren,
+  )
+
+interface DashboardUserRouteLazyRouteChildren {
+  DashboardUserUserIdLazyRoute: typeof DashboardUserUserIdLazyRoute
+  DashboardUserIndexLazyRoute: typeof DashboardUserIndexLazyRoute
+}
+
+const DashboardUserRouteLazyRouteChildren: DashboardUserRouteLazyRouteChildren =
+  {
+    DashboardUserUserIdLazyRoute: DashboardUserUserIdLazyRoute,
+    DashboardUserIndexLazyRoute: DashboardUserIndexLazyRoute,
+  }
+
+const DashboardUserRouteLazyRouteWithChildren =
+  DashboardUserRouteLazyRoute._addFileChildren(
+    DashboardUserRouteLazyRouteChildren,
   )
 
 interface DashboardRouteRouteChildren {

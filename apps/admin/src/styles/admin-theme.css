@@ -3527,9 +3527,7 @@ html.admin-console
 html.admin-console
   .admin-pro-table[data-variant="linear"]
   > .admin-pro-table-stale-alert,
-html.admin-console
-  .admin-pro-table[data-variant="linear"]
-  > [role="alert"] {
+html.admin-console .admin-pro-table[data-variant="linear"] > [role="alert"] {
   margin: 0.5rem var(--admin-canvas-px) 0;
 }
 
@@ -3626,7 +3624,8 @@ html.admin-console
   .admin-pro-table-desktop
   [data-slot="table-body"]
   [data-slot="table-row"][data-focused="true"] {
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--foreground) 45%, transparent);
+  box-shadow: inset 2px 0 0
+    color-mix(in srgb, var(--foreground) 45%, transparent);
   background: var(--admin-surface-hover);
 }
 
@@ -3647,9 +3646,7 @@ html.admin-console
   padding: 0.375rem var(--admin-canvas-px);
 }
 
-html.admin-console
-  .admin-pro-table[data-variant="linear"]
-  .admin-status-chip {
+html.admin-console .admin-pro-table[data-variant="linear"] .admin-status-chip {
   min-height: 1.25rem;
   border-color: transparent;
   border-radius: 0.25rem;
@@ -3840,8 +3837,7 @@ html.admin-console
 }
 
 /* Keep nested ProTables inside full-page workspaces contained rather than full-bleed */
-html.admin-console
-  .admin-workspace-page
+html.admin-console .admin-workspace-page
   .admin-pro-table[data-variant="linear"] {
   overflow: hidden;
   margin-inline: 0;
@@ -3929,16 +3925,12 @@ html.admin-console
   max-width: 54rem;
 }
 
-html.admin-console
-  .admin-settings-workspace
-  .admin-settings-pane__header {
+html.admin-console .admin-settings-workspace .admin-settings-pane__header {
   padding-bottom: 0.875rem;
   margin-bottom: 0.5rem;
 }
 
-html.admin-console
-  .admin-settings-workspace
-  .admin-settings-pane__title {
+html.admin-console .admin-settings-workspace .admin-settings-pane__title {
   font-size: 1.125rem;
   font-weight: 500;
   letter-spacing: -0.02em;

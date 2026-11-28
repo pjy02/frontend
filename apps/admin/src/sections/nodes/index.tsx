@@ -210,10 +210,7 @@ export default function Nodes() {
                 }}
                 resource="node"
                 status={(value) => (
-                  <StatusChip
-                    dot={false}
-                    tone={value ? "success" : "neutral"}
-                  >
+                  <StatusChip dot={false} tone={value ? "success" : "neutral"}>
                     {value
                       ? t("enabled_on", "Enabled")
                       : t("enabled_off", "Disabled")}

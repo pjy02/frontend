@@ -1037,11 +1037,9 @@ export default function ServerForm(props: ServerFormProps) {
                     aria-invalid={
                       !!form.getFieldState(`protocols.${i}.enable`).error
                     }
-                    aria-label={t(
-                      "protocol_enabled",
-                      "Enable {{protocol}}",
-                      { protocol: type }
-                    )}
+                    aria-label={t("protocol_enabled", "Enable {{protocol}}", {
+                      protocol: type,
+                    })}
                     checked={isEnabled}
                     data-form-field={`protocols.${i}.enable`}
                     disabled={Boolean(
@@ -1217,7 +1215,9 @@ export default function ServerForm(props: ServerFormProps) {
             label: backLabel || t("pageTitle", "Servers"),
             onClick: () => safety.requestOpenChange(false),
           }}
-          title={initialValues?.name ? `${title} · ${initialValues.name}` : title}
+          title={
+            initialValues?.name ? `${title} · ${initialValues.name}` : title
+          }
         />
         <div className="admin-workspace-page__body">{formContent}</div>
         {safety.dialogs}

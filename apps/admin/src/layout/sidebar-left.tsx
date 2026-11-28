@@ -542,7 +542,7 @@ export function SidebarLeft({
         <SidebarMenu className="gap-0.5">
           {settingsMode
             ? settingsGroups.map((group) => (
-                <SidebarGroup className="mt-2 first:mt-0 p-0" key={group.id}>
+                <SidebarGroup className="mt-2 p-0 first:mt-0" key={group.id}>
                   {!isCollapsedDesktop && (
                     <div className="flex h-6 items-center px-2 font-medium text-[11px] text-sidebar-foreground/50 uppercase tracking-[0.04em]">
                       <span className="truncate">{group.title}</span>
