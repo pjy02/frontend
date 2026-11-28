@@ -106,7 +106,6 @@ describe("protected Admin UI contract", () => {
       "apps/admin/src/components/workspace-dialog.tsx"
     );
     const protectedWorkspaces = [
-      "apps/admin/src/sections/user/index.tsx",
       "apps/admin/src/sections/user/user-form.tsx",
       "apps/admin/src/sections/user/user-subscription/subscription-detail.tsx",
       "apps/admin/src/sections/user/user-subscription/subscription-form.tsx",
@@ -116,6 +115,16 @@ describe("protected Admin UI contract", () => {
       "apps/admin/src/sections/servers/server-install.tsx",
       "apps/admin/src/sections/servers/dynamic-multiplier.tsx",
     ].map(readProjectFile);
+    const userIndex = readProjectFile("apps/admin/src/sections/user/index.tsx");
+    const userRouteEditor = readProjectFile(
+      "apps/admin/src/sections/user/route-editor.tsx"
+    );
+    const serverRouteEditor = readProjectFile(
+      "apps/admin/src/sections/servers/route-editor.tsx"
+    );
+    const productRouteEditor = readProjectFile(
+      "apps/admin/src/sections/product/route-editor.tsx"
+    );
 
     expect(workspaceAdapter).toContain("@/components/workspace-dialog");
     expect(workspaceAdapter).toContain("<WorkspaceDialog");
@@ -129,6 +138,11 @@ describe("protected Admin UI contract", () => {
         /@\/components\/(?:settings-workspace|workspace-dialog)/
       );
     }
+    expect(userIndex).not.toContain("@workspace/ui/components/sheet");
+    expect(userRouteEditor).not.toContain("@workspace/ui/components/sheet");
+    expect(userIndex).toContain('"/dashboard/user/$userId"');
+    expect(serverRouteEditor).toContain('presentation="page"');
+    expect(productRouteEditor).toContain('presentation="page"');
   });
 
   it("lands upstream Admin features in the local page, status, and dialog system", () => {

@@ -36,9 +36,11 @@ export default function DashboardLayout() {
   );
   const accountId = useGlobalStore((state) => state.user?.id);
   const mainRef = useRef<HTMLElement>(null);
-  const routeWorkspaceRoot = ["/dashboard/servers", "/dashboard/product"].find(
-    (root) => pathname === root || pathname.startsWith(`${root}/`)
-  );
+  const routeWorkspaceRoot = [
+    "/dashboard/servers",
+    "/dashboard/product",
+    "/dashboard/user",
+  ].find((root) => pathname === root || pathname.startsWith(`${root}/`));
   const pageTransitionKey = routeWorkspaceRoot ?? pathname;
   const previousPage = useRef(pageTransitionKey);
   const [open, setOpen] = useState(() => {

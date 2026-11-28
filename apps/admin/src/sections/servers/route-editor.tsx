@@ -7,9 +7,8 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useRouteTableAction } from "@/components/route-table-context";
+import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingState, NotFoundState } from "@/components/states";
-import { useRouteWorkspaceExit } from "@/components/use-route-workspace-exit";
 import { refreshServerInventory, useServer } from "@/stores/server";
 import ServerForm from "./server-form";
 
@@ -23,7 +22,6 @@ export function ServerRouteEditor({ serverId }: ServerRouteEditorProps) {
   const search = useSearch({ strict: false });
   const { fetchServers, getServerById, loaded, loading, loadFailed } =
     useServer();
-  const listAction = useRouteTableAction();
   const [saving, setSaving] = useState(false);
   const server = serverId === undefined ? undefined : getServerById(serverId);
 
@@ -34,48 +32,83 @@ export function ServerRouteEditor({ serverId }: ServerRouteEditorProps) {
       search,
       to: "/dashboard/servers",
     });
-  const exit = useRouteWorkspaceExit(close);
+
+  const backTitle = t("pageTitle", "Servers");
+  const fallbackTitle =
+    serverId !== undefined
+      ? t("drawerEditTitle", "Edit Server")
+      : t("drawerCreateTitle", "Create Server");
 
   if (serverId !== undefined && !server && (loading || !loaded)) {
     return (
-      <LoadingState
-        className="mx-auto w-full max-w-5xl"
-        label={t("loadingServer", "Loading server")}
-        rows={8}
-      />
+      <div className="admin-workspace-page">
+        <PageHeader
+          back={{
+            label: backTitle,
+            search: search as Record<string, unknown>,
+            to: "/dashboard/servers",
+          }}
+          title={fallbackTitle}
+        />
+        <LoadingState
+          className="mx-auto w-full max-w-5xl py-8"
+          label={t("loadingServer", "Loading server")}
+          rows={8}
+        />
+      </div>
     );
   }
 
   if (serverId !== undefined && loadFailed && !server) {
     return (
-      <ErrorState
-        description={t(
-          "serverReadFailedDescription",
-          "Retry to load the server details."
-        )}
-        onRetry={fetchServers}
-        retryLabel={t("components:read.retry", "Retry")}
-        title={t("serverReadFailed", "Could not load the server")}
-      />
+      <div className="admin-workspace-page">
+        <PageHeader
+          back={{
+            label: backTitle,
+            search: search as Record<string, unknown>,
+            to: "/dashboard/servers",
+          }}
+          title={fallbackTitle}
+        />
+        <ErrorState
+          description={t(
+            "serverReadFailedDescription",
+            "Retry to load the server details."
+          )}
+          onRetry={fetchServers}
+          retryLabel={t("components:read.retry", "Retry")}
+          title={t("serverReadFailed", "Could not load the server")}
+        />
+      </div>
     );
   }
 
   if (serverId !== undefined && !server) {
     return (
-      <NotFoundState
-        action={
-          <Button asChild variant="outline">
-            <Link resetScroll={false} search={search} to="/dashboard/servers">
-              {t("backToServers", "Back to servers")}
-            </Link>
-          </Button>
-        }
-        description={t(
-          "serverNotFoundDescription",
-          "The server may have been removed or is no longer available."
-        )}
-        title={t("serverNotFound", "Server not found")}
-      />
+      <div className="admin-workspace-page">
+        <PageHeader
+          back={{
+            label: backTitle,
+            search: search as Record<string, unknown>,
+            to: "/dashboard/servers",
+          }}
+          title={fallbackTitle}
+        />
+        <NotFoundState
+          action={
+            <Button asChild variant="outline">
+              <Link resetScroll={false} search={search} to="/dashboard/servers">
+                {t("backToServers", "Back to servers")}
+              </Link>
+            </Button>
+          }
+          description={t(
+            "serverNotFoundDescription",
+            "The server may have been removed or is no longer available."
+          )}
+          title={t("serverNotFound", "Server not found")}
+        />
+      </div>
     );
   }
 
@@ -83,10 +116,12 @@ export function ServerRouteEditor({ serverId }: ServerRouteEditorProps) {
 
   return (
     <ServerForm
+      backLabel={backTitle}
       initialValues={server}
       loading={saving}
-      onAfterClose={exit.onAfterClose}
-      onOpenChange={exit.onOpenChange}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) return close();
+      }}
       onSubmit={async (values) => {
         if (server && (loadFailed || loading)) return false;
         setSaving(true);
@@ -102,16 +137,13 @@ export function ServerRouteEditor({ serverId }: ServerRouteEditorProps) {
             toast.success(t("created", "Created"));
           }
           await refreshServerInventory();
-          listAction?.current?.refresh({
-            reason: server ? "edit" : "create",
-            rowIds: server ? [server.id] : undefined,
-          });
           return true;
         } finally {
           setSaving(false);
         }
       }}
-      open={exit.open}
+      open
+      presentation="page"
       readWarning={
         isEditing && loadFailed ? (
           <ErrorState

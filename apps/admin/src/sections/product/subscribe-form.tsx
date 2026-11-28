@@ -43,6 +43,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useFormSafety } from "@/components/form-safety";
+import { PageHeader } from "@/components/page-header";
 import {
   WorkspaceDialog,
   WorkspaceDialogContent,
@@ -60,6 +61,8 @@ interface SubscribeFormProps<T> {
   loading?: boolean;
   trigger?: string;
   title: string;
+  backLabel?: string;
+  presentation?: "dialog" | "page";
   open?: boolean;
   onOpenChange?: (open: boolean) => void | Promise<void>;
   onAfterClose?: () => void | Promise<void>;
@@ -90,6 +93,8 @@ export default function SubscribeForm<T extends Record<string, any>>({
   loading,
   trigger,
   title,
+  backLabel,
+  presentation = "dialog",
   open: controlledOpen,
   onOpenChange,
   onAfterClose,
@@ -285,34 +290,26 @@ export default function SubscribeForm<T extends Record<string, any>>({
 
   const unit_time = form.watch("unit_time");
 
-  return (
-    <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
-      {trigger ? (
-        <WorkspaceDialogTrigger asChild>
-          <Button
-            onClick={() => {
-              form.reset();
-              setOpen(true);
-            }}
-          >
-            {trigger}
-          </Button>
-        </WorkspaceDialogTrigger>
-      ) : null}
-      <WorkspaceDialogContent
-        onCloseAutoFocus={() => {
-          onAfterClose?.();
-        }}
-        size="xl"
+  const handleFormSubmit = safety.handleSubmit(handleSubmit, (errors) => {
+    const keys = Object.keys(errors);
+    for (const key of keys) {
+      const formattedKey = key.replace(/_([a-z])/g, (_, letter) =>
+        letter.toUpperCase()
+      );
+      const error = (errors as any)[key];
+      toast.error(`${t(`form.${formattedKey}`)} is ${error?.message}`);
+      return false;
+    }
+  });
+
+  const formContent = (
+    <Form {...form}>
+      <form
+        className={presentation === "page" ? "pt-2" : "pt-4"}
+        onSubmit={handleFormSubmit}
       >
-        <WorkspaceDialogHeader>
-          <WorkspaceDialogTitle>{title}</WorkspaceDialogTitle>
-        </WorkspaceDialogHeader>
-        <ScrollArea className="min-h-0 flex-1 px-5 sm:px-7">
-          <Form {...form}>
-            <form className="pt-4" onSubmit={safety.handleSubmit(handleSubmit)}>
-              {safety.summary}
-              <Tabs className="w-full" defaultValue="basic" preserveContent>
+        {safety.summary}
+        <Tabs className="w-full" defaultValue="basic" preserveContent>
                 <TabsList className="mb-6 grid w-full grid-cols-3">
                   <TabsTrigger
                     className="flex items-center gap-2"
@@ -1072,8 +1069,78 @@ export default function SubscribeForm<T extends Record<string, any>>({
                   </div>
                 </TabsContent>
               </Tabs>
-            </form>
-          </Form>
+      </form>
+    </Form>
+  );
+
+  if (presentation === "page") {
+    return (
+      <div className="admin-workspace-page admin-product-workspace">
+        <PageHeader
+          actions={
+            <>
+              <Button
+                disabled={loading || safety.busy}
+                onClick={() => safety.requestOpenChange(false)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {t("form.cancel")}
+              </Button>
+              <Button
+                disabled={loading || safety.busy}
+                loading={loading || safety.submitting}
+                loadingLabel={t("components:actions.processing")}
+                onClick={handleFormSubmit}
+                size="sm"
+                type="button"
+              >
+                {t("form.confirm")}
+              </Button>
+            </>
+          }
+          back={{
+            label: backLabel || t("productManagement", "Product management"),
+            onClick: () => safety.requestOpenChange(false),
+          }}
+          title={
+            initialValues?.name ? `${title} · ${String(initialValues.name)}` : title
+          }
+        />
+        <div className="admin-workspace-page__body mx-auto w-full max-w-4xl">
+          {formContent}
+        </div>
+        {safety.dialogs}
+      </div>
+    );
+  }
+
+  return (
+    <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
+      {trigger ? (
+        <WorkspaceDialogTrigger asChild>
+          <Button
+            onClick={() => {
+              form.reset();
+              setOpen(true);
+            }}
+          >
+            {trigger}
+          </Button>
+        </WorkspaceDialogTrigger>
+      ) : null}
+      <WorkspaceDialogContent
+        onCloseAutoFocus={() => {
+          onAfterClose?.();
+        }}
+        size="xl"
+      >
+        <WorkspaceDialogHeader>
+          <WorkspaceDialogTitle>{title}</WorkspaceDialogTitle>
+        </WorkspaceDialogHeader>
+        <ScrollArea className="min-h-0 flex-1 px-5 sm:px-7">
+          {formContent}
         </ScrollArea>
         <WorkspaceDialogFooter className="flex-row justify-end gap-2">
           <Button
@@ -1087,19 +1154,7 @@ export default function SubscribeForm<T extends Record<string, any>>({
             disabled={loading || safety.busy}
             loading={loading || safety.submitting}
             loadingLabel={t("components:actions.processing")}
-            onClick={safety.handleSubmit(handleSubmit, (errors) => {
-              const keys = Object.keys(errors);
-              for (const key of keys) {
-                const formattedKey = key.replace(/_([a-z])/g, (_, letter) =>
-                  letter.toUpperCase()
-                );
-                const error = (errors as any)[key];
-                toast.error(
-                  `${t(`form.${formattedKey}`)} is ${error?.message}`
-                );
-                return false;
-              }
-            })}
+            onClick={handleFormSubmit}
           >
             {t("form.confirm")}
           </Button>

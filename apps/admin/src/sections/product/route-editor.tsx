@@ -1,17 +1,19 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
-import { putSubscribe as updateSubscribe } from "@workspace/ui/services/admin/admin";
+import {
+  postSubscribe as createSubscribe,
+  putSubscribe as updateSubscribe,
+} from "@workspace/ui/services/admin/admin";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useRouteTableAction } from "@/components/route-table-context";
+import { PageHeader } from "@/components/page-header";
 import { LoadingState, NotFoundState } from "@/components/states";
-import { useRouteWorkspaceExit } from "@/components/use-route-workspace-exit";
 import { useSubscribe } from "@/stores/subscribe";
 import SubscribeForm from "./subscribe-form";
 
 interface ProductRouteEditorProps {
-  productId: number;
+  productId?: number;
 }
 
 export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
@@ -19,9 +21,10 @@ export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
   const { fetchSubscribes, getSubscribeById, loaded } = useSubscribe();
-  const listAction = useRouteTableAction();
   const [saving, setSaving] = useState(false);
-  const product = getSubscribeById(productId);
+  const product =
+    productId === undefined ? undefined : getSubscribeById(productId);
+  const isEditing = productId !== undefined;
 
   const close = () =>
     navigate({
@@ -30,63 +33,93 @@ export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
       search,
       to: "/dashboard/product",
     });
-  const exit = useRouteWorkspaceExit(close);
 
-  if (!loaded) {
+  const backTitle = t("productManagement", "Product management");
+  const fallbackTitle = isEditing ? t("editSubscribe") : t("createSubscribe");
+
+  if (isEditing && !loaded) {
     return (
-      <LoadingState
-        className="mx-auto w-full max-w-5xl"
-        label={t("loadingProduct", "Loading product")}
-        rows={8}
-      />
+      <div className="admin-workspace-page">
+        <PageHeader
+          back={{
+            label: backTitle,
+            search: search as Record<string, unknown>,
+            to: "/dashboard/product",
+          }}
+          title={fallbackTitle}
+        />
+        <LoadingState
+          className="mx-auto w-full max-w-4xl py-8"
+          label={t("loadingProduct", "Loading product")}
+          rows={8}
+        />
+      </div>
     );
   }
 
-  if (!product) {
+  if (isEditing && !product) {
     return (
-      <NotFoundState
-        action={
-          <Button asChild variant="outline">
-            <Link resetScroll={false} search={search} to="/dashboard/product">
-              {t("backToProducts", "Back to products")}
-            </Link>
-          </Button>
-        }
-        description={t(
-          "productNotFoundDescription",
-          "The product may have been removed or is no longer available."
-        )}
-        title={t("productNotFound", "Product not found")}
-      />
+      <div className="admin-workspace-page">
+        <PageHeader
+          back={{
+            label: backTitle,
+            search: search as Record<string, unknown>,
+            to: "/dashboard/product",
+          }}
+          title={fallbackTitle}
+        />
+        <NotFoundState
+          action={
+            <Button asChild variant="outline">
+              <Link resetScroll={false} search={search} to="/dashboard/product">
+                {t("backToProducts", "Back to products")}
+              </Link>
+            </Button>
+          }
+          description={t(
+            "productNotFoundDescription",
+            "The product may have been removed or is no longer available."
+          )}
+          title={t("productNotFound", "Product not found")}
+        />
+      </div>
     );
   }
 
   return (
     <SubscribeForm<API.SubscribeItem>
+      backLabel={backTitle}
       initialValues={product}
       loading={saving}
-      onAfterClose={exit.onAfterClose}
-      onOpenChange={exit.onOpenChange}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) return close();
+      }}
       onSubmit={async (values) => {
         setSaving(true);
         try {
-          await updateSubscribe({
-            ...product,
-            ...values,
-          } as API.UpdateSubscribeRequest);
-          toast.success(t("updateSuccess"));
+          if (product) {
+            await updateSubscribe({
+              ...product,
+              ...values,
+            } as API.UpdateSubscribeRequest);
+            toast.success(t("updateSuccess"));
+          } else {
+            await createSubscribe({
+              ...values,
+              show: false,
+              sell: false,
+            } as unknown as API.CreateSubscribeRequest);
+            toast.success(t("createSuccess"));
+          }
           await fetchSubscribes();
-          listAction?.current?.refresh({
-            reason: "edit",
-            rowIds: [product.id],
-          });
           return true;
         } finally {
           setSaving(false);
         }
       }}
-      open={exit.open}
-      title={t("editSubscribe")}
+      open
+      presentation="page"
+      title={fallbackTitle}
     />
   );
 }

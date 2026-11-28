@@ -40,6 +40,7 @@ import {
 import { type Resolver, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { changedFormFields, useFormSafety } from "@/components/form-safety";
+import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
 import {
   WorkspaceDialog,
@@ -500,6 +501,8 @@ function renderGroupCard(
 interface ServerFormProps {
   trigger?: string;
   title: string;
+  backLabel?: string;
+  presentation?: "dialog" | "page";
   loading?: boolean;
   readWarning?: ReactNode;
   saveDisabled?: boolean;
@@ -514,6 +517,8 @@ export default function ServerForm(props: ServerFormProps) {
   const {
     trigger,
     title,
+    backLabel,
+    presentation = "dialog",
     loading,
     readWarning,
     saveDisabled,
@@ -839,6 +844,387 @@ export default function ServerForm(props: ServerFormProps) {
   const activeFields = PROTOCOL_FIELDS[activeProtocolType] || [];
   const activeEnabled = Boolean(activeData?.enable);
 
+  const formContent = (
+    <Form {...form}>
+      <form
+        className={
+          presentation === "page"
+            ? "grid grid-cols-1 gap-2 pt-2"
+            : "grid grid-cols-1 gap-2 px-6 pt-4"
+        }
+        onSubmit={submitForm}
+        ref={formRef}
+      >
+        {safety.summary}
+        {readWarning && <div className="col-span-full">{readWarning}</div>}
+        {serverId && loadFailed && (
+          <div
+            className="col-span-full flex flex-wrap items-center gap-2"
+            role="alert"
+          >
+            <p className="text-muted-foreground text-sm">
+              {t(
+                "nodeReferencesUnavailable",
+                "Could not verify node references. Destructive actions are unavailable until the list is refreshed."
+              )}
+            </p>
+            <Button
+              onClick={fetchNodes}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {t("components:read.retry", "Retry")}
+            </Button>
+          </div>
+        )}
+        <div className="admin-server-base-panel grid grid-cols-1 gap-3.5 rounded-lg border border-border bg-muted/25 p-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <FormField
+            control={control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("name", "Name")}</FormLabel>
+                <FormControl>
+                  <EnhancedInput
+                    {...field}
+                    onValueChange={(v) => field.onChange(v)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
+            name="address"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("address", "Address")}</FormLabel>
+                <FormControl>
+                  <EnhancedInput
+                    {...field}
+                    onValueChange={(v) => field.onChange(v)}
+                    placeholder={t("address_placeholder", "Server address")}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
+            name="country"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("country", "Country")}</FormLabel>
+                <FormControl>
+                  <EnhancedInput
+                    {...field}
+                    onValueChange={(v) => field.onChange(v)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
+            name="city"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("city", "City")}</FormLabel>
+                <FormControl>
+                  <EnhancedInput
+                    {...field}
+                    onValueChange={(v) => field.onChange(v)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="my-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold text-foreground text-sm">
+              {t("protocol_configurations", "Protocol Configurations")}
+            </h3>
+            <p className="admin-helper-text mt-1">
+              {t(
+                "protocol_configurations_desc",
+                "Enable and configure the required protocol types"
+              )}
+            </p>
+          </div>
+          <StatusChip
+            pulse={enabledProtocolCount > 0}
+            tone={enabledProtocolCount > 0 ? "success" : "neutral"}
+          >
+            <span className="font-mono tabular-nums">
+              {enabledProtocolCount} / {PROTOCOLS.length}
+            </span>
+          </StatusChip>
+        </div>
+
+        {uneditableProtocols.length > 0 && (
+          <p className="mb-3 text-muted-foreground text-xs">
+            {t(
+              "uneditable_protocols_preserved",
+              "These protocols are not editable in this panel and will be preserved when saving: {{protocols}}",
+              {
+                protocols: uneditableProtocols
+                  .map((protocol) => protocol.type)
+                  .join(", "),
+              }
+            )}
+          </p>
+        )}
+        <div className="admin-protocol-studio mb-4">
+          <div
+            aria-label={t("protocol_configurations", "Protocol Configurations")}
+            className="admin-protocol-rail"
+            role="region"
+          >
+            {PROTOCOLS.map((type) => {
+              const i = Math.max(0, PROTOCOLS.indexOf(type));
+              const current = (protocolsValues?.[i] || {}) as Record<
+                string,
+                any
+              >;
+              const isEnabled = Boolean(current?.enable);
+              const isSelected = selectedProtocol === type;
+              const hasError = Boolean(
+                Array.isArray(protocolErrors) &&
+                  protocolErrors[i] &&
+                  Object.keys(protocolErrors[i]).length > 0
+              );
+              const dotStatus = hasError
+                ? "error"
+                : isEnabled
+                  ? "enabled"
+                  : "disabled";
+              return (
+                <div
+                  className="admin-protocol-rail__row"
+                  data-enabled={isEnabled ? "true" : "false"}
+                  data-selected={isSelected ? "true" : "false"}
+                  key={type}
+                >
+                  <button
+                    aria-current={isSelected ? "true" : undefined}
+                    className="admin-protocol-rail__select"
+                    data-form-path={`protocols.${i}`}
+                    data-state={isSelected ? "active" : "inactive"}
+                    onClick={() => setSelectedProtocol(type)}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="admin-protocol-rail__dot"
+                      data-status={dotStatus}
+                    />
+                    <span className="min-w-0 flex-1 truncate capitalize">
+                      {type}
+                    </span>
+                    {current.port ? (
+                      <span className="admin-protocol-rail__port">
+                        :{current.port}
+                      </span>
+                    ) : null}
+                  </button>
+                  <Switch
+                    aria-invalid={
+                      !!form.getFieldState(`protocols.${i}.enable`).error
+                    }
+                    aria-label={t(
+                      "protocol_enabled",
+                      "Enable {{protocol}}",
+                      { protocol: type }
+                    )}
+                    checked={isEnabled}
+                    data-form-field={`protocols.${i}.enable`}
+                    disabled={Boolean(
+                      serverId &&
+                        isEnabled &&
+                        defaultValues.protocols[i]?.enable &&
+                        (!nodeReferencesReady() ||
+                          isProtocolUsedInNodes(serverId, type))
+                    )}
+                    onCheckedChange={(checked) => {
+                      form.setValue(`protocols.${i}.enable`, checked, {
+                        shouldDirty: true,
+                      });
+                      form.clearErrors(`protocols.${i}` as any);
+                      if (checked) setSelectedProtocol(type);
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="admin-protocol-canvas" key={activeProtocolType}>
+            <div className="admin-protocol-canvas__header">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="font-semibold text-foreground text-sm capitalize tracking-[-0.01em]">
+                  {activeProtocolType}
+                </h4>
+                <StatusChip
+                  pulse={activeEnabled}
+                  tone={activeEnabled ? "success" : "neutral"}
+                >
+                  {activeEnabled
+                    ? t("enabled", "Enabled")
+                    : t("disabled", "Disabled")}
+                </StatusChip>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeData.transport ? (
+                  <Badge
+                    className="font-mono text-[11px] tabular-nums"
+                    variant="secondary"
+                  >
+                    {String(activeData.transport).toUpperCase()}
+                  </Badge>
+                ) : null}
+                {activeData.security && activeData.security !== "none" && (
+                  <Badge
+                    className="font-mono text-[11px] tabular-nums"
+                    variant="outline"
+                  >
+                    {String(activeData.security).toUpperCase()}
+                  </Badge>
+                )}
+                {activeData.port ? (
+                  <Badge
+                    className="font-mono text-[11px] tabular-nums"
+                    variant="outline"
+                  >
+                    :{activeData.port}
+                  </Badge>
+                ) : null}
+              </div>
+            </div>
+
+            {!activeEnabled && (
+              <p className="mb-4 rounded-md border border-border bg-muted/35 px-3 py-2 text-muted-foreground text-xs">
+                {t(
+                  "disabledProtocolHint",
+                  "This protocol is off. After configuring it, enable the switch beside its heading to save these changes."
+                )}
+              </p>
+            )}
+
+            <div className="admin-protocol-groups space-y-5">
+              {activeProtocolType === "nowhere" && (
+                <p className="text-muted-foreground text-xs">
+                  {t(
+                    "nowhere_description",
+                    "NW3 · TLS 1.3 · ALPN nw3. Use an NW3 client with the same Morph setting."
+                  )}
+                </p>
+              )}
+              {renderGroupCard(
+                t("basic", "Basic Configuration"),
+                activeFields,
+                "basic",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+              {renderGroupCard(
+                t("obfs", "Obfuscation"),
+                activeFields,
+                "obfs",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+              {renderGroupCard(
+                t("transport", "Transport"),
+                activeFields,
+                "transport",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+              {renderGroupCard(
+                t("security", "Security"),
+                activeFields,
+                "security",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+              {renderGroupCard(
+                t("reality", "Reality"),
+                activeFields,
+                "reality",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+              {renderGroupCard(
+                t("encryption", "Encryption"),
+                activeFields,
+                "encryption",
+                control,
+                form,
+                activeIndex,
+                activeData
+              )}
+            </div>
+          </div>
+        </div>
+      </form>
+    </Form>
+  );
+
+  if (presentation === "page") {
+    return (
+      <div className="admin-workspace-page admin-server-workspace">
+        <PageHeader
+          actions={
+            <>
+              <Button
+                disabled={loading || safety.busy}
+                onClick={() => safety.requestOpenChange(false)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {t("cancel", "Cancel")}
+              </Button>
+              <Button
+                disabled={loading || safety.busy || saveDisabled}
+                loading={loading || safety.submitting}
+                loadingLabel={t("components:actions.processing")}
+                onClick={submitForm}
+                size="sm"
+                type="button"
+              >
+                {t("confirm", "Confirm")}
+              </Button>
+            </>
+          }
+          back={{
+            label: backLabel || t("pageTitle", "Servers"),
+            onClick: () => safety.requestOpenChange(false),
+          }}
+          title={initialValues?.name ? `${title} · ${initialValues.name}` : title}
+        />
+        <div className="admin-workspace-page__body">{formContent}</div>
+        {safety.dialogs}
+      </div>
+    );
+  }
+
   return (
     <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
       {trigger ? (
@@ -864,352 +1250,7 @@ export default function ServerForm(props: ServerFormProps) {
         <WorkspaceDialogHeader>
           <WorkspaceDialogTitle>{title}</WorkspaceDialogTitle>
         </WorkspaceDialogHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <Form {...form}>
-            <form
-              className="grid grid-cols-1 gap-2 px-6 pt-4"
-              onSubmit={submitForm}
-              ref={formRef}
-            >
-              {safety.summary}
-              {readWarning && (
-                <div className="col-span-full">{readWarning}</div>
-              )}
-              {serverId && loadFailed && (
-                <div
-                  className="col-span-full flex flex-wrap items-center gap-2"
-                  role="alert"
-                >
-                  <p className="text-muted-foreground text-sm">
-                    {t(
-                      "nodeReferencesUnavailable",
-                      "Could not verify node references. Destructive actions are unavailable until the list is refreshed."
-                    )}
-                  </p>
-                  <Button
-                    onClick={fetchNodes}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    {t("components:read.retry", "Retry")}
-                  </Button>
-                </div>
-              )}
-              <div className="admin-server-base-panel grid grid-cols-1 gap-3.5 rounded-lg border border-border bg-muted/25 p-3.5 sm:grid-cols-2 xl:grid-cols-4">
-                <FormField
-                  control={control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("name", "Name")}</FormLabel>
-                      <FormControl>
-                        <EnhancedInput
-                          {...field}
-                          onValueChange={(v) => field.onChange(v)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={control}
-                  name="address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("address", "Address")}</FormLabel>
-                      <FormControl>
-                        <EnhancedInput
-                          {...field}
-                          onValueChange={(v) => field.onChange(v)}
-                          placeholder={t(
-                            "address_placeholder",
-                            "Server address"
-                          )}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={control}
-                  name="country"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("country", "Country")}</FormLabel>
-                      <FormControl>
-                        <EnhancedInput
-                          {...field}
-                          onValueChange={(v) => field.onChange(v)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={control}
-                  name="city"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("city", "City")}</FormLabel>
-                      <FormControl>
-                        <EnhancedInput
-                          {...field}
-                          onValueChange={(v) => field.onChange(v)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <div className="my-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-semibold text-foreground text-sm">
-                    {t("protocol_configurations", "Protocol Configurations")}
-                  </h3>
-                  <p className="admin-helper-text mt-1">
-                    {t(
-                      "protocol_configurations_desc",
-                      "Enable and configure the required protocol types"
-                    )}
-                  </p>
-                </div>
-                <StatusChip
-                  pulse={enabledProtocolCount > 0}
-                  tone={enabledProtocolCount > 0 ? "success" : "neutral"}
-                >
-                  <span className="font-mono tabular-nums">
-                    {enabledProtocolCount} / {PROTOCOLS.length}
-                  </span>
-                </StatusChip>
-              </div>
-
-              {uneditableProtocols.length > 0 && (
-                <p className="mb-3 text-muted-foreground text-xs">
-                  {t(
-                    "uneditable_protocols_preserved",
-                    "These protocols are not editable in this panel and will be preserved when saving: {{protocols}}",
-                    {
-                      protocols: uneditableProtocols
-                        .map((protocol) => protocol.type)
-                        .join(", "),
-                    }
-                  )}
-                </p>
-              )}
-              <div className="admin-protocol-studio mb-4">
-                <div
-                  aria-label={t(
-                    "protocol_configurations",
-                    "Protocol Configurations"
-                  )}
-                  className="admin-protocol-rail"
-                  role="region"
-                >
-                  {PROTOCOLS.map((type) => {
-                    const i = Math.max(0, PROTOCOLS.indexOf(type));
-                    const current = (protocolsValues?.[i] || {}) as Record<
-                      string,
-                      any
-                    >;
-                    const isEnabled = Boolean(current?.enable);
-                    const isSelected = selectedProtocol === type;
-                    const hasError = Boolean(
-                      Array.isArray(protocolErrors) &&
-                        protocolErrors[i] &&
-                        Object.keys(protocolErrors[i]).length > 0
-                    );
-                    const dotStatus = hasError
-                      ? "error"
-                      : isEnabled
-                        ? "enabled"
-                        : "disabled";
-                    return (
-                      <div
-                        className="admin-protocol-rail__row"
-                        data-enabled={isEnabled ? "true" : "false"}
-                        data-selected={isSelected ? "true" : "false"}
-                        key={type}
-                      >
-                        <button
-                          aria-current={isSelected ? "true" : undefined}
-                          className="admin-protocol-rail__select"
-                          data-form-path={`protocols.${i}`}
-                          data-state={isSelected ? "active" : "inactive"}
-                          onClick={() => setSelectedProtocol(type)}
-                          type="button"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="admin-protocol-rail__dot"
-                            data-status={dotStatus}
-                          />
-                          <span className="min-w-0 flex-1 truncate capitalize">
-                            {type}
-                          </span>
-                          {current.port ? (
-                            <span className="admin-protocol-rail__port">
-                              :{current.port}
-                            </span>
-                          ) : null}
-                        </button>
-                        <Switch
-                          aria-invalid={
-                            !!form.getFieldState(`protocols.${i}.enable`).error
-                          }
-                          aria-label={t(
-                            "protocol_enabled",
-                            "Enable {{protocol}}",
-                            { protocol: type }
-                          )}
-                          checked={isEnabled}
-                          data-form-field={`protocols.${i}.enable`}
-                          disabled={Boolean(
-                            serverId &&
-                              isEnabled &&
-                              defaultValues.protocols[i]?.enable &&
-                              (!nodeReferencesReady() ||
-                                isProtocolUsedInNodes(serverId, type))
-                          )}
-                          onCheckedChange={(checked) => {
-                            form.setValue(`protocols.${i}.enable`, checked, {
-                              shouldDirty: true,
-                            });
-                            form.clearErrors(`protocols.${i}` as any);
-                            if (checked) setSelectedProtocol(type);
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="admin-protocol-canvas" key={activeProtocolType}>
-                  <div className="admin-protocol-canvas__header">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-semibold text-foreground text-sm capitalize tracking-[-0.01em]">
-                        {activeProtocolType}
-                      </h4>
-                      <StatusChip
-                        pulse={activeEnabled}
-                        tone={activeEnabled ? "success" : "neutral"}
-                      >
-                        {activeEnabled
-                          ? t("enabled", "Enabled")
-                          : t("disabled", "Disabled")}
-                      </StatusChip>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {activeData.transport ? (
-                        <Badge
-                          className="font-mono text-[11px] tabular-nums"
-                          variant="secondary"
-                        >
-                          {String(activeData.transport).toUpperCase()}
-                        </Badge>
-                      ) : null}
-                      {activeData.security &&
-                        activeData.security !== "none" && (
-                          <Badge
-                            className="font-mono text-[11px] tabular-nums"
-                            variant="outline"
-                          >
-                            {String(activeData.security).toUpperCase()}
-                          </Badge>
-                        )}
-                      {activeData.port ? (
-                        <Badge
-                          className="font-mono text-[11px] tabular-nums"
-                          variant="outline"
-                        >
-                          :{activeData.port}
-                        </Badge>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {!activeEnabled && (
-                    <p className="mb-4 rounded-md border border-border bg-muted/35 px-3 py-2 text-muted-foreground text-xs">
-                      {t(
-                        "disabledProtocolHint",
-                        "This protocol is off. After configuring it, enable the switch beside its heading to save these changes."
-                      )}
-                    </p>
-                  )}
-
-                  <div className="admin-protocol-groups space-y-5">
-                    {activeProtocolType === "nowhere" && (
-                      <p className="text-muted-foreground text-xs">
-                        {t(
-                          "nowhere_description",
-                          "NW3 · TLS 1.3 · ALPN nw3. Use an NW3 client with the same Morph setting."
-                        )}
-                      </p>
-                    )}
-                    {renderGroupCard(
-                      t("basic", "Basic Configuration"),
-                      activeFields,
-                      "basic",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                    {renderGroupCard(
-                      t("obfs", "Obfuscation"),
-                      activeFields,
-                      "obfs",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                    {renderGroupCard(
-                      t("transport", "Transport"),
-                      activeFields,
-                      "transport",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                    {renderGroupCard(
-                      t("security", "Security"),
-                      activeFields,
-                      "security",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                    {renderGroupCard(
-                      t("reality", "Reality"),
-                      activeFields,
-                      "reality",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                    {renderGroupCard(
-                      t("encryption", "Encryption"),
-                      activeFields,
-                      "encryption",
-                      control,
-                      form,
-                      activeIndex,
-                      activeData
-                    )}
-                  </div>
-                </div>
-              </div>
-            </form>
-          </Form>
-        </ScrollArea>
+        <ScrollArea className="min-h-0 flex-1">{formContent}</ScrollArea>
         <WorkspaceDialogFooter className="flex-row justify-end gap-2">
           <Button
             disabled={loading || safety.busy}

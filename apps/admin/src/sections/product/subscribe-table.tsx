@@ -31,7 +31,6 @@ import { Display } from "@/components/display";
 import { MobileListSummary } from "@/components/mobile-list-summary";
 import { PageHeader } from "@/components/page-header";
 import { useSubscribe, useSubscribeStore } from "@/stores/subscribe";
-import SubscribeForm from "./subscribe-form";
 
 async function updateAvailability(
   product: API.SubscribeItem,
@@ -57,7 +56,6 @@ export default function SubscribeTable({
 }) {
   const { t } = useTranslation("product");
   const routeSearch = useSearch({ strict: false });
-  const [loading, setLoading] = useState(false);
   const internalActionRef = useRef<ProTableActions>(null);
   const ref = actionRef ?? internalActionRef;
   const { fetchSubscribes } = useSubscribe();
@@ -250,31 +248,15 @@ export default function SubscribeTable({
         ]}
         header={{
           toolbar: (
-            <SubscribeForm<API.CreateSubscribeRequest>
-              loading={loading}
-              onSubmit={async (values) => {
-                setLoading(true);
-                try {
-                  await createSubscribe({
-                    ...values,
-                    show: false,
-                    sell: false,
-                  });
-                  toast.success(t("createSuccess"));
-                  ref.current?.refresh({ reason: "create" });
-                  fetchSubscribes();
-                  setLoading(false);
-
-                  return true;
-                } catch {
-                  setLoading(false);
-
-                  return false;
-                }
-              }}
-              title={t("createSubscribe")}
-              trigger={t("create")}
-            />
+            <Button asChild size="sm">
+              <Link
+                resetScroll={false}
+                search={routeSearch}
+                to="/dashboard/product/new"
+              >
+                {t("create")}
+              </Link>
+            </Button>
           ),
         }}
         mobile={{

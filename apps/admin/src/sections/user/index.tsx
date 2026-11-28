@@ -1,13 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
-import { ScrollArea } from "@workspace/ui/components/scroll-area";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@workspace/ui/components/tabs";
 import { ConfirmButton } from "@workspace/ui/composed/confirm-button";
 import {
   ProTable,
@@ -16,7 +8,6 @@ import {
 import {
   postUser as createUser,
   deleteUser,
-  getUserDetail,
   getUserList,
   putUserBasic as updateUserBasicInfo,
 } from "@workspace/ui/services/admin/admin";
@@ -31,7 +22,6 @@ import {
   ReceiptText,
   ScrollText,
   Trash2,
-  UserRound,
   WalletCards,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
@@ -45,20 +35,7 @@ import {
 } from "@/components/admin-action-menu";
 import { AsyncSwitch, synchronizeTable } from "@/components/async-switch";
 import { Display } from "@/components/display";
-import {
-  type FormLeaveGuard,
-  FormNavigationGuard,
-} from "@/components/form-safety";
 import { PageHeader } from "@/components/page-header";
-import { ReadBoundary, requireReadData } from "@/components/read-boundary";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/settings-workspace";
 import { StatusChip } from "@/components/status-chip";
 import { useSubscribe } from "@/stores/subscribe";
 import { formatDate } from "@/utils/common";
@@ -69,10 +46,6 @@ import {
 } from "@/utils/use-table-search-params";
 import { UserDetail } from "./user-detail";
 import UserForm from "./user-form";
-import { AuthMethodsForm } from "./user-profile/auth-methods-form";
-import { BasicInfoForm } from "./user-profile/basic-info-form";
-import { NotifySettingsForm } from "./user-profile/notify-settings-form";
-import UserSubscription from "./user-subscription";
 
 export default function User() {
   const { t } = useTranslation("user");
@@ -139,14 +112,42 @@ export default function User() {
         actions={{
           visibleCount: 3,
           render: (row) => [
-            <ProfileSheet
+            <Button
+              aria-label={t("edit", "Edit")}
+              asChild
+              className="size-8 rounded-full"
               key="profile"
-              onUpdated={() =>
-                ref.current?.refresh({ reason: "edit", rowIds: [row.id] })
-              }
-              userId={row.id}
-            />,
-            <SubscriptionSheet key="subscription" userId={row.id} />,
+              size="icon"
+              title={t("edit", "Edit")}
+              variant="ghost"
+            >
+              <Link
+                params={{ userId: String(row.id) }}
+                resetScroll={false}
+                search={{ ...sp, tab: "basic" }}
+                to="/dashboard/user/$userId"
+              >
+                <Pencil />
+              </Link>
+            </Button>,
+            <Button
+              aria-label={t("subscription", "Subscription")}
+              asChild
+              className="size-8 rounded-full"
+              key="subscription"
+              size="icon"
+              title={t("subscription", "Subscription")}
+              variant="ghost"
+            >
+              <Link
+                params={{ userId: String(row.id) }}
+                resetScroll={false}
+                search={{ ...sp, tab: "subscriptions" }}
+                to="/dashboard/user/$userId"
+              >
+                <Layers3 />
+              </Link>
+            </Button>,
             <UserMoreActions
               key="more"
               onDeleted={() =>
@@ -209,12 +210,16 @@ export default function User() {
                     {identifier.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <div
-                      className="max-w-52 truncate font-medium"
+                    <Link
+                      className="block max-w-52 truncate font-medium text-foreground hover:underline"
+                      params={{ userId: String(row.original.id) }}
+                      resetScroll={false}
+                      search={sp}
                       title={identifier}
+                      to="/dashboard/user/$userId"
                     >
                       {identifier}
-                    </div>
+                    </Link>
                     <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
                       <span className="uppercase">
                         {method?.auth_type || "account"}
@@ -563,204 +568,5 @@ function UserMoreActions({
         trigger={<Button className="hidden" ref={deleteRef} />}
       />
     </>
-  );
-}
-
-function ProfileSheet({
-  userId,
-  onUpdated,
-}: {
-  userId: number;
-  onUpdated?: () => void;
-}) {
-  const { t } = useTranslation("user");
-  const [open, setOpen] = useState(false);
-  const leaveGuards = useRef(new Map<string, FormLeaveGuard>());
-  const leaving = useRef(false);
-  const confirmLeave = async () => {
-    if (leaving.current) return false;
-    leaving.current = true;
-    const guards = [...leaveGuards.current.values()];
-    try {
-      for (const guard of guards) {
-        if (!(await guard())) {
-          for (const previous of guards) previous.cancel();
-          return false;
-        }
-      }
-      return true;
-    } finally {
-      leaving.current = false;
-    }
-  };
-  const requestOpenChange = async (next: boolean) => {
-    if (!(next || (await confirmLeave()))) return;
-    setOpen(next);
-  };
-  const profileQuery = useQuery({
-    enabled: open,
-    queryKey: ["user", userId],
-    queryFn: async () => {
-      const { data } = await getUserDetail({ id: userId });
-      return requireReadData(data.data);
-    },
-  });
-  const { data: user, refetch } = profileQuery;
-
-  const refetchAll = async () => {
-    const result = await refetch();
-    if (result.isError) throw result.error;
-    onUpdated?.();
-    return Promise.resolve();
-  };
-  return (
-    <Sheet onOpenChange={requestOpenChange} open={open}>
-      <FormNavigationGuard confirm={confirmLeave} dirty={open} />
-      <SheetTrigger asChild>
-        <Button
-          aria-label={t("edit", "Edit")}
-          className="size-8 rounded-full"
-          size="icon"
-          title={t("edit", "Edit")}
-          variant="ghost"
-        >
-          <Pencil />
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        className="admin-user-sheet w-[760px] max-w-full gap-0 md:max-w-[760px]"
-        size="md"
-      >
-        <SheetHeader className="border-b px-6 py-5">
-          <SheetTitle>{t("userProfile", "User Profile")}</SheetTitle>
-          <SheetDescription>
-            {t(
-              "userProfileDescription",
-              "Review identity, permissions and account settings."
-            )}
-          </SheetDescription>
-        </SheetHeader>
-        <ReadBoundary query={profileQuery}>
-          {user && (
-            <>
-              <div className="flex items-center gap-3 border-b bg-muted/25 px-6 py-4">
-                <div className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
-                  <UserRound className="size-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">
-                    {user.auth_methods?.[0]?.auth_identifier ||
-                      `User ${userId}`}
-                  </div>
-                  <div className="text-muted-foreground text-xs">
-                    ID {userId}
-                  </div>
-                </div>
-                <StatusChip tone={user.enable ? "success" : "neutral"}>
-                  {user.enable
-                    ? t("enabled", "Enabled")
-                    : t("disabled", "Disabled")}
-                </StatusChip>
-              </div>
-              <Tabs
-                className="flex min-h-0 flex-1 flex-col"
-                defaultValue="basic"
-                preserveContent
-              >
-                <TabsList className="mx-6 mt-4 grid w-[calc(100%-3rem)] grid-cols-3">
-                  <TabsTrigger value="basic">
-                    {t("basicInfoTitle", "Basic Info")}
-                  </TabsTrigger>
-                  <TabsTrigger value="notify">
-                    {t("notifySettingsTitle", "Notify Settings")}
-                  </TabsTrigger>
-                  <TabsTrigger value="auth">
-                    {t("authMethodsTitle", "Auth Methods")}
-                  </TabsTrigger>
-                </TabsList>
-                <ScrollArea className="min-h-0 flex-1">
-                  <div className="p-6 pt-4">
-                    <TabsContent
-                      className="mt-0 data-[state=inactive]:hidden"
-                      value="basic"
-                    >
-                      <BasicInfoForm
-                        onLeaveGuardChange={(guard) => {
-                          if (guard) leaveGuards.current.set("basic", guard);
-                          else leaveGuards.current.delete("basic");
-                        }}
-                        open={open}
-                        refetch={refetchAll}
-                        user={user}
-                      />
-                    </TabsContent>
-                    <TabsContent className="mt-0" value="notify">
-                      <NotifySettingsForm
-                        onLeaveGuardChange={(guard) => {
-                          if (guard) leaveGuards.current.set("notify", guard);
-                          else leaveGuards.current.delete("notify");
-                        }}
-                        open={open}
-                        refetch={refetchAll}
-                        user={user}
-                      />
-                    </TabsContent>
-                    <TabsContent className="mt-0" value="auth">
-                      <AuthMethodsForm
-                        onLeaveGuardChange={(guard) => {
-                          if (guard) leaveGuards.current.set("auth", guard);
-                          else leaveGuards.current.delete("auth");
-                        }}
-                        open={open}
-                        refetch={refetchAll}
-                        user={user}
-                      />
-                    </TabsContent>
-                  </div>
-                </ScrollArea>
-              </Tabs>
-            </>
-          )}
-        </ReadBoundary>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function SubscriptionSheet({ userId }: { userId: number }) {
-  const { t } = useTranslation("user");
-  const [open, setOpen] = useState(false);
-  return (
-    <Sheet onOpenChange={setOpen} open={open}>
-      <SheetTrigger asChild>
-        <Button
-          aria-label={t("subscription", "Subscription")}
-          className="size-8 rounded-full"
-          size="icon"
-          title={t("subscription", "Subscription")}
-          variant="ghost"
-        >
-          <Layers3 />
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        className="w-[1100px] max-w-full gap-0 md:max-w-[1100px]"
-        size="xl"
-      >
-        <SheetHeader className="border-b px-6 py-5">
-          <SheetTitle>{t("subscriptionList", "Subscriptions")}</SheetTitle>
-          <SheetDescription>
-            {t(
-              "subscriptionSheetDescription",
-              "User {{id}} plans, usage and device access.",
-              { id: userId }
-            )}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
-          <UserSubscription userId={userId} />
-        </div>
-      </SheetContent>
-    </Sheet>
   );
 }
