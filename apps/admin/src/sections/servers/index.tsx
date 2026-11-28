@@ -75,16 +75,11 @@ function RegionIpCell({
   const region =
     [country, city].filter(Boolean).join(" / ") || notAvailableText;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Badge className="font-normal text-[11px]" variant="outline">
-        {region}
-      </Badge>
-      <Badge
-        className="font-mono font-normal text-[11px] tabular-nums"
-        variant="secondary"
-      >
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="text-[13px] text-foreground">{region}</span>
+      <span className="font-mono text-muted-foreground text-xs tabular-nums">
         {ip || notAvailableText}
-      </Badge>
+      </span>
     </div>
   );
 }
@@ -222,7 +217,11 @@ export default function Servers({ actionRef }: ServersProps) {
           {
             accessorKey: "id",
             header: t("id", "ID"),
-            cell: ({ row }) => <Badge>{row.getValue("id")}</Badge>,
+            cell: ({ row }) => (
+              <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                #{String(row.getValue("id"))}
+              </span>
+            ),
           },
           { accessorKey: "name", header: t("name", "Name") },
           {
@@ -246,29 +245,21 @@ export default function Servers({ actionRef }: ServersProps) {
               ) as API.Protocol[];
               if (!list.length) return "—";
               return (
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-0.5">
                   {list.map((p, idx) => {
                     const ratio = Number(p.ratio ?? 1) || 1;
                     return (
-                      <div className="flex items-center gap-1.5" key={idx}>
-                        <Badge
-                          className="font-mono text-[11px] tabular-nums"
-                          variant="outline"
-                        >
-                          {ratio.toFixed(2)}x
-                        </Badge>
-                        <Badge
-                          className="font-mono text-[11px] capitalize"
-                          variant="secondary"
-                        >
+                      <div
+                        className="flex items-center gap-1.5 font-mono text-xs tabular-nums"
+                        key={idx}
+                      >
+                        <span className="font-medium text-foreground capitalize">
                           {p.type}
-                        </Badge>
-                        <Badge
-                          className="font-mono text-[11px] tabular-nums"
-                          variant="secondary"
-                        >
-                          {p.port}
-                        </Badge>
+                        </span>
+                        <span className="text-muted-foreground">:{p.port}</span>
+                        <span className="rounded bg-muted px-1 py-0.5 text-[10.5px] text-muted-foreground">
+                          {ratio.toFixed(2)}x
+                        </span>
                       </div>
                     );
                   })}
@@ -329,7 +320,7 @@ export default function Servers({ actionRef }: ServersProps) {
           title: t("inventoryTitle", "Server inventory"),
           toolbar: (
             <div className="flex gap-2">
-              <Button asChild>
+              <Button asChild size="sm">
                 <Link
                   resetScroll={false}
                   search={routeSearch}

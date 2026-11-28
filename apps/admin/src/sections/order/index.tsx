@@ -111,6 +111,11 @@ export default function Order() {
           {
             accessorKey: "order_no",
             header: t("orderNumber", "Order Number"),
+            cell: ({ row }) => (
+              <span className="font-mono text-xs tabular-nums">
+                {String(row.getValue("order_no") ?? "—")}
+              </span>
+            ),
           },
           {
             accessorKey: "type",

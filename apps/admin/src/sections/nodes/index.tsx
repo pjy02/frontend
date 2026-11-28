@@ -238,14 +238,30 @@ export default function Nodes() {
           {
             id: "server_id",
             header: t("server", "Server"),
-            cell: ({ row }) =>
-              `${getServerName(row.original.server_id)}:${getServerAddress(row.original.server_id)}`,
+            cell: ({ row }) => {
+              const serverName = getServerName(row.original.server_id);
+              const serverAddress = getServerAddress(row.original.server_id);
+              return (
+                <span className="inline-flex items-baseline gap-1.5 text-[13px]">
+                  <span>{serverName}</span>
+                  {serverAddress ? (
+                    <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                      {serverAddress}
+                    </span>
+                  ) : null}
+                </span>
+              );
+            },
           },
           {
             id: "protocol",
             header: ` ${t("protocol", "Protocol")}:${t("port", "Port")}`,
-            cell: ({ row }) =>
-              `${row.original.protocol}:${getProtocolPort(row.original.server_id, row.original.protocol)}`,
+            cell: ({ row }) => (
+              <span className="font-mono text-xs tabular-nums">
+                {row.original.protocol}:
+                {getProtocolPort(row.original.server_id, row.original.protocol)}
+              </span>
+            ),
           },
           {
             accessorKey: "tags",
@@ -255,7 +271,11 @@ export default function Nodes() {
                 {(row.original.tags || []).length === 0
                   ? "—"
                   : row.original.tags.map((tg) => (
-                      <Badge key={tg} variant="outline">
+                      <Badge
+                        className="rounded-[4px] px-1.5 py-0 font-normal text-[11px]"
+                        key={tg}
+                        variant="outline"
+                      >
                         {tg}
                       </Badge>
                     ))}

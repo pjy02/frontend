@@ -89,6 +89,7 @@ import {
 } from "./row-action-workspaces";
 import {
   parseTablePreferences,
+  type ProTableVariant,
   type SavedTableView,
   safeViewFilters,
   tablePreferenceStorageKey,
@@ -160,6 +161,7 @@ export interface ProTableProps<TData, TValue> {
   resetFilters?: Record<string, unknown>;
   onDataReady?: () => void;
   preferencesKey?: string;
+  variant?: ProTableVariant;
 }
 
 export interface ProTablePagination {
@@ -198,11 +200,15 @@ export function ProTable<
   tablet = "list",
   preferencesKey,
   pagination: paginationEnabled = true,
+  variant,
 }: ProTableProps<TData, TValue>) {
   const { t } = useTranslation("components");
   const rootRef = useRef<HTMLDivElement>(null);
   const motionProfile = useMotionProfile();
   const preferenceScope = usePreferenceScope();
+  const effectiveVariant: ProTableVariant =
+    variant ?? preferenceScope?.variant ?? "default";
+  const isLinear = effectiveVariant === "linear";
   // The Admin tablet stylesheet intentionally keeps cards/lists through 1279px.
   // Follow that policy, not Tailwind's generic lg breakpoint, or neither view
   // would be visible at 1024px after removing the hidden duplicate tree.
@@ -777,6 +783,98 @@ export function ProTable<
     (filtersSnapshot !== initialFiltersSnapshot ||
       paginationSnapshot !== initialPaginationSnapshot);
 
+  const visibleRowCount = table.getRowModel().rows.length;
+  const [activeRowIndex, setActiveRowIndex] = useState<number | null>(null);
+  const keyboardScopeKey = `${pagination.pageIndex}:${pagination.pageSize}:${filtersSnapshot}:${data.length}`;
+
+  useEffect(() => {
+    if (keyboardScopeKey) {
+      setActiveRowIndex(null);
+    }
+  }, [keyboardScopeKey]);
+
+  useEffect(() => {
+    if (!isLinear || (motionProfile && compact && mobileCardsEnabled)) return;
+    if (typeof window === "undefined") return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      if (
+        document.querySelector(
+          '[role="dialog"][data-state="open"], [role="menu"], [data-slot="popover-content"]'
+        )
+      ) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="textbox"]'
+        )
+      ) {
+        return;
+      }
+      if (visibleRowCount === 0) return;
+
+      const focusInsideTable = Boolean(target && rootRef.current?.contains(target));
+      const focusNeutral = target === document.body || target === document.documentElement;
+      const isArrowNav = event.key === "ArrowDown" || event.key === "ArrowUp";
+      const isVimNav = event.key === "j" || event.key === "k";
+
+      if (isVimNav || (isArrowNav && (focusInsideTable || focusNeutral))) {
+        event.preventDefault();
+        const delta = event.key === "j" || event.key === "ArrowDown" ? 1 : -1;
+        setActiveRowIndex((current) => {
+          const next =
+            current === null
+              ? delta > 0
+                ? 0
+                : visibleRowCount - 1
+              : Math.max(0, Math.min(visibleRowCount - 1, current + delta));
+          rootRef.current
+            ?.querySelector<HTMLElement>(`tr[data-row-index="${next}"]`)
+            ?.scrollIntoView({ block: "nearest" });
+          return next;
+        });
+        return;
+      }
+
+      if (event.key === "Escape" && activeRowIndex !== null) {
+        setActiveRowIndex(null);
+        return;
+      }
+
+      if (
+        event.key === "Enter" &&
+        activeRowIndex !== null &&
+        !target?.closest("button, a, [role='button'], [role='checkbox']")
+      ) {
+        const activeRow = rootRef.current?.querySelector<HTMLElement>(
+          `tr[data-row-index="${activeRowIndex}"]`
+        );
+        const primaryAction =
+          activeRow?.querySelector<HTMLElement>(
+            ".admin-row-actions :is(a[href], button:not([disabled]))"
+          ) ?? activeRow?.querySelector<HTMLElement>("a[href]");
+        if (primaryAction) {
+          event.preventDefault();
+          primaryAction.click();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    isLinear,
+    motionProfile,
+    compact,
+    mobileCardsEnabled,
+    visibleRowCount,
+    activeRowIndex,
+  ]);
+
   useEffect(() => {
     if (restoringExternalState) {
       requestIdRef.current += 1;
@@ -849,7 +947,10 @@ export function ProTable<
   return (
     <div
       aria-busy={isLoading}
-      className="admin-pro-table flex min-w-0 flex-col gap-4"
+      className={cn(
+        "admin-pro-table flex min-w-0 flex-col",
+        isLinear ? "gap-0" : "gap-4"
+      )}
       data-density={preferenceKey ? viewPreferences.density : undefined}
       data-loading={isLoading}
       data-operation={operation.reason}
@@ -863,6 +964,7 @@ export function ProTable<
             : tablet
           : undefined
       }
+      data-variant={effectiveVariant}
       ref={rootRef}
     >
       {sortFailed && (
@@ -898,6 +1000,7 @@ export function ProTable<
           table={table}
           title={header?.title}
           toolbar={header?.toolbar}
+          variant={effectiveVariant}
           viewSettings={
             preferenceKey ? (
               <TableViewSettings
@@ -1210,7 +1313,10 @@ export function ProTable<
       {!(motionProfile && compact && mobileCardsEnabled) && (
         <div
           className={cn(
-            "admin-pro-table-desktop relative min-w-0 overflow-hidden rounded-xl border bg-card",
+            "admin-pro-table-desktop relative min-w-0 overflow-hidden",
+            isLinear
+              ? "rounded-none border-0 bg-transparent"
+              : "rounded-xl border bg-card",
             mobileCardsEnabled && "hidden lg:block"
           )}
         >
@@ -1221,7 +1327,13 @@ export function ProTable<
             setData={setContinuousData}
           >
             <Table className="w-full">
-              <TableHeader className="bg-[color-mix(in_srgb,var(--muted)_45%,var(--card))]">
+              <TableHeader
+                className={
+                  isLinear
+                    ? "bg-transparent"
+                    : "bg-[color-mix(in_srgb,var(--muted)_45%,var(--card))]"
+                }
+              >
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
@@ -1256,11 +1368,12 @@ export function ProTable<
                     initial={false}
                     mode="popLayout"
                   >
-                    {table.getRowModel().rows.map((row) => (
+                    {table.getRowModel().rows.map((row, rowIndex) => (
                       <SortableRow
-                        className="h-13"
+                        className={isLinear ? "h-10" : "h-13"}
                         disabled={sortPending}
                         feedback={rowFeedback[row.id]}
+                        focused={isLinear && activeRowIndex === rowIndex}
                         id={row.id}
                         isSortable
                         key={row.id}
@@ -1269,6 +1382,7 @@ export function ProTable<
                           adminMotionEnabled &&
                           ["create", "delete"].includes(operation.reason || "")
                         }
+                        rowIndex={rowIndex}
                         selected={row.getIsSelected()}
                       >
                         {row
@@ -1294,15 +1408,18 @@ export function ProTable<
                     initial={false}
                     mode="popLayout"
                   >
-                    {table.getRowModel().rows.map((row) => (
+                    {table.getRowModel().rows.map((row, rowIndex) => (
                       <AnimatedTableRow
+                        className={isLinear ? "h-10" : "h-13"}
                         feedback={rowFeedback[row.id]}
+                        focused={isLinear && activeRowIndex === rowIndex}
                         id={row.id}
                         key={row.id}
                         layoutEnabled={["create", "delete"].includes(
                           operation.reason || ""
                         )}
                         motionEnabled={adminMotionEnabled}
+                        rowIndex={rowIndex}
                         selected={row.getIsSelected()}
                       >
                         {row.getVisibleCells().map((cell) => (
@@ -1324,7 +1441,10 @@ export function ProTable<
                   Array.from(
                     { length: Math.min(pagination.pageSize, 6) },
                     (_, rowIndex) => (
-                      <TableRow className="h-13" key={`skeleton-${rowIndex}`}>
+                      <TableRow
+                        className={isLinear ? "h-10" : "h-13"}
+                        key={`skeleton-${rowIndex}`}
+                      >
                         {table.getVisibleLeafColumns().map((column) => (
                           <TableCell key={column.id}>
                             <Skeleton className="h-4 w-[72%] min-w-12" />
@@ -1418,6 +1538,7 @@ export function ProTable<
           motionEnabled={adminMotionEnabled}
           table={table}
           total={rowCount}
+          variant={effectiveVariant}
         />
       )}
     </div>
@@ -1471,18 +1592,24 @@ function serializePagination(pagination: {
 
 function AnimatedTableRow({
   children,
+  className,
   feedback,
+  focused = false,
   motionEnabled,
   layoutEnabled,
   id,
+  rowIndex,
   selected,
   ref,
 }: {
   children: React.ReactNode;
+  className?: string;
   feedback?: RowFeedback;
+  focused?: boolean;
   motionEnabled: boolean;
   layoutEnabled: boolean;
   id: string;
+  rowIndex?: number;
   selected: boolean;
   ref?: React.Ref<HTMLTableRowElement>;
 }) {
@@ -1491,8 +1618,13 @@ function AnimatedTableRow({
   return (
     <motion.tr
       animate={{ opacity: 1, x: 0, y: 0 }}
-      className="admin-pro-table-row h-13 border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
+      className={cn(
+        "admin-pro-table-row border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+        className ?? "h-13"
+      )}
       data-feedback={feedback}
+      data-focused={focused ? "true" : undefined}
+      data-row-index={rowIndex}
       data-slot="table-row"
       data-state={selected ? "selected" : undefined}
       exit="removed"

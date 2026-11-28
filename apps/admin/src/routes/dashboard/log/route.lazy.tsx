@@ -7,7 +7,7 @@ export const Route = createLazyFileRoute("/dashboard/log")({
 
 function LogLayout() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="admin-log-layout flex flex-col gap-0">
       <LogNavigation />
       <Outlet />
     </div>

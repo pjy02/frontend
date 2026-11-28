@@ -1,9 +1,12 @@
 import type { VisibilityState } from "@tanstack/react-table";
 import { createContext, useContext } from "react";
 
+export type ProTableVariant = "default" | "linear";
+
 export const TablePreferencesContext = createContext<{
   accountKey: string | null;
   pageKey: string;
+  variant?: ProTableVariant;
 } | null>(null);
 export const TablePreferencesProvider = TablePreferencesContext.Provider;
 export const usePreferenceScope = () => useContext(TablePreferencesContext);

@@ -72,6 +72,7 @@ export default function DashboardLayout() {
       value={{
         accountKey: accountId === undefined ? null : String(accountId),
         pageKey: pathname,
+        variant: "linear",
       }}
     >
       <SidebarProvider

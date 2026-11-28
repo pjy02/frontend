@@ -10,22 +10,25 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { ListTodoIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { ProTableVariant } from "./view-preferences";
 
 interface ColumnToggleProps<TData> {
   table: Table<TData>;
   title?: string;
+  variant?: ProTableVariant;
 }
 
 export function ColumnToggle<TData>({
   table,
   title,
+  variant = "default",
 }: ColumnToggleProps<TData>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={title || "Choose columns"}
-          className="size-8"
+          className={variant === "linear" ? "size-7 rounded-[5px]" : "size-8"}
           size="icon"
           title={title || "Choose columns"}
           variant="ghost"

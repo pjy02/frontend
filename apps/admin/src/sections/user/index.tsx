@@ -176,6 +176,11 @@ export default function User() {
           {
             accessorKey: "id",
             header: "ID",
+            cell: ({ row }) => (
+              <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                #{String(row.getValue("id"))}
+              </span>
+            ),
           },
           {
             accessorKey: "deleted_at",
@@ -199,8 +204,8 @@ export default function User() {
               const identifier =
                 method?.auth_identifier || `User ${row.original.id}`;
               return (
-                <div className="flex min-w-56 items-center gap-3">
-                  <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary text-xs">
+                <div className="flex min-w-52 items-center gap-2.5">
+                  <div className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-[11px] text-primary">
                     {identifier.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">

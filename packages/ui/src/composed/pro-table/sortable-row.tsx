@@ -16,7 +16,9 @@ interface SortableRowProps {
   disabled?: boolean;
   className?: string;
   feedback?: RowFeedback;
+  focused?: boolean;
   motionEnabled: boolean;
+  rowIndex?: number;
   selected: boolean;
   mutationLayout?: boolean;
   ref?: React.Ref<HTMLTableRowElement>;
@@ -29,7 +31,9 @@ export function SortableRow({
   disabled = false,
   className,
   feedback,
+  focused = false,
   motionEnabled,
+  rowIndex,
   selected,
   mutationLayout = false,
   ref,
@@ -77,6 +81,8 @@ export function SortableRow({
         className
       )}
       data-feedback={feedback}
+      data-focused={focused ? "true" : undefined}
+      data-row-index={rowIndex}
       data-slot="table-row"
       data-state={selected ? "selected" : undefined}
       exit="removed"

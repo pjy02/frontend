@@ -9,6 +9,7 @@ import {
 import { ColumnToggle } from "@workspace/ui/composed/pro-table/column-toggle";
 import { ListRestart, RefreshCcw } from "lucide-react";
 import type { ReactNode } from "react";
+import type { ProTableVariant } from "./view-preferences";
 
 interface DataToolbarProps<TData> {
   table: Table<TData>;
@@ -21,6 +22,7 @@ interface DataToolbarProps<TData> {
   mobileCards?: boolean;
   mobileFilterMode?: "inline" | "drawer";
   filterResetKey?: number;
+  variant?: ProTableVariant;
   onRefresh: () => void;
   onReset: () => void;
   viewSettings?: ReactNode;
@@ -44,20 +46,48 @@ export function DataToolbar<TData>({
   mobileCards,
   mobileFilterMode,
   filterResetKey,
+  variant = "default",
   onRefresh,
   onReset,
   labels,
   viewSettings,
 }: DataToolbarProps<TData>) {
+  const isLinear = variant === "linear";
+
   return (
     <div
-      className="rounded-xl border bg-card p-3 shadow-none"
+      className={
+        isLinear
+          ? "rounded-none border-0 border-border border-b bg-transparent px-0 py-0 shadow-none"
+          : "rounded-xl border bg-card p-3 shadow-none"
+      }
       data-slot="data-toolbar"
+      data-variant={variant}
     >
-      <div className="admin-data-toolbar__layout flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="admin-data-toolbar__filters flex min-w-0 flex-1 flex-col gap-3">
+      <div
+        className={
+          isLinear
+            ? "admin-data-toolbar__layout flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between"
+            : "admin-data-toolbar__layout flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between"
+        }
+      >
+        <div
+          className={
+            isLinear
+              ? "admin-data-toolbar__filters flex min-w-0 flex-1 flex-wrap items-center gap-2"
+              : "admin-data-toolbar__filters flex min-w-0 flex-1 flex-col gap-3"
+          }
+        >
           {title ? (
-            <div className="px-1 font-medium text-sm">{title}</div>
+            <div
+              className={
+                isLinear
+                  ? "shrink-0 font-medium text-muted-foreground text-xs"
+                  : "px-1 font-medium text-sm"
+              }
+            >
+              {title}
+            </div>
           ) : null}
           {params?.length ? (
             <ColumnFilter
@@ -66,15 +96,22 @@ export function DataToolbar<TData>({
               params={params}
               resetKey={filterResetKey}
               table={table}
+              variant={variant}
             />
           ) : null}
         </div>
 
         <div className="admin-data-toolbar__controls flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:w-auto xl:justify-start">
-          <div className="flex items-center rounded-lg border bg-background p-0.5">
+          <div
+            className={
+              isLinear
+                ? "flex items-center gap-0.5"
+                : "flex items-center rounded-lg border bg-background p-0.5"
+            }
+          >
             <Button
               aria-label={labels?.refresh || "Refresh data"}
-              className="size-8"
+              className={isLinear ? "size-7 rounded-[5px]" : "size-8"}
               loading={loading}
               loadingLabel={labels?.refreshing || "Refreshing data"}
               onClick={onRefresh}
@@ -91,11 +128,15 @@ export function DataToolbar<TData>({
                 mobileCards ? "admin-table-columns hidden lg:block" : undefined
               }
             >
-              <ColumnToggle table={table} title={labels?.columns} />
+              <ColumnToggle
+                table={table}
+                title={labels?.columns}
+                variant={variant}
+              />
             </div>
             <Button
               aria-label={labels?.reset || "Reset table"}
-              className="size-8"
+              className={isLinear ? "size-7 rounded-[5px]" : "size-8"}
               onClick={onReset}
               size="icon"
               title={labels?.reset || "Reset table"}

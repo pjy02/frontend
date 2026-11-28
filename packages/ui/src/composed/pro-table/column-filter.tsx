@@ -18,6 +18,7 @@ import { Combobox } from "@workspace/ui/composed/combobox";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ProTableVariant } from "./view-preferences";
 
 export interface IParams {
   key: string;
@@ -31,6 +32,7 @@ interface ColumnFilterProps<TData> {
   params: IParams[];
   mobileMode?: "inline" | "drawer";
   resetKey?: number;
+  variant?: ProTableVariant;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   filters?: any;
 }
@@ -41,9 +43,11 @@ export function ColumnFilter<TData>({
   filters,
   mobileMode = "inline",
   resetKey,
+  variant = "default",
 }: ColumnFilterProps<TData>) {
   const { t } = useTranslation("components");
   const debounceText = Boolean(useMotionProfile());
+  const isLinear = variant === "linear";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updateFilter = (key: string, value: any) => {
     table.setColumnFilters((prev) => {
@@ -71,7 +75,9 @@ export function ColumnFilter<TData>({
           className={
             fullWidth
               ? "h-10 w-full min-w-0 rounded-lg bg-background"
-              : "h-9 w-full min-w-0 rounded-lg bg-background sm:w-auto sm:min-w-36 sm:max-w-52"
+              : isLinear
+                ? "h-7 w-full min-w-0 rounded-[5px] bg-background text-[13px] sm:w-auto sm:min-w-32 sm:max-w-48"
+                : "h-9 w-full min-w-0 rounded-lg bg-background sm:w-auto sm:min-w-36 sm:max-w-52"
           }
           key={param.key}
           onChange={(value) => {
@@ -99,7 +105,9 @@ export function ColumnFilter<TData>({
           className={
             fullWidth
               ? "block h-10 w-full min-w-0 rounded-lg bg-background"
-              : "block h-9 w-full min-w-0 rounded-lg bg-background sm:w-auto sm:min-w-36"
+              : isLinear
+                ? "block h-7 w-full min-w-0 rounded-[5px] bg-background text-[13px] sm:w-auto sm:min-w-32"
+                : "block h-9 w-full min-w-0 rounded-lg bg-background sm:w-auto sm:min-w-36"
           }
           key={param.key}
           onChange={(event) => {
@@ -119,13 +127,23 @@ export function ColumnFilter<TData>({
           fullWidth
             ? "relative min-w-0 flex-1"
             : isSearch
-              ? "relative min-w-0 flex-1 sm:min-w-60 sm:max-w-80"
-              : "min-w-0 sm:min-w-36"
+              ? isLinear
+                ? "relative min-w-0 flex-1 sm:min-w-52 sm:max-w-72"
+                : "relative min-w-0 flex-1 sm:min-w-60 sm:max-w-80"
+              : isLinear
+                ? "min-w-0 sm:min-w-32"
+                : "min-w-0 sm:min-w-36"
         }
         key={param.key}
       >
         {isSearch ? (
-          <Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-muted-foreground" />
+          <Search
+            className={
+              isLinear && !fullWidth
+                ? "-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-3.5 text-muted-foreground"
+                : "-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-muted-foreground"
+            }
+          />
         ) : null}
         <FilterTextInput
           aria-label={
@@ -138,10 +156,14 @@ export function ColumnFilter<TData>({
             isSearch
               ? fullWidth
                 ? "h-10 rounded-lg bg-background pl-9"
-                : "h-9 rounded-lg bg-background pl-9"
+                : isLinear
+                  ? "h-7 rounded-[5px] bg-background pl-8 text-[13px]"
+                  : "h-9 rounded-lg bg-background pl-9"
               : fullWidth
                 ? "h-10 rounded-lg bg-background"
-                : "h-9 rounded-lg bg-background"
+                : isLinear
+                  ? "h-7 rounded-[5px] bg-background text-[13px]"
+                  : "h-9 rounded-lg bg-background"
           }
           debounce={debounceText}
           onValueChange={(value) => updateFilter(param.key, value)}
