@@ -139,6 +139,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Auto-fix safe formatting
+        id: autofix
         if: steps.sync.outputs.has_changes == 'true' && inputs.auto_fix_format
         shell: bash
         env:
@@ -160,36 +161,43 @@ jobs:
               --staged \
               --worktree \
               -- .github/workflows
+            if git diff --cached --quiet "${BEFORE_SHA}"; then
+              git reset --hard "${BEFORE_SHA}"
+              echo "effective_changes=false" >> "${GITHUB_OUTPUT}"
+              echo "Auto-formatting produced no net diff from ${BEFORE_SHA}; deployment branch is already up to date."
+              exit 0
+            fi
             git commit --amend --no-edit
             echo "Amended deployment snapshot with safe Biome formatting fixes."
           fi
+          echo "effective_changes=true" >> "${GITHUB_OUTPUT}"
 
       - name: Check formatting and types
-        if: steps.sync.outputs.has_changes == 'true' && inputs.run_checks
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false' && inputs.run_checks
         run: bun run check
 
       - name: Run tests
-        if: steps.sync.outputs.has_changes == 'true' && inputs.run_checks
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false' && inputs.run_checks
         run: bun run test
 
       - name: Build
-        if: steps.sync.outputs.has_changes == 'true' && inputs.run_checks
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false' && inputs.run_checks
         run: bun run build
 
       - name: Check Git whitespace
-        if: steps.sync.outputs.has_changes == 'true'
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false'
         shell: bash
         env:
           BEFORE_SHA: ${{ steps.sync.outputs.before_sha }}
         run: git diff --check "${BEFORE_SHA}..HEAD"
 
       - name: Push deployment snapshot to main
-        if: steps.sync.outputs.has_changes == 'true'
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false'
         shell: bash
         run: git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
 
       - name: Record result
-        if: steps.sync.outputs.has_changes == 'true'
+        if: steps.sync.outputs.has_changes == 'true' && steps.autofix.outputs.effective_changes != 'false'
         shell: bash
         env:
           CHECKS_ENABLED: ${{ inputs.run_checks }}
