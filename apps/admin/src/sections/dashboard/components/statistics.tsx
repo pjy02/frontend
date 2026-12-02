@@ -208,8 +208,8 @@ function MetricCard({
   value,
 }: MetricCardProps) {
   return (
-    <div className="dashboard-metric flex h-full flex-col justify-between gap-2.5 p-4 transition-colors">
-      <div className="dashboard-metric__body min-w-0 space-y-1.5">
+    <div className="dashboard-metric flex h-full flex-col justify-between gap-1.5 px-4 py-3 transition-colors">
+      <div className="dashboard-metric__body min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate font-medium text-muted-foreground text-xs tracking-[0.01em]">
             {title}
@@ -221,7 +221,7 @@ function MetricCard({
         {loading ? (
           <Skeleton className="h-7 w-28" />
         ) : (
-          <div className="dashboard-metric__value truncate font-semibold text-2xl tabular-nums tracking-[-0.03em]">
+          <div className="dashboard-metric__value truncate font-mono font-semibold text-[1.375rem] tabular-nums tracking-[-0.03em]">
             {value}
           </div>
         )}
@@ -990,7 +990,7 @@ export function BusinessTrends({
               </ChartExpandDialog>
             </div>
           </CardHeader>
-          <CardContent className="dashboard-trend-chart h-60 p-3 sm:h-72 sm:p-5 lg:h-80">
+          <CardContent className="dashboard-trend-chart h-48 p-3 sm:h-52 sm:p-4">
             {renderRevenueChart()}
           </CardContent>
         </Card>
@@ -1031,7 +1031,7 @@ export function BusinessTrends({
               </ChartExpandDialog>
             </div>
           </CardHeader>
-          <CardContent className="dashboard-trend-chart h-60 p-3 sm:h-72 sm:p-5 lg:h-80">
+          <CardContent className="dashboard-trend-chart h-48 p-3 sm:h-52 sm:p-4">
             {renderUserChart()}
           </CardContent>
         </Card>
@@ -1521,7 +1521,7 @@ function HealthValue({
   value?: number;
 }) {
   return (
-    <div className="rounded-lg border bg-muted/20 p-3">
+    <div className="rounded-md border bg-muted/20 p-2.5">
       <StatusChip dot tone={tone}>
         {label}
       </StatusChip>
@@ -1989,7 +1989,7 @@ function TrafficRanking({
                       transitionKey={trafficType}
                       value={visibleTotal}
                     />
-                    <div className="border-t border-l px-5 py-4 xl:border-t-0">
+                    <div className="border-t border-l px-4 py-2.5 xl:border-t-0">
                       <DashboardFadeThrough transitionKey={trafficType}>
                         <div className="text-muted-foreground text-xs">
                           {t("overview.transferSplit", "Upload / Download")}
@@ -2006,7 +2006,7 @@ function TrafficRanking({
                         </div>
                       </DashboardFadeThrough>
                     </div>
-                    <div className="col-span-2 border-t px-5 py-4 xl:col-span-1 xl:border-t-0 xl:border-l">
+                    <div className="col-span-2 border-t px-4 py-2.5 xl:col-span-1 xl:border-t-0 xl:border-l">
                       <DashboardFadeThrough transitionKey={trafficType}>
                         <div className="text-muted-foreground text-xs">
                           {t("overview.periodComparison", "{{date}} / change", {
@@ -2123,7 +2123,7 @@ function TrafficSummaryValue({
   );
 
   return (
-    <div className={cn("px-5 py-4", className)}>
+    <div className={cn("px-4 py-2.5", className)}>
       <div className="text-muted-foreground text-xs">{label}</div>
       {transitionKey ? (
         <DashboardFadeThrough transitionKey={transitionKey}>
@@ -2354,7 +2354,7 @@ export function TrafficRankingRow({
   );
   return (
     <motion.li
-      className="dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2.5"
+      className="dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2 transition-colors hover:bg-muted/35"
       data-rank={index + 1}
       data-traffic-id={`${trafficType}-${item.id}`}
       layout={reducedMotion ? false : "position"}
@@ -2374,69 +2374,47 @@ export function TrafficRankingRow({
               "Traffic details for {{name}}",
               { name: accessibleName }
             )}
-            className="min-w-0 rounded-lg p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 rounded-md px-1 py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               if (touchDetails) setDetailOpen(true);
             }}
             ref={detailTrigger}
             type="button"
           >
-            <div className="flex items-start gap-2.5">
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
-                  index < 3 &&
-                    "border-foreground/20 bg-secondary font-semibold text-foreground"
-                )}
-              >
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                  <div className="min-w-0">
-                    {userEmailLoading && trafficType === "users" ? (
-                      <Skeleton
-                        aria-label={t(
-                          "overview.loadingUserEmail",
-                          "Loading user email"
-                        )}
-                        className="h-5 w-36 max-w-full"
-                      />
-                    ) : (
-                      <div className="truncate font-medium text-sm">
-                        {displayName}
-                      </div>
-                    )}
-                    <div className="mt-0.5 flex flex-wrap gap-2 text-muted-foreground text-xs tabular-nums">
-                      {item.uid !== undefined ? (
-                        <span>UID {item.uid}</span>
-                      ) : null}
-                      <span>SID {item.sid}</span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <AnimatedNumber
-                      animateOnMount={false}
-                      className="font-semibold text-sm tabular-nums"
-                      format={formatBytes}
-                      value={item.total}
-                    />
-                    <div className="text-muted-foreground text-xs tabular-nums">
-                      {item.share.toFixed(1)}% {t("overview.share", "share")}
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-2.5">
-                  <div className="mb-1 flex items-center justify-between gap-3 text-muted-foreground text-xs tabular-nums">
-                    <span>{currentLabel}</span>
-                    <span>
-                      {t(
-                        "overview.relativeToLeader",
-                        "{{share}}% of rank leader",
-                        { share: rankingWidth.toFixed(0) }
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 md:flex-nowrap">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span
+                  className={cn(
+                    "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
+                    index < 3 &&
+                      "border-foreground/20 bg-secondary font-semibold text-foreground"
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                  {userEmailLoading && trafficType === "users" ? (
+                    <Skeleton
+                      aria-label={t(
+                        "overview.loadingUserEmail",
+                        "Loading user email"
                       )}
+                      className="h-4 w-36 max-w-full"
+                    />
+                  ) : (
+                    <span className="truncate font-medium text-[13px] text-foreground">
+                      {displayName}
                     </span>
-                  </div>
+                  )}
+                  <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+                    {item.uid !== undefined ? `UID ${item.uid} · ` : ""}
+                    SID {item.sid}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                <div className="hidden w-24 items-center gap-2 sm:flex md:w-32">
                   <div
                     aria-label={t(
                       "overview.rankingBarLabel",
@@ -2446,7 +2424,7 @@ export function TrafficRankingRow({
                         share: rankingWidth.toFixed(0),
                       }
                     )}
-                    className="h-1.5 overflow-hidden rounded-full bg-muted"
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
                     role="img"
                   >
                     <motion.div
@@ -2475,36 +2453,22 @@ export function TrafficRankingRow({
                     </motion.div>
                   </div>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums">
-                  <span className="inline-flex items-center gap-1">
-                    <i className="size-1.5 rounded-full bg-chart-1" />
-                    {t("overview.upload", "Upload")} {formatBytes(item.upload)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <i className="size-1.5 rounded-full bg-chart-4" />
-                    {t("overview.download", "Download")}{" "}
-                    {formatBytes(item.download)}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums">
-                  <span>
-                    {previousLabel}{" "}
-                    {missing ? "—" : formatBytes(item.previousTotal)}
-                  </span>
-                  {!missing && (
-                    <span
-                      className={cn(
-                        "font-medium",
-                        item.absoluteChange > 0
-                          ? "text-[var(--admin-info)]"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {changeLabel}
-                    </span>
-                  )}
+
+                <div className="hidden items-center gap-1.5 text-xs tabular-nums lg:flex">
                   <GrowthChip missing={missing} value={item.growth} />
                   {!missing && <RankChangeChip item={item} />}
+                </div>
+
+                <div className="flex min-w-28 items-baseline justify-end gap-1.5 text-right tabular-nums">
+                  <AnimatedNumber
+                    animateOnMount={false}
+                    className="font-mono font-semibold text-[13px]"
+                    format={formatBytes}
+                    value={item.total}
+                  />
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {item.share.toFixed(1)}%
+                  </span>
                 </div>
               </div>
             </div>
@@ -2520,7 +2484,7 @@ export function TrafficRankingRow({
       <Button
         aria-label={t("overview.openTrafficLog", "Open traffic log")}
         asChild
-        className="size-11 rounded-full lg:size-8"
+        className="size-8 rounded-[5px] lg:size-7"
         size="icon"
         variant="ghost"
       >

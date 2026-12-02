@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
 import {
   Form,
   FormControl,
@@ -30,13 +29,12 @@ import {
 import { Textarea } from "@workspace/ui/components/textarea";
 import { ArrayInput } from "@workspace/ui/composed/dynamic-Inputs";
 import { EnhancedInput } from "@workspace/ui/composed/enhanced-input";
-import { Icon } from "@workspace/ui/composed/icon";
 import {
   getSystemNodeConfig as getNodeConfig,
   putSystemNodeConfig as updateNodeConfig,
 } from "@workspace/ui/services/admin/admin";
 import { unitConversion } from "@workspace/ui/utils/unit-conversions";
-import { DicesIcon } from "lucide-react";
+import { DicesIcon, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -163,37 +161,10 @@ export default function ServerConfig() {
   return (
     <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
       <WorkspaceDialogTrigger asChild>
-        <button
-          className="w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          type="button"
-        >
-          <Card className="admin-server-shortcut h-full">
-            <CardContent className="admin-server-shortcut__content">
-              <div className="flex cursor-pointer items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/60 text-foreground">
-                    <Icon className="h-4 w-4" icon="mdi:resistor-nodes" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-[13px]">
-                      {t("server_config.title", "Node configuration")}
-                    </p>
-                    <p className="truncate text-muted-foreground text-xs">
-                      {t(
-                        "server_config.description",
-                        "Manage node communication keys, pull/push intervals."
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <Icon
-                  className="size-4 shrink-0 text-muted-foreground"
-                  icon="mdi:chevron-right"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </button>
+        <Button size="sm" variant="outline">
+          <SlidersHorizontal className="size-3.5" />
+          {t("server_config.title", "Node configuration")}
+        </Button>
       </WorkspaceDialogTrigger>
 
       <WorkspaceDialogContent size="xl">

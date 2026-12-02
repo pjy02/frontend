@@ -122,8 +122,23 @@ export default function Servers({ actionRef }: ServersProps) {
     nodeReferencesReady() && !isServerReferencedByNodes(id);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PageHeader
+        actions={
+          <>
+            <DynamicMultiplier />
+            <ServerConfig />
+            <Button asChild size="sm">
+              <Link
+                resetScroll={false}
+                search={routeSearch}
+                to="/dashboard/servers/new"
+              >
+                {t("create", "Create")}
+              </Link>
+            </Button>
+          </>
+        }
         description={t(
           "pageDescription",
           "Manage server capacity, connectivity, protocols, and node runtime configuration."
@@ -144,10 +159,6 @@ export default function Servers({ actionRef }: ServersProps) {
           </Button>
         </div>
       )}
-      <div className="admin-server-shortcuts grid grid-cols-2 gap-2 sm:gap-3">
-        <DynamicMultiplier />
-        <ServerConfig />
-      </div>
       <ProTable<API.Server, { search: string }>
         action={ref}
         actions={{
@@ -318,19 +329,6 @@ export default function Servers({ actionRef }: ServersProps) {
         ]}
         header={{
           title: t("inventoryTitle", "Server inventory"),
-          toolbar: (
-            <div className="flex gap-2">
-              <Button asChild size="sm">
-                <Link
-                  resetScroll={false}
-                  search={routeSearch}
-                  to="/dashboard/servers/new"
-                >
-                  {t("create", "Create")}
-                </Link>
-              </Button>
-            </div>
-          ),
         }}
         mobile={{
           getAriaLabel: (row) => String(row.name || row.id),

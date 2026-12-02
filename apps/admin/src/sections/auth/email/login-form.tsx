@@ -24,9 +24,7 @@ export default function LoginForm({
   onSwitchForm,
 }: {
   loading?: boolean;
-  onSubmit: (
-    data: any
-  ) => Promise<boolean | undefined> | boolean | undefined;
+  onSubmit: (data: any) => Promise<boolean | undefined> | boolean | undefined;
   initialValues: any;
   setInitialValues: Dispatch<SetStateAction<any>>;
   onSwitchForm: Dispatch<SetStateAction<"register" | "reset" | "login">>;
@@ -65,7 +63,7 @@ export default function LoginForm({
   return (
     <>
       <Form {...form}>
-        <form className="grid gap-6" onSubmit={handleSubmit}>
+        <form className="grid gap-3.5" onSubmit={handleSubmit}>
           <FormField
             control={form.control}
             name="email"

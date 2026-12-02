@@ -3,23 +3,28 @@ import { useIsMobile } from "@workspace/ui/hooks/use-mobile";
 import { useStoredPreference } from "@workspace/ui/hooks/use-stored-preference";
 
 export const DASHBOARD_PREFERENCES_STORAGE_KEY =
-  "ppanel.admin.dashboard.preferences.v2";
+  "ppanel.admin.dashboard.preferences.v3";
 export const DASHBOARD_MODULES = [
-  "income",
-  "newUsers",
   "onlineUsers",
   "monthTraffic",
+  "income",
+  "newUsers",
   "trafficRanking",
-  "revenueTrend",
-  "userTrend",
   "systemHealth",
   "servers",
   "pending",
   "systemServices",
   "systemOperations",
+  "revenueTrend",
+  "userTrend",
   "projectSupport",
 ] as const;
 export type DashboardModuleId = (typeof DASHBOARD_MODULES)[number];
+const DEFAULT_HIDDEN_MODULES: readonly DashboardModuleId[] = [
+  "revenueTrend",
+  "userTrend",
+  "projectSupport",
+];
 export type DashboardLayout = {
   order: DashboardModuleId[];
   hidden: DashboardModuleId[];
@@ -66,7 +71,9 @@ export function dashboardPreset(preset: DashboardPreset): DashboardLayout {
               "trafficRanking",
               "pending",
             ]
-          : DASHBOARD_MODULES.filter((id) => id !== "projectSupport");
+          : DASHBOARD_MODULES.filter(
+              (id) => !DEFAULT_HIDDEN_MODULES.includes(id)
+            );
   return {
     order: [
       ...visible,
@@ -91,7 +98,7 @@ function parseLayout(value: unknown): DashboardLayout {
     order: [...order, ...DASHBOARD_MODULES.filter((id) => !order.includes(id))],
     hidden: Array.isArray(candidate.hidden)
       ? [...new Set(candidate.hidden.filter(isModule))]
-      : ["projectSupport"],
+      : [...DEFAULT_HIDDEN_MODULES],
   };
 }
 export function parseDashboardPreferences(

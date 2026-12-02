@@ -12,6 +12,8 @@ import ReactDOM from "react-dom/client";
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
 // Styles
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "@workspace/ui/globals.css";
 import "./styles/admin-theme.css";
 import { DirectionProvider } from "@workspace/ui/integrations/direction";

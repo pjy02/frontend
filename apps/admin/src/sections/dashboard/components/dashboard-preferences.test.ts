@@ -8,11 +8,15 @@ import {
 } from "./dashboard-preferences";
 
 describe("dashboard preferences", () => {
-  it("preserves the original order and hides support by default", () => {
+  it("prioritizes live operational telemetry and hides trends and support by default", () => {
     const value = parseDashboardPreferences(null);
     expect(value).toEqual(DEFAULT_DASHBOARD_PREFERENCES);
     expect(value.desktop.order).toEqual(DASHBOARD_MODULES);
-    expect(value.desktop.hidden).toEqual(["projectSupport"]);
+    expect(value.desktop.hidden).toEqual([
+      "revenueTrend",
+      "userTrend",
+      "projectSupport",
+    ]);
   });
   it("keeps mobile and desktop independent", () => {
     const desktop = dashboardPreset("infrastructure"),
@@ -42,7 +46,7 @@ describe("dashboard preferences", () => {
     const moved = moveDashboardModule(initial, "trafficRanking", -1);
     expect(moved.order.indexOf("trafficRanking")).toBe(3);
     expect(initial.order.indexOf("trafficRanking")).toBe(4);
-    expect(moveDashboardModule(initial, "income", -1)).toBe(initial);
+    expect(moveDashboardModule(initial, "onlineUsers", -1)).toBe(initial);
   });
   it("has complete deduplicated module sets in all presets and permits hiding everything", () => {
     for (const preset of [

@@ -2,7 +2,6 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LanguageSwitch } from "@workspace/ui/composed/language-switch";
-import { DeferredDotLottie } from "@workspace/ui/composed/lottie";
 import { useEffect } from "react";
 import { AdminThemeSwitch } from "@/components/theme-switch";
 import { useGlobalStore } from "@/stores/global";
@@ -20,48 +19,44 @@ export default function Auth() {
   }, [navigate, user]);
 
   return (
-    <main className="flex min-h-svh items-center bg-muted/50">
-      <div className="flex size-full flex-auto flex-col justify-center lg:flex-row">
-        <div className="flex lg:w-1/2 lg:flex-auto">
-          <div className="flex w-full flex-col items-center justify-center px-5 py-4 md:px-14 lg:py-14">
-            <Link className="mb-0 flex flex-col items-center lg:mb-12" to="/">
-              <img
-                alt="logo"
-                height={48}
-                src={site.site_logo || "/favicon.svg"}
-                width={48}
-              />
-              <span className="font-semibold text-2xl">{site.site_name}</span>
-            </Link>
-            <DeferredDotLottie
-              autoplay
-              className="mx-auto hidden aspect-square w-full lg:block"
-              loop
-              src="./assets/lotties/login.json"
-            />
-            <p className="hidden w-[275px] text-center md:w-1/2 lg:block xl:w-[500px]">
-              {site.site_desc}
-            </p>
-          </div>
+    <main
+      className="relative flex min-h-svh flex-col items-center justify-center bg-background px-4 py-10"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--admin-brand) 12%, transparent), transparent 52%)",
+      }}
+    >
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <LanguageSwitch />
+        <AdminThemeSwitch />
+      </div>
+
+      <div className="w-full max-w-[360px] space-y-5">
+        <Link
+          className="flex flex-col items-center gap-2 text-center outline-none"
+          to="/"
+        >
+          <img
+            alt="logo"
+            className="rounded-lg"
+            height={36}
+            src={site.site_logo || "/favicon.svg"}
+            width={36}
+          />
+          <span className="font-semibold text-[15px] tracking-[-0.02em]">
+            {site.site_name}
+          </span>
+        </Link>
+
+        <div className="rounded-[10px] border border-border bg-card p-6 shadow-xs">
+          <EmailAuthForm />
         </div>
-        <div className="flex w-full flex-initial justify-center p-5 sm:p-8 lg:w-1/2 lg:flex-auto lg:justify-end">
-          <div className="flex w-full max-w-[600px] flex-col items-center rounded-2xl lg:flex-auto lg:bg-background lg:p-10 lg:shadow">
-            <div className="flex w-full max-w-[400px] flex-col items-stretch justify-center lg:h-full">
-              <div className="flex flex-col justify-center pb-14 lg:flex-auto lg:pb-20">
-                <EmailAuthForm />
-              </div>
-              <div className="flex items-center justify-end">
-                {/* <div className='text-primary flex gap-5 text-sm font-semibold'>
-                  <Link href='/tos'>{t('tos')}</Link>
-                </div> */}
-                <div className="flex items-center gap-5">
-                  <LanguageSwitch />
-                  <AdminThemeSwitch />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+
+        {site.site_desc ? (
+          <p className="text-center text-muted-foreground text-xs leading-relaxed">
+            {site.site_desc}
+          </p>
+        ) : null}
       </div>
     </main>
   );

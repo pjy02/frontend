@@ -108,8 +108,8 @@ export default function EmailAuthForm() {
 
   return (
     <>
-      <div className="mb-11 text-center">
-        <h1 className="mb-3 font-bold text-2xl">
+      <div className="mb-5 text-center">
+        <h1 className="mb-1 font-semibold text-[17px] tracking-[-0.02em]">
           {type === "login"
             ? t("login.title", "Login")
             : type === "register"
@@ -118,7 +118,7 @@ export default function EmailAuthForm() {
                 ? t("reset.title", "Reset Password")
                 : t("check.title", "Verify")}
         </h1>
-        <div className="font-medium text-muted-foreground">
+        <div className="text-muted-foreground text-xs">
           {type === "login"
             ? t("login.description", "Enter your credentials to continue")
             : type === "register"

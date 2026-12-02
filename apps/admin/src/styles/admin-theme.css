@@ -23,7 +23,7 @@
   --chart-3: #d97706;
   --chart-4: #0891b2;
   --chart-5: #dc2626;
-  --radius: 0.375rem;
+  --radius: 0.3125rem;
   --sidebar: #f4f5f6;
   --sidebar-foreground: #2b3038;
   --sidebar-primary: var(--admin-action);
@@ -65,11 +65,12 @@
   --admin-info: #4550bc;
   --admin-info-surface: #eef0f8;
   --admin-font-sans:
-    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
-    Helvetica, Arial, sans-serif;
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    "Hiragino Sans GB", Helvetica, Arial, sans-serif;
   --admin-font-mono:
-    "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    "JetBrains Mono Variable", "JetBrains Mono", "SFMono-Regular", Consolas,
+    "Liberation Mono", monospace;
   /* Compatibility aliases; numeric values come only from MotionProvider. */
   --admin-motion-instant: var(--admin-motion-press-duration);
   --admin-motion-fast: var(--admin-motion-state-duration);
@@ -298,16 +299,16 @@
   --sidebar-ring: #818cf8;
 
   --admin-brand: #818cf8;
-  --admin-action: #8b95ff;
-  --admin-action-hover: #a0a8ff;
-  --admin-action-pressed: #b7bdff;
-  --admin-on-action: #0d102b;
+  --admin-action: #5561cc;
+  --admin-action-hover: #4d59c2;
+  --admin-action-pressed: #4550b5;
+  --admin-on-action: #ffffff;
   --admin-link: #9aa3ff;
   --admin-link-hover: #c2c7ff;
-  --admin-danger-action: #f59494;
-  --admin-danger-action-hover: #f8b0b0;
-  --admin-danger-action-pressed: #fbd0d0;
-  --admin-on-danger: #360b0b;
+  --admin-danger-action: #c83236;
+  --admin-danger-action-hover: #b82a2e;
+  --admin-danger-action-pressed: #a62327;
+  --admin-on-danger: #ffffff;
   --admin-chart-text-1: #9aa3ff;
   --admin-chart-text-2: #6ee7a0;
   --admin-chart-text-3: #fcd34d;
@@ -441,8 +442,14 @@ html.admin-console .admin-button--stable {
     color, background-color, border-color, box-shadow, opacity, transform;
 }
 
-html.admin-console [data-slot="button"]:not([data-variant="link"])::before,
-html.admin-console .admin-button--stable:not([data-variant="link"])::before {
+html.admin-console
+  [data-slot="button"]:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"])::before,
+html.admin-console
+  .admin-button--stable:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"])::before {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -455,16 +462,24 @@ html.admin-console .admin-button--stable:not([data-variant="link"])::before {
 }
 
 html.admin-console
-  [data-slot="button"]:not([data-variant="link"]):hover::before,
+  [data-slot="button"]:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"]):hover::before,
 html.admin-console
-  .admin-button--stable:not([data-variant="link"]):hover::before {
+  .admin-button--stable:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"]):hover::before {
   opacity: 0.06;
 }
 
 html.admin-console
-  [data-slot="button"]:not([data-variant="link"]):active::before,
+  [data-slot="button"]:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"]):active::before,
 html.admin-console
-  .admin-button--stable:not([data-variant="link"]):active::before {
+  .admin-button--stable:not([data-variant="link"]):not(
+    [data-variant="default"]
+  ):not([data-variant="destructive"]):active::before {
   opacity: 0.1;
 }
 
@@ -486,8 +501,15 @@ html.admin-console .admin-confirm-action {
   background-color: var(--admin-action);
   color: var(--admin-on-action);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 1px 2px rgb(17 19 21 / 12%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 1px 2px rgb(17 19 21 / 14%);
+}
+
+html.admin-console.dark [data-ui-button][data-variant="default"],
+html.admin-console.dark .admin-confirm-action {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 1px 3px rgb(0 0 0 / 45%);
 }
 
 html.admin-console [data-ui-button][data-variant="outline"] {
@@ -1392,13 +1414,13 @@ html.admin-console.dark .admin-sidebar-active-indicator {
     var(--admin-motion-expand-ease);
 }
 
-/* Linear 39px full-bleed top View Bar inside Inset Canvas */
+/* Linear 36px full-bleed top View Bar inside Inset Canvas */
 .admin-page-header {
   position: sticky;
   top: 0;
   z-index: 30;
   display: flex;
-  min-height: 2.5rem;
+  min-height: 2.25rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -1408,7 +1430,7 @@ html.admin-console.dark .admin-sidebar-active-indicator {
   border-bottom: 1px solid var(--border);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
-  padding: 0.375rem var(--admin-canvas-px);
+  padding: 0.25rem var(--admin-canvas-px);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -1462,9 +1484,9 @@ html.admin-console.dark .admin-sidebar-active-indicator {
 }
 
 .admin-page-header__actions :where(button, [role="button"], a) {
-  height: 1.75rem;
-  min-height: 1.75rem;
-  border-radius: 0.375rem;
+  height: 1.625rem;
+  min-height: 1.625rem;
+  border-radius: 0.3125rem;
   font-size: 0.75rem;
 }
 
@@ -1487,13 +1509,13 @@ html.admin-console
 
 .admin-status-chip {
   display: inline-flex;
-  min-height: 1.5rem;
+  min-height: 1.25rem;
   width: fit-content;
   align-items: center;
   gap: 0.375rem;
   border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
-  border-radius: 999px;
-  padding: 0.125rem 0.5rem;
+  border-radius: 0.3125rem;
+  padding: 0.0625rem 0.4375rem;
   color: var(--admin-text-secondary);
   background: var(--admin-surface-subtle);
   font-size: var(--admin-type-meta);

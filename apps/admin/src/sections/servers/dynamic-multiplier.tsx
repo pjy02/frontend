@@ -2,14 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { ArrayInput } from "@workspace/ui/composed/dynamic-Inputs";
-import { Icon } from "@workspace/ui/composed/icon";
 import {
   getSystemGetNodeMultiplier as getNodeMultiplier,
   postSystemSetNodeMultiplier as setNodeMultiplier,
 } from "@workspace/ui/services/admin/admin";
+import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -79,44 +78,10 @@ export default function DynamicMultiplier() {
   return (
     <Sheet onOpenChange={safety.requestOpenChange} open={open}>
       <SheetTrigger asChild>
-        <button
-          aria-label={t(
-            "server_config.dynamic_multiplier",
-            "Dynamic multiplier"
-          )}
-          className="w-full rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          type="button"
-        >
-          <Card className="admin-server-shortcut h-full">
-            <CardContent className="admin-server-shortcut__content">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/60 text-foreground">
-                    <Icon className="h-4 w-4" icon="mdi:clock-time-eight" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-[13px]">
-                      {t(
-                        "server_config.dynamic_multiplier",
-                        "Dynamic multiplier"
-                      )}
-                    </p>
-                    <p className="truncate text-muted-foreground text-xs">
-                      {t(
-                        "server_config.dynamic_multiplier_desc",
-                        "Define time slots and multipliers to adjust traffic accounting."
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <Icon
-                  className="size-4 shrink-0 text-muted-foreground"
-                  icon="mdi:chevron-right"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </button>
+        <Button size="sm" variant="outline">
+          <Clock className="size-3.5" />
+          {t("server_config.dynamic_multiplier", "Dynamic multiplier")}
+        </Button>
       </SheetTrigger>
 
       <SheetContent className="w-[600px] max-w-full md:max-w-3xl" size="md">
