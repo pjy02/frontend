@@ -1551,8 +1551,8 @@ html.admin-console.dark .admin-sidebar-active-indicator {
 
 .admin-page-header__actions
   :where(button:not([data-slot="tabs-trigger"]), [role="button"], a) {
-  height: 1.6875rem;
-  min-height: 1.6875rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
   border-radius: 0.3125rem;
   font-size: 0.75rem;
 }
@@ -2078,6 +2078,8 @@ html.admin-console .admin-mobile-summary__value
 html.admin-console [data-slot="tabs-list"] {
   position: relative;
   isolation: isolate;
+  align-items: center;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
@@ -2086,6 +2088,7 @@ html.admin-console [data-slot="tabs-list"]::before {
   z-index: 0;
   top: 0;
   left: 0;
+  box-sizing: border-box;
   width: var(--admin-tabs-width, 0px);
   height: var(--admin-tabs-height, 0px);
   border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);
@@ -2094,6 +2097,7 @@ html.admin-console [data-slot="tabs-list"]::before {
   box-shadow: 0 1px 2px rgb(60 64 67 / 12%);
   content: "";
   opacity: 0;
+  pointer-events: none;
   transform: translate(var(--admin-tabs-x, 0px), var(--admin-tabs-y, 0px));
   transition:
     transform var(--admin-motion-selection-duration)
@@ -2114,6 +2118,14 @@ html.admin-console
 html.admin-console [data-slot="tabs-trigger"] {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 1.375rem;
+  padding-block: 0;
+  border-width: 0;
+  line-height: 1;
   background: transparent !important;
   box-shadow: none !important;
   transition:
@@ -2232,6 +2244,10 @@ html.admin-console .admin-workspace-dialog [data-slot="tabs-list"] {
   min-height: 2.75rem;
   border-radius: 0.75rem;
   background: var(--admin-surface-subtle);
+}
+
+html.admin-console .admin-workspace-dialog [data-slot="tabs-list"]::before {
+  border-radius: 0.55rem;
 }
 
 html.admin-console .admin-workspace-dialog [data-slot="tabs-trigger"] {
@@ -2757,7 +2773,8 @@ html.admin-console .admin-user-profile-section > [data-slot="card-content"] {
   }
 
   .admin-page-header {
-    top: 2.75rem;
+    position: relative;
+    top: auto;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
@@ -2770,8 +2787,10 @@ html.admin-console .admin-user-profile-section > [data-slot="card-content"] {
   html.admin-console [data-slot="tabs-list"] {
     display: flex;
     width: 100%;
+    align-items: center;
     justify-content: flex-start;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: thin;
   }
 

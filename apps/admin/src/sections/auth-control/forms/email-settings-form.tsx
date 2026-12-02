@@ -193,7 +193,7 @@ export default function EmailSettingsForm() {
               >
                 {safety.summary}
                 <Tabs className="space-y-2" defaultValue="basic">
-                  <TabsList className="flex h-full w-full flex-wrap *:flex-auto md:flex-nowrap">
+                  <TabsList className="flex h-auto min-h-9 w-full flex-wrap gap-1 *:min-h-7 *:flex-auto md:flex-nowrap">
                     <TabsTrigger value="basic">
                       {t("email.basicSettings", "Basic Settings")}
                     </TabsTrigger>

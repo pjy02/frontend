@@ -1208,7 +1208,7 @@ export default function Statistics() {
               </span>
             )}
             <button
-              className="v2-btn-ghost hidden sm:inline-flex"
+              className="v2-btn-ghost hidden md:inline-flex"
               onClick={openGlobalSearch}
               type="button"
             >
@@ -1254,7 +1254,7 @@ export default function Statistics() {
             </Button>
           </>
         }
-        className="dashboard-v2-viewbar !mx-0 !mb-0 !px-4 !py-1.5 min-h-[40px] border-border border-b"
+        className="dashboard-v2-viewbar !m-0 !px-4 !py-1.5 min-h-[40px] border-border border-b"
         title={
           <span className="inline-flex flex-wrap items-center gap-2.5">
             <span className="font-semibold text-[13px] text-foreground tracking-[-0.015em]">
@@ -1323,7 +1323,7 @@ export default function Statistics() {
       >
         {/* KPI 1: Online Users */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="onlineUsers"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
@@ -1374,7 +1374,7 @@ export default function Statistics() {
 
         {/* KPI 2: Month Traffic */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="monthTraffic"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
@@ -1414,16 +1414,22 @@ export default function Statistics() {
               width={68}
             />
           </div>
-          <div className="flex items-center gap-2.5 truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
-            <span>↑ {formatBytes(server?.monthly_upload || 0)}</span>
-            <span>·</span>
-            <span>↓ {formatBytes(server?.monthly_download || 0)}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            <span className="whitespace-nowrap">
+              ↑ {formatBytes(server?.monthly_upload || 0)}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="whitespace-nowrap">
+              ↓ {formatBytes(server?.monthly_download || 0)}
+            </span>
           </div>
         </div>
 
         {/* KPI 3: Node Health */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="systemHealth"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
@@ -1474,7 +1480,7 @@ export default function Statistics() {
 
         {/* KPI 4: Pending Tickets */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="pending"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
@@ -1512,10 +1518,7 @@ export default function Statistics() {
                   "overview.pendingTicketsDesc",
                   "Awaiting administrator follow-up or reply"
                 )
-              : t(
-                  "overview.allHealthyQueue",
-                  "All fleet nodes and tickets are healthy"
-                )}
+              : t("overview.noPendingTickets", "No open tickets waiting")}
           </div>
         </div>
       </div>

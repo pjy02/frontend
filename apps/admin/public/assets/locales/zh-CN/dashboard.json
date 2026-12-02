@@ -152,6 +152,7 @@
     "serverOffline": "已离线",
     "serverHighLoad": "CPU / 内存高负载",
     "allHealthyQueue": "当前所有节点与工单均处于健康状态",
+    "noPendingTickets": "当前暂无待处理工单",
     "pendingTicketsDesc": "等待管理员跟进或回复",
     "dailyAvg": "日均",
     "searchShortcut": "搜索",

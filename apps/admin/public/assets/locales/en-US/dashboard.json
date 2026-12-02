@@ -154,6 +154,7 @@
     "serverOffline": "Offline",
     "serverHighLoad": "High load",
     "allHealthyQueue": "All fleet nodes and tickets are healthy",
+    "noPendingTickets": "No open tickets waiting",
     "pendingTicketsDesc": "Awaiting administrator follow-up or reply",
     "dailyAvg": "Daily avg",
     "searchShortcut": "Search",

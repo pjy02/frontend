@@ -16,7 +16,8 @@
 
 @media (max-width: 767px) {
   .dashboard-v2-viewbar {
-    top: 2.75rem;
+    position: relative;
+    top: auto;
   }
 }
 
@@ -28,7 +29,7 @@
 }
 
 .dashboard-page .admin-page-header {
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .dashboard-page .admin-page-header__actions > .dashboard-range-tabs {
@@ -40,11 +41,14 @@ html.admin-console .dashboard-range-tabs__list {
   display: grid;
   width: 100%;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 3px;
   overflow: hidden;
 }
 
 html.admin-console .dashboard-range-tabs__trigger {
   width: 100%;
+  height: 100%;
   min-width: 0;
   padding-inline: 0.5rem;
   text-align: center;
@@ -148,12 +152,16 @@ html.admin-console .dashboard-traffic-tooltip[data-state="closed"] {
   display: grid !important;
   width: 100%;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 3px;
 }
 
 .dashboard-traffic-controls__tabs-list > [data-slot="tabs-trigger"] {
   width: auto;
+  height: 100%;
   min-width: 0;
   max-width: 100%;
+  padding-inline: 0.625rem;
   justify-self: stretch;
 }
 
@@ -313,7 +321,7 @@ html.admin-console .dashboard-traffic-detail {
 
 @media (max-width: 639px) {
   .dashboard-page .admin-page-header {
-    margin-bottom: 1rem;
+    margin: 0;
   }
 
   .dashboard-traffic-summary > :nth-child(odd) {
@@ -373,7 +381,10 @@ html.admin-console .dashboard-traffic-detail {
   }
 
   html.admin-console .dashboard-range-tabs__list::before,
-  html.admin-console .dashboard-traffic-controls__tabs-list::before {
+  html.admin-console
+    .dashboard-traffic-controls__tabs-list:not(
+      .dashboard-traffic-type-tabs-list
+    )::before {
     display: block;
   }
 
