@@ -178,6 +178,27 @@ describe("SettingsWorkspaceShell dual-mode workspace", () => {
     });
   });
 
+  it("reads, switches, and syncs tab state under hash history URLs", async () => {
+    window.history.replaceState({}, "", "/#/dashboard/system?tab=currency");
+    render(<SettingsWorkspaceShell defaultId="site" groups={groups} />);
+
+    // Initial mount honors ?tab= inside window.location.hash
+    expect(screen.getByLabelText("Currency Unit")).toBeTruthy();
+
+    // Same-route sidebar event matches hash pathname (not window.location.pathname)
+    window.dispatchEvent(
+      new CustomEvent("admin:settings-tab", {
+        detail: { url: "/dashboard/system", tab: "site" },
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Site Name")).toBeTruthy();
+    });
+    expect(window.location.hash).toBe("#/dashboard/system?tab=site");
+    expect(window.location.search).toBe("");
+  });
+
   it("preserves standalone dialog mode outside SettingsWorkspaceShell", async () => {
     render(<SitePanelMock />);
 

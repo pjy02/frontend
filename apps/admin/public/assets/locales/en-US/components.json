@@ -17,6 +17,9 @@
     "toggleSidebar": "Toggle sidebar",
     "skipToContent": "Skip to main content"
   },
+  "common": {
+    "backToApp": "Back to app"
+  },
   "actions": {
     "savedStale": "Saved · stale",
     "notConfirmed": "Not confirmed",

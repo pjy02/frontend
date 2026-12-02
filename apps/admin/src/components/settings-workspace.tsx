@@ -24,6 +24,11 @@ import {
   WorkspaceDialogTitle,
   WorkspaceDialogTrigger,
 } from "@/components/workspace-dialog";
+import {
+  getCurrentSettingsPathname,
+  readSettingsUrlTab,
+  writeSettingsUrlTab,
+} from "@/layout/settings-nav";
 
 type OpenChangeHandler = (open: boolean) => unknown;
 
@@ -52,23 +57,6 @@ interface SettingsWorkspaceContextValue {
 const SettingsWorkspaceContext =
   createContext<SettingsWorkspaceContextValue | null>(null);
 
-function readUrlTab(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("tab");
-}
-
-function writeUrlTab(id: string) {
-  if (typeof window === "undefined") return;
-  const url = new URL(window.location.href);
-  if (url.searchParams.get("tab") === id) return;
-  url.searchParams.set("tab", id);
-  window.history.replaceState(
-    window.history.state,
-    "",
-    `${url.pathname}${url.search}${url.hash}`
-  );
-}
-
 export function SettingsWorkspaceShell({
   groups,
   defaultId,
@@ -95,7 +83,7 @@ export function SettingsWorkspaceShell({
     defaultId && validIds.has(defaultId) ? defaultId : (allItems[0]?.id ?? "");
 
   const [activeId, setActiveId] = useState<string>(() => {
-    const initial = readUrlTab();
+    const initial = readSettingsUrlTab();
     return initial && validIds.has(initial) ? initial : fallbackId;
   });
 
@@ -119,7 +107,7 @@ export function SettingsWorkspaceShell({
   const commitActiveId = useCallback((nextId: string) => {
     activeIdRef.current = nextId;
     setActiveId(nextId);
-    writeUrlTab(nextId);
+    writeSettingsUrlTab(nextId);
   }, []);
 
   const registerHandlers = useCallback(
@@ -163,7 +151,7 @@ export function SettingsWorkspaceShell({
           switchTimerRef.current = null;
           if (pendingSwitchRef.current === nextId && activeOpenRef.current) {
             pendingSwitchRef.current = null;
-            writeUrlTab(activeIdRef.current);
+            writeSettingsUrlTab(activeIdRef.current);
           }
         }, 60);
       }
@@ -174,7 +162,7 @@ export function SettingsWorkspaceShell({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const syncFromUrl = () => {
-      const nextTab = readUrlTab();
+      const nextTab = readSettingsUrlTab();
       if (nextTab && validIds.has(nextTab) && nextTab !== activeIdRef.current) {
         requestSelect(nextTab);
       }
@@ -186,16 +174,19 @@ export function SettingsWorkspaceShell({
         nextTab &&
         validIds.has(nextTab) &&
         nextTab !== activeIdRef.current &&
-        (!custom.detail?.url || custom.detail.url === window.location.pathname)
+        (!custom.detail?.url ||
+          custom.detail.url === getCurrentSettingsPathname())
       ) {
         requestSelect(nextTab);
       }
     };
     window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener("hashchange", syncFromUrl);
     window.addEventListener("admin:settings-tab", handleTabEvent);
     const unsubscribe = router?.subscribe?.("onResolved", syncFromUrl);
     return () => {
       window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener("hashchange", syncFromUrl);
       window.removeEventListener("admin:settings-tab", handleTabEvent);
       unsubscribe?.();
     };
@@ -223,7 +214,7 @@ export function SettingsWorkspaceShell({
     if (typeof window === "undefined" || !activeItem?.id) return;
     window.dispatchEvent(
       new CustomEvent("admin:settings-active", {
-        detail: { url: window.location.pathname, tab: activeItem.id },
+        detail: { url: getCurrentSettingsPathname(), tab: activeItem.id },
       })
     );
   }, [activeItem?.id]);

@@ -45,6 +45,61 @@ export function getDefaultSettingsTab(pathname: string) {
   return pathname.startsWith("/dashboard/auth-control") ? "email" : "site";
 }
 
+function normalizePath(path: string) {
+  return path.endsWith("/") && path !== "/" ? path.replace(/\/+$/, "") : path;
+}
+
+export function getCurrentSettingsPathname(): string {
+  if (typeof window === "undefined") return "";
+  const hash = window.location.hash;
+  if (hash.startsWith("#/")) {
+    const raw = hash.slice(1).split("?")[0] || "/";
+    return normalizePath(raw);
+  }
+  return normalizePath(window.location.pathname);
+}
+
+export function readSettingsUrlTab(): string | null {
+  if (typeof window === "undefined") return null;
+  const hash = window.location.hash;
+  if (hash.startsWith("#/")) {
+    const queryIndex = hash.indexOf("?");
+    if (queryIndex >= 0) {
+      const fromHash = new URLSearchParams(hash.slice(queryIndex + 1)).get(
+        "tab"
+      );
+      if (fromHash) return fromHash;
+    }
+  }
+  return new URLSearchParams(window.location.search).get("tab");
+}
+
+export function writeSettingsUrlTab(id: string): void {
+  if (typeof window === "undefined") return;
+  const hash = window.location.hash;
+  if (hash.startsWith("#/")) {
+    const [hashPath, hashSearch = ""] = hash.slice(1).split("?");
+    const params = new URLSearchParams(hashSearch);
+    if (params.get("tab") === id) return;
+    params.set("tab", id);
+    const nextHash = `#${hashPath}?${params.toString()}`;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${window.location.search}${nextHash}`
+    );
+    return;
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("tab") === id) return;
+  url.searchParams.set("tab", id);
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${url.pathname}${url.search}${url.hash}`
+  );
+}
+
 export function useSettingsNavGroups(): SettingsSidebarGroup[] {
   const { t } = useTranslation(["system", "auth-control"]);
 

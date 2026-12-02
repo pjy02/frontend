@@ -17,6 +17,9 @@
     "toggleSidebar": "切换侧栏",
     "skipToContent": "跳到主要内容"
   },
+  "common": {
+    "backToApp": "返回控制台"
+  },
   "actions": {
     "savedStale": "已保存 · 待同步",
     "notConfirmed": "修改未确认",

@@ -52,8 +52,10 @@ import packageJson from "../../../../package.json";
 import { AdminSearch } from "./admin-search";
 import { type NavItem, useNavs } from "./navs";
 import {
+  getCurrentSettingsPathname,
   getDefaultSettingsTab,
   isSettingsPath,
+  readSettingsUrlTab,
   useSettingsNavGroups,
 } from "./settings-nav";
 import TimezoneSwitch from "./timezone-switch";
@@ -120,10 +122,7 @@ export function SidebarLeft({
   const lastAppPathRef = React.useRef("/dashboard");
   const [activeSettingsTab, setActiveSettingsTab] = useState<string>(() => {
     if (typeof window === "undefined") return getDefaultSettingsTab(pathname);
-    return (
-      new URLSearchParams(window.location.search).get("tab") ||
-      getDefaultSettingsTab(pathname)
-    );
+    return readSettingsUrlTab() || getDefaultSettingsTab(pathname);
   });
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
@@ -401,24 +400,28 @@ export function SidebarLeft({
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const syncTab = () => {
-      const param = new URLSearchParams(window.location.search).get("tab");
+      const param = readSettingsUrlTab();
       setActiveSettingsTab(param || getDefaultSettingsTab(pathname));
     };
     const handleTabChange = (event: Event) => {
       const custom = event as CustomEvent<{ tab?: string; url?: string }>;
       if (
         custom.detail?.tab &&
-        (!custom.detail.url || custom.detail.url === window.location.pathname)
+        (!custom.detail.url ||
+          custom.detail.url === getCurrentSettingsPathname() ||
+          custom.detail.url === normalize(pathname))
       ) {
         setActiveSettingsTab(custom.detail.tab);
       }
     };
     syncTab();
     window.addEventListener("popstate", syncTab);
+    window.addEventListener("hashchange", syncTab);
     window.addEventListener("admin:settings-tab", handleTabChange);
     window.addEventListener("admin:settings-active", handleTabChange);
     return () => {
       window.removeEventListener("popstate", syncTab);
+      window.removeEventListener("hashchange", syncTab);
       window.removeEventListener("admin:settings-tab", handleTabChange);
       window.removeEventListener("admin:settings-active", handleTabChange);
     };
