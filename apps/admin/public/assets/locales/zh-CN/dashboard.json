@@ -155,7 +155,18 @@
     "pendingTicketsDesc": "等待管理员跟进或回复",
     "dailyAvg": "日均",
     "searchShortcut": "搜索",
-    "refreshTelemetry": "刷新遥测"
+    "refreshTelemetry": "刷新遥测",
+    "clusterLoad": "集群实时负载",
+    "avgCpu": "平均 CPU",
+    "avgMem": "平均内存",
+    "avgDisk": "平均磁盘",
+    "topLoadNodes": "高负载节点 Top 5",
+    "transferRatio": "上传 / 下载占比",
+    "todaySummary": "今日与本月流量速览",
+    "quickShortcuts": "快捷运维入口",
+    "allNodesOnlineHint": "{{online}} 台在线 · {{offline}} 台离线",
+    "openNodes": "节点路由",
+    "openTickets": "工单收件箱"
   },
   "projectSupport": {
     "description": "当前为 PPanel 提供支持的组织和服务。",

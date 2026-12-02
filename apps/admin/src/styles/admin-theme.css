@@ -1549,9 +1549,10 @@ html.admin-console.dark .admin-sidebar-active-indicator {
   max-width: 100%;
 }
 
-.admin-page-header__actions :where(button, [role="button"], a) {
-  height: 1.625rem;
-  min-height: 1.625rem;
+.admin-page-header__actions
+  :where(button:not([data-slot="tabs-trigger"]), [role="button"], a) {
+  height: 1.6875rem;
+  min-height: 1.6875rem;
   border-radius: 0.3125rem;
   font-size: 0.75rem;
 }

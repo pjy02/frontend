@@ -157,7 +157,18 @@
     "pendingTicketsDesc": "Awaiting administrator follow-up or reply",
     "dailyAvg": "Daily avg",
     "searchShortcut": "Search",
-    "refreshTelemetry": "Refresh telemetry"
+    "refreshTelemetry": "Refresh telemetry",
+    "clusterLoad": "Cluster Live Load",
+    "avgCpu": "Avg CPU",
+    "avgMem": "Avg Mem",
+    "avgDisk": "Avg Disk",
+    "topLoadNodes": "Top 5 Loaded Nodes",
+    "transferRatio": "Upload / Download Split",
+    "todaySummary": "Today & Monthly Transfer Summary",
+    "quickShortcuts": "Quick Operations",
+    "allNodesOnlineHint": "{{online}} online · {{offline}} offline",
+    "openNodes": "Node Routes",
+    "openTickets": "Ticket Inbox"
   },
   "projectSupport": {
     "description": "Organizations and services currently supporting PPanel.",

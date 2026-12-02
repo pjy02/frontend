@@ -335,19 +335,21 @@ function AlertsQueuePanel({
       </div>
 
       {totalCount === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-          <span className="grid size-8 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <CircleCheck className="size-4" />
+        <div className="flex items-center gap-3 px-4 py-4">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <CircleCheck className="size-3.5" />
           </span>
-          <p className="font-medium text-[12.5px] text-foreground">
-            {t("overview.allClear", "All clear")}
-          </p>
-          <p className="text-[11.5px] text-muted-foreground">
-            {t(
-              "overview.allHealthyQueue",
-              "All fleet nodes and tickets are healthy"
-            )}
-          </p>
+          <div className="min-w-0">
+            <p className="font-medium text-[12px] text-foreground">
+              {t("overview.allClear", "All clear")}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {t(
+                "overview.allHealthyQueue",
+                "All fleet nodes and tickets are healthy"
+              )}
+            </p>
+          </div>
         </div>
       ) : (
         <div className="divide-y divide-border">
@@ -438,6 +440,227 @@ function AlertsQueuePanel({
           ) : null}
         </div>
       )}
+    </section>
+  );
+}
+
+function ClusterLoadPanel({
+  fleetNodes,
+  onInspectNode,
+}: {
+  fleetNodes: FleetMatrixNode[];
+  onInspectNode: (node: FleetMatrixNode) => void;
+}) {
+  const { t } = useTranslation("dashboard");
+  const onlineNodes = useMemo(
+    () => fleetNodes.filter((node) => node.status !== "offline"),
+    [fleetNodes]
+  );
+
+  const averages = useMemo(() => {
+    if (onlineNodes.length === 0) return { cpu: 0, mem: 0, disk: 0 };
+    let cpu = 0;
+    let mem = 0;
+    let disk = 0;
+    for (const node of onlineNodes) {
+      cpu += node.cpu;
+      mem += node.mem;
+      disk += node.disk;
+    }
+    const count = onlineNodes.length;
+    return {
+      cpu: cpu / count,
+      mem: mem / count,
+      disk: disk / count,
+    };
+  }, [onlineNodes]);
+
+  const topLoaded = useMemo(
+    () => [...onlineNodes].sort((a, b) => b.cpu - a.cpu).slice(0, 5),
+    [onlineNodes]
+  );
+
+  const avgBars = [
+    {
+      key: "cpu",
+      label: t("overview.avgCpu", "Avg CPU"),
+      value: averages.cpu,
+      tone:
+        averages.cpu >= 80
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : averages.cpu >= 60
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-brand)]",
+    },
+    {
+      key: "mem",
+      label: t("overview.avgMem", "Avg Mem"),
+      value: averages.mem,
+      tone:
+        averages.mem >= 85
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : averages.mem >= 70
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-brand)]",
+    },
+    {
+      key: "disk",
+      label: t("overview.avgDisk", "Avg Disk"),
+      value: averages.disk,
+      tone:
+        averages.disk >= 85
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : averages.disk >= 75
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-status-success-fg)]",
+    },
+  ];
+
+  return (
+    <section className="flex flex-col bg-card">
+      <div className="flex min-h-[38px] items-center justify-between gap-2 border-border border-b bg-[var(--admin-surface-subtle)]/65 px-4 py-1.5">
+        <h2 className="font-semibold text-[12px] text-foreground tracking-[-0.01em]">
+          {t("overview.clusterLoad", "Cluster Live Load")}
+        </h2>
+        <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+          {onlineNodes.length} / {fleetNodes.length} {t("online", "Online")}
+        </span>
+      </div>
+
+      {/* 3-Column Cluster Resource Averages */}
+      <div className="grid grid-cols-3 divide-x divide-border border-border border-b">
+        {avgBars.map((bar) => (
+          <div className="px-3.5 py-2.5" key={bar.key}>
+            <div className="flex items-center justify-between gap-1 text-[10.5px]">
+              <span className="truncate text-muted-foreground">
+                {bar.label}
+              </span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {bar.value.toFixed(1)}%
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500",
+                  bar.tone
+                )}
+                style={{ width: `${Math.min(100, Math.max(0, bar.value))}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Top 5 Loaded Nodes */}
+      {topLoaded.length > 0 ? (
+        <div className="divide-y divide-border">
+          <div className="flex items-center justify-between bg-[var(--admin-surface-subtle)]/40 px-4 py-1 text-[10.5px] text-muted-foreground">
+            <span>{t("overview.topLoadNodes", "Top 5 Loaded Nodes")}</span>
+            <span className="font-mono">
+              CPU · MEM · {t("online", "Online")}
+            </span>
+          </div>
+          {topLoaded.map((node, index) => {
+            const barTone =
+              node.cpu >= 85
+                ? "bg-[var(--admin-status-danger-fg)]"
+                : node.cpu >= 65
+                  ? "bg-[var(--admin-status-warning-fg)]"
+                  : "bg-[var(--admin-brand)]";
+            return (
+              <button
+                className="v2-row-enter v2-press grid w-full grid-cols-[minmax(0,1fr)_84px_46px] items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+                key={`load-${node.id}`}
+                onClick={() => onInspectNode(node)}
+                style={{ "--v2-row-index": index } as CSSProperties}
+                type="button"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground">
+                      #{node.id}
+                    </span>
+                    <span className="truncate font-medium text-[12px] text-foreground">
+                      {node.name}
+                    </span>
+                    <span className="hidden shrink-0 rounded bg-muted px-1 font-mono text-[9.5px] text-muted-foreground sm:inline">
+                      {node.region}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-border">
+                    <div
+                      className={cn("h-full rounded-full", barTone)}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, node.cpu))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="w-8 text-right font-mono text-[10.5px] text-foreground tabular-nums">
+                    {node.cpu.toFixed(0)}%
+                  </span>
+                </div>
+                <span className="text-right font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                  {node.online}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function QuickOpsPanel() {
+  const { t } = useTranslation("dashboard");
+  const shortcuts = [
+    {
+      label: t("overview.servers", "Servers"),
+      to: "/dashboard/servers" as const,
+      icon: Server,
+    },
+    {
+      label: t("overview.openNodes", "Node Routes"),
+      to: "/dashboard/nodes" as const,
+      icon: Activity,
+    },
+    {
+      label: t("overview.openTickets", "Ticket Inbox"),
+      to: "/dashboard/ticket" as const,
+      icon: Headphones,
+    },
+    {
+      label: t("overview.settings", "System settings"),
+      to: "/dashboard/system" as const,
+      icon: Settings2,
+    },
+  ];
+  return (
+    <section className="border-border border-t bg-[var(--admin-surface-subtle)]/45 p-3.5">
+      <div className="mb-2 font-medium text-[10.5px] text-muted-foreground">
+        {t("overview.quickShortcuts", "Quick Operations")}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {shortcuts.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              className="v2-btn-outline h-8 justify-between px-2.5 text-[11.5px]"
+              key={item.to}
+              to={item.to}
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              <ArrowUpRight className="size-3 shrink-0 opacity-50" />
+            </Link>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -941,9 +1164,7 @@ export default function Statistics() {
     () => fleetNodes.filter((n) => n.status === "warn").length,
     [fleetNodes]
   );
-  const optionalVisibleIds = visibleIds.filter((id) =>
-    ["revenueTrend", "userTrend", "projectSupport"].includes(id)
-  );
+  const optionalVisibleIds = visibleIds.filter((id) => id === "projectSupport");
   const handleInspectNode = (node: FleetMatrixNode) => {
     navigate({
       to: "/dashboard/servers",
@@ -1102,26 +1323,28 @@ export default function Statistics() {
       >
         {/* KPI 1: Online Users */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-2.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="onlineUsers"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+            <span className="flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground">
               <span
                 aria-hidden="true"
                 className="v2-sonar-dot shrink-0 text-[var(--admin-status-success-fg)]"
               />
-              {t("onlineUsersCount", "Online users")}
+              <span className="truncate">
+                {t("onlineUsersCount", "Online users")}
+              </span>
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="shrink-0 text-[10.5px] text-muted-foreground">
               {t("currentlyOnline", "Currently online")}
             </span>
           </div>
-          <div className="mt-1.5 flex items-end justify-between gap-2">
+          <div className="flex items-end justify-between gap-2">
             {serverQuery.isLoading ? (
               <Skeleton className="h-7 w-20" />
             ) : (
-              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+              <div className="font-mono font-semibold text-[1.45rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
                 {server?.online_users == null ? (
                   "—"
                 ) : (
@@ -1131,35 +1354,45 @@ export default function Statistics() {
             )}
             <Sparkline
               className="hidden sm:block"
-              height={22}
+              height={24}
               points={onlineSparklinePoints}
               tone="brand"
-              width={60}
+              width={68}
             />
+          </div>
+          <div className="truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            {t(
+              "overview.allNodesOnlineHint",
+              "{{online}} online · {{offline}} offline",
+              {
+                online: onlineServers,
+                offline: offlineServers,
+              }
+            )}
           </div>
         </div>
 
         {/* KPI 2: Month Traffic */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="monthTraffic"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="font-medium text-muted-foreground">
+            <span className="truncate font-medium text-muted-foreground">
               {t("monthTraffic", "Month traffic")}
             </span>
-            {serverQuery.data != null ? (
-              <span className="hidden items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline-flex">
-                <span>↑{formatBytes(server?.monthly_upload || 0)}</span>
-                <span>↓{formatBytes(server?.monthly_download || 0)}</span>
-              </span>
-            ) : null}
+            <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+              {t("today", "Today")}{" "}
+              {formatBytes(
+                (server?.today_upload || 0) + (server?.today_download || 0)
+              )}
+            </span>
           </div>
-          <div className="mt-1.5 flex items-end justify-between gap-2">
+          <div className="flex items-end justify-between gap-2">
             {serverQuery.isLoading ? (
               <Skeleton className="h-7 w-24" />
             ) : (
-              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+              <div className="font-mono font-semibold text-[1.45rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
                 {serverQuery.data == null ? (
                   "—"
                 ) : (
@@ -1175,26 +1408,31 @@ export default function Statistics() {
             )}
             <Sparkline
               className="hidden sm:block"
-              height={22}
+              height={24}
               points={trafficSparklinePoints}
               tone="success"
-              width={60}
+              width={68}
             />
+          </div>
+          <div className="flex items-center gap-2.5 truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            <span>↑ {formatBytes(server?.monthly_upload || 0)}</span>
+            <span>·</span>
+            <span>↓ {formatBytes(server?.monthly_download || 0)}</span>
           </div>
         </div>
 
         {/* KPI 3: Node Health */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="systemHealth"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="font-medium text-muted-foreground">
+            <span className="truncate font-medium text-muted-foreground">
               {t("overview.nodeHealth", "Node Health")}
             </span>
             <span
               className={cn(
-                "font-mono text-[10.5px] tabular-nums",
+                "shrink-0 font-mono text-[10.5px] tabular-nums",
                 offlineServers > 0
                   ? "font-medium text-red-600 dark:text-red-400"
                   : highLoadCount > 0
@@ -1209,11 +1447,11 @@ export default function Statistics() {
                   : t("overview.operational", "Operational")}
             </span>
           </div>
-          <div className="mt-1.5 flex items-end justify-between gap-2">
+          <div className="flex items-end justify-between gap-2">
             {serverQuery.isLoading ? (
               <Skeleton className="h-7 w-20" />
             ) : (
-              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+              <div className="font-mono font-semibold text-[1.45rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
                 {serverTotal > 0 ? `${onlineRate.toFixed(1)}%` : "—"}
               </div>
             )}
@@ -1221,28 +1459,39 @@ export default function Statistics() {
               {onlineServers} / {serverTotal}
             </span>
           </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-500",
+                offlineServers > 0
+                  ? "bg-amber-500"
+                  : "bg-[var(--admin-status-success-fg)]"
+              )}
+              style={{ width: `${Math.min(100, Math.max(0, onlineRate))}%` }}
+            />
+          </div>
         </div>
 
         {/* KPI 4: Pending Tickets */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="pending"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="font-medium text-muted-foreground">
+            <span className="truncate font-medium text-muted-foreground">
               {t("pendingTickets", "Pending Tickets")}
             </span>
-            <span className="text-[10.5px] text-muted-foreground">
+            <span className="shrink-0 text-[10.5px] text-muted-foreground">
               {pendingTickets > 0
                 ? t("overview.needsAttention", "Needs attention")
                 : t("overview.allClear", "All clear")}
             </span>
           </div>
-          <div className="mt-1.5 flex items-end justify-between gap-2">
+          <div className="flex items-end justify-between gap-2">
             {ticketQuery.isLoading ? (
               <Skeleton className="h-7 w-14" />
             ) : (
-              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+              <div className="font-mono font-semibold text-[1.45rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
                 {ticketQuery.data == null ? (
                   "—"
                 ) : (
@@ -1256,6 +1505,17 @@ export default function Statistics() {
             >
               {t("overview.openInbox", "Open inbox →")}
             </Link>
+          </div>
+          <div className="truncate text-[10.5px] text-muted-foreground">
+            {pendingTickets > 0
+              ? t(
+                  "overview.pendingTicketsDesc",
+                  "Awaiting administrator follow-up or reply"
+                )
+              : t(
+                  "overview.allHealthyQueue",
+                  "All fleet nodes and tickets are healthy"
+                )}
           </div>
         </div>
       </div>
@@ -1287,19 +1547,100 @@ export default function Statistics() {
         title={t("overview.fleetMatrix", "Fleet Live Matrix")}
       />
 
-      {/* Flush Middle Split: Left Traffic Ranking (1.48fr) + Right Alerts & Action Queue (1fr) */}
-      <div className="grid flex-1 grid-cols-1 divide-y divide-border xl:grid-cols-[1.48fr_1fr] xl:divide-x xl:divide-y-0">
+      {/* Flush Balanced Middle Split: Left Traffic + Transfer Summary (1.45fr) + Right Alerts + Cluster Load + Quick Ops (1fr) */}
+      <div className="grid grid-cols-1 divide-y divide-border border-border border-b xl:grid-cols-[1.45fr_1fr] xl:divide-x xl:divide-y-0">
         <div
-          className="flex min-w-0 flex-col"
+          className="flex min-w-0 flex-col bg-card"
           data-dashboard-module="trafficRanking"
         >
           {modules.trafficRanking}
+
+          {/* Flush Today & Monthly Transfer Capacity Strip */}
+          <div
+            className="border-border border-t bg-[var(--admin-surface-subtle)]/45"
+            data-dashboard-module="servers"
+          >
+            <div className="flex items-center justify-between border-border border-b px-4 py-1.5 text-[11px]">
+              <span className="font-medium text-foreground">
+                {t("overview.todaySummary", "Today & Monthly Transfer Summary")}
+              </span>
+              <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                {t("totalServers", "Total servers")}: {serverTotal}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+              <div className="px-4 py-2.5">
+                <div className="text-[10.5px] text-muted-foreground">
+                  {t("todayTraffic", "Today traffic")}
+                </div>
+                <div className="mt-1 font-mono font-semibold text-[13px] text-foreground tabular-nums">
+                  {serverQuery.data == null
+                    ? "—"
+                    : formatBytes(
+                        (server?.today_upload || 0) +
+                          (server?.today_download || 0)
+                      )}
+                </div>
+              </div>
+              <div className="px-4 py-2.5">
+                <div className="text-[10.5px] text-muted-foreground">
+                  {t("today", "Today")} · {t("overview.upload", "Upload")}
+                </div>
+                <div className="mt-1 font-mono font-semibold text-[13px] text-foreground tabular-nums">
+                  {serverQuery.data == null
+                    ? "—"
+                    : formatBytes(server?.today_upload || 0)}
+                </div>
+              </div>
+              <div className="px-4 py-2.5">
+                <div className="text-[10.5px] text-muted-foreground">
+                  {t("today", "Today")} · {t("overview.download", "Download")}
+                </div>
+                <div className="mt-1 font-mono font-semibold text-[13px] text-foreground tabular-nums">
+                  {serverQuery.data == null
+                    ? "—"
+                    : formatBytes(server?.today_download || 0)}
+                </div>
+              </div>
+              <div className="px-4 py-2.5">
+                <div className="text-[10.5px] text-muted-foreground">
+                  {t("monthTraffic", "Month traffic")}
+                </div>
+                <div className="mt-1 font-mono font-semibold text-[13px] text-foreground tabular-nums">
+                  {serverQuery.data == null
+                    ? "—"
+                    : formatBytes(
+                        (server?.monthly_upload || 0) +
+                          (server?.monthly_download || 0)
+                      )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <AlertsQueuePanel
-          fleetNodes={fleetNodes}
-          onInspectNode={handleInspectNode}
-          pendingTickets={pendingTickets}
-        />
+
+        <div className="flex min-w-0 flex-col divide-y divide-border bg-card">
+          <AlertsQueuePanel
+            fleetNodes={fleetNodes}
+            onInspectNode={handleInspectNode}
+            pendingTickets={pendingTickets}
+          />
+          <ClusterLoadPanel
+            fleetNodes={fleetNodes}
+            onInspectNode={handleInspectNode}
+          />
+          <QuickOpsPanel />
+        </div>
+      </div>
+
+      {/* Flush Lower Insights Deck: Revenue Trend + New User Trend (Fills 1080p viewport naturally with zero blank void) */}
+      <div className="grid flex-1 grid-cols-1 divide-y divide-border bg-card xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+        <div className="min-w-0 p-3.5" data-dashboard-module="revenueTrend">
+          {modules.revenueTrend}
+        </div>
+        <div className="min-w-0 p-3.5" data-dashboard-module="userTrend">
+          {modules.userTrend}
+        </div>
       </div>
 
       {/* Low-Profile Commercial & System Footer Strip (Pinned flush to bottom of canvas) */}
@@ -2426,8 +2767,11 @@ function TrafficRanking({
   const previousLabel =
     period === "today" ? t("yesterday", "Yesterday") : t("today", "Today");
 
+  const uploadRatio =
+    upload + download > 0 ? (upload / (upload + download)) * 100 : 0;
+
   return (
-    <section className="dashboard-section flex h-full flex-col bg-card">
+    <section className="dashboard-section flex flex-col bg-card">
       <div className="dashboard-traffic-header flex flex-wrap items-center justify-between gap-2 border-border border-b px-4 py-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="shrink-0 font-semibold text-[12.5px] text-foreground tracking-[-0.01em]">
@@ -2572,7 +2916,7 @@ function TrafficRanking({
                     aria-hidden="true"
                     className="hidden grid-cols-[minmax(0,1fr)_28px] items-center gap-2 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-1.5 font-medium text-[10.5px] text-muted-foreground md:grid"
                   >
-                    <div className="grid grid-cols-[22px_minmax(0,1fr)_76px_96px_42px_132px] items-center gap-x-3 px-1">
+                    <div className="grid grid-cols-[24px_minmax(0,1fr)_84px_104px_46px_140px] items-center gap-x-3.5 px-1">
                       <span>#</span>
                       <span>
                         {trafficType === "users"
@@ -2630,6 +2974,30 @@ function TrafficRanking({
           )}
         </DashboardHeightRegion>
       </div>
+
+      {data.items.length > 0 ? (
+        <div className="border-border border-t px-4 py-2.5">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-muted-foreground">
+              {t("overview.transferRatio", "Upload / Download Split")}
+            </span>
+            <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+              ↑ {formatBytes(upload)} ({uploadRatio.toFixed(1)}%) · ↓{" "}
+              {formatBytes(download)} ({(100 - uploadRatio).toFixed(1)}%)
+            </span>
+          </div>
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-[var(--admin-brand)] transition-all duration-500"
+              style={{ width: `${uploadRatio}%` }}
+            />
+            <div
+              className="h-full bg-[var(--admin-brand)]/35 transition-all duration-500"
+              style={{ width: `${100 - uploadRatio}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -2898,7 +3266,7 @@ export function TrafficRankingRow({
             ref={detailTrigger}
             type="button"
           >
-            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_76px_96px_42px_132px] md:gap-x-3">
+            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 md:grid-cols-[24px_minmax(0,1fr)_84px_104px_46px_140px] md:gap-x-3.5">
               <span
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
