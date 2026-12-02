@@ -67,7 +67,7 @@ export function DataToolbar<TData>({
       <div
         className={
           isLinear
-            ? "admin-data-toolbar__layout flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between"
+            ? "admin-data-toolbar__layout flex flex-wrap items-center justify-between gap-2"
             : "admin-data-toolbar__layout flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between"
         }
       >
@@ -79,13 +79,7 @@ export function DataToolbar<TData>({
           }
         >
           {title ? (
-            <div
-              className={
-                isLinear
-                  ? "shrink-0 font-medium text-muted-foreground text-xs"
-                  : "px-1 font-medium text-sm"
-              }
-            >
+            <div className={isLinear ? "sr-only" : "px-1 font-medium text-sm"}>
               {title}
             </div>
           ) : null}
@@ -101,7 +95,13 @@ export function DataToolbar<TData>({
           ) : null}
         </div>
 
-        <div className="admin-data-toolbar__controls flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:w-auto xl:justify-start">
+        <div
+          className={
+            isLinear
+              ? "admin-data-toolbar__controls flex shrink-0 items-center gap-1.5"
+              : "admin-data-toolbar__controls flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:w-auto xl:justify-start"
+          }
+        >
           <div
             className={
               isLinear

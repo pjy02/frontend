@@ -11,7 +11,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -19,15 +18,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { Icon } from "@workspace/ui/composed/icon";
 import {
   getToolVersion as getServerVersion,
   postToolRestart as restartSystem,
 } from "@workspace/ui/services/admin/admin";
+import { Globe, Loader2, Power, RefreshCw, Server } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import packageJson from "../../../../../../package.json";
-import { DataFreshness } from "./data-freshness";
+import { DataFreshness, freshnessState } from "./data-freshness";
 
 export default function SystemVersionCard() {
   const { t } = useTranslation("tool");
@@ -49,22 +48,30 @@ export default function SystemVersionCard() {
     retry: false,
   });
 
+  const versionQuery = {
+    data: serverVersion,
+    dataUpdatedAt,
+    isError: isVersionError,
+    isFetching: isVersionFetching,
+  };
+  const showFreshnessIssue = freshnessState(versionQuery) !== "ready";
+
   return (
-    <Card className="dashboard-card h-full gap-0 border-border/70 p-0 shadow-none">
-      <CardHeader className="border-b px-5 py-4">
+    <Card className="dashboard-card h-full gap-0 overflow-hidden py-0 shadow-none">
+      <CardHeader className="border-b px-4 py-2.5">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-base">
+          <span className="font-semibold text-[13px] tracking-[-0.01em]">
             {t("systemServices", "System Services")}
           </span>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center">
             <AlertDialog onOpenChange={setOpenRestart} open={openRestart}>
               <AlertDialogTrigger asChild>
                 <Button
-                  className="text-destructive hover:text-destructive"
+                  className="h-7 px-2 text-destructive text-xs hover:text-destructive"
                   size="sm"
                   variant="ghost"
                 >
-                  <Icon className="size-4" icon="uil:power" />
+                  <Power className="size-3.5" />
                   {t("systemReboot", "System Reboot")}
                 </Button>
               </AlertDialogTrigger>
@@ -99,9 +106,7 @@ export default function SystemVersionCard() {
                       }
                     }}
                   >
-                    {isRestarting && (
-                      <Icon className="mr-2 animate-spin" icon="mdi:loading" />
-                    )}
+                    {isRestarting && <Loader2 className="mr-2 animate-spin" />}
                     {isRestarting
                       ? t("rebooting", "Rebooting...")
                       : t("confirmReboot", "Confirm Reboot")}
@@ -112,41 +117,35 @@ export default function SystemVersionCard() {
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2 p-5">
-        <div className="flex flex-1 flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center">
-            <Icon
-              className="mr-2 h-4 w-4 text-muted-foreground"
-              icon="mdi:web"
-            />
-            <span className="font-medium text-sm">
+      <CardContent className="flex flex-1 flex-col divide-y divide-border p-0">
+        <div className="flex h-11 items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Globe className="size-3.5 shrink-0" />
+            <span className="text-[13px]">
               {t("webVersion", "Web Version")}
             </span>
           </div>
-          <div className="flex w-full items-center justify-end space-x-2 sm:w-auto">
-            <Badge variant="outline">V{packageJson.version}</Badge>
-          </div>
+          <span className="font-medium font-mono text-[13px] tabular-nums">
+            V{packageJson.version}
+          </span>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center">
-            <Icon
-              className="mr-2 h-4 w-4 text-muted-foreground"
-              icon="mdi:server"
-            />
-            <span className="font-medium text-sm">
+        <div className="flex h-11 items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Server className="size-3.5 shrink-0" />
+            <span className="text-[13px]">
               {t("serverVersion", "Server Version")}
             </span>
           </div>
-          <div className="flex w-full items-center justify-end space-x-2 sm:w-auto">
+          <div className="flex min-w-0 items-center justify-end">
             {isVersionLoading ? (
               <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
-                <Icon className="size-3.5 animate-spin" icon="mdi:loading" />
+                <Loader2 className="size-3.5 animate-spin" />
                 {t("versionLoading", "Loading...")}
               </span>
             ) : isVersionError && serverVersion === undefined ? (
               <Button
-                className="h-7 px-2 text-destructive hover:text-destructive"
+                className="h-7 px-2 text-destructive text-xs hover:text-destructive"
                 disabled={isVersionFetching}
                 onClick={async () => {
                   await refetchVersion();
@@ -154,29 +153,29 @@ export default function SystemVersionCard() {
                 size="sm"
                 variant="ghost"
               >
-                <Icon
+                <RefreshCw
                   className={
                     isVersionFetching ? "size-3.5 animate-spin" : "size-3.5"
                   }
-                  icon={isVersionFetching ? "mdi:loading" : "uil:refresh"}
                 />
                 {t("versionRetry", "Retry")}
               </Button>
             ) : (
-              <Badge variant="outline">
+              <span
+                className="max-w-[260px] truncate font-medium font-mono text-[13px] tabular-nums"
+                title={serverVersion ? `V${serverVersion}` : undefined}
+              >
                 {serverVersion ? `V${serverVersion}` : "—"}
-              </Badge>
+              </span>
             )}
           </div>
         </div>
-        <DataFreshness
-          query={{
-            data: serverVersion,
-            dataUpdatedAt,
-            isError: isVersionError,
-            isFetching: isVersionFetching,
-          }}
-        />
+
+        {showFreshnessIssue && (
+          <div className="px-4 py-2">
+            <DataFreshness onlyOnIssue query={versionQuery} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

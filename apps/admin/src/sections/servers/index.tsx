@@ -3,7 +3,6 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Progress } from "@workspace/ui/components/progress";
 import { ConfirmButton } from "@workspace/ui/composed/confirm-button";
 import {
   ProTable,
@@ -51,12 +50,32 @@ function PctBar({ value, label }: { value: number; label: string }) {
   const percentage = Number.isFinite(value)
     ? Math.min(100, Math.max(0, value))
     : null;
+  const barColor =
+    percentage === null
+      ? "bg-transparent"
+      : percentage >= 85
+        ? "bg-destructive"
+        : percentage >= 65
+          ? "bg-amber-500"
+          : "bg-[var(--admin-brand)]";
   return (
-    <div className="min-w-20 space-y-1.5 sm:min-w-24">
-      <div className="font-medium text-muted-foreground text-xs tabular-nums leading-none">
-        {percentage === null ? "—" : `${percentage.toFixed(2)}%`}
+    <div className="flex min-w-24 items-center gap-2">
+      <div
+        aria-label={label}
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={percentage ?? undefined}
+        className="h-1 w-11 shrink-0 overflow-hidden rounded-full bg-border/80"
+        role="progressbar"
+      >
+        <div
+          className={`h-full rounded-full transition-all ${barColor}`}
+          style={{ width: `${percentage ?? 0}%` }}
+        />
       </div>
-      <Progress aria-label={label} className="h-1.5" value={percentage} />
+      <span className="w-10 text-right font-mono text-muted-foreground text-xs tabular-nums leading-none">
+        {percentage === null ? "—" : `${percentage.toFixed(1)}%`}
+      </span>
     </div>
   );
 }
@@ -122,7 +141,7 @@ export default function Servers({ actionRef }: ServersProps) {
     nodeReferencesReady() && !isServerReferencedByNodes(id);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-0">
       <PageHeader
         actions={
           <>
@@ -164,7 +183,13 @@ export default function Servers({ actionRef }: ServersProps) {
         actions={{
           visibleCount: 2,
           render: (row) => [
-            <Button asChild key="edit" size="sm" variant="outline">
+            <Button
+              asChild
+              className="h-7 px-2 text-muted-foreground text-xs hover:text-foreground"
+              key="edit"
+              size="sm"
+              variant="ghost"
+            >
               <Link
                 params={{ serverId: String(row.id) }}
                 resetScroll={false}
@@ -256,22 +281,24 @@ export default function Servers({ actionRef }: ServersProps) {
               ) as API.Protocol[];
               if (!list.length) return "—";
               return (
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-wrap gap-1">
                   {list.map((p, idx) => {
                     const ratio = Number(p.ratio ?? 1) || 1;
                     return (
-                      <div
-                        className="flex items-center gap-1.5 font-mono text-xs tabular-nums"
+                      <span
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-border/80 bg-muted/40 px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
                         key={idx}
                       >
                         <span className="font-medium text-foreground capitalize">
                           {p.type}
                         </span>
                         <span className="text-muted-foreground">:{p.port}</span>
-                        <span className="rounded bg-muted px-1 py-0.5 text-[10.5px] text-muted-foreground">
-                          {ratio.toFixed(2)}x
-                        </span>
-                      </div>
+                        {ratio !== 1 && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {ratio.toFixed(2)}x
+                          </span>
+                        )}
+                      </span>
                     );
                   })}
                 </div>

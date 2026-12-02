@@ -1,5 +1,5 @@
 :root.admin-console {
-  --background: #f4f5f6;
+  --background: #f1f3f5;
   --foreground: #111315;
   --card: #ffffff;
   --card-foreground: #111315;
@@ -15,7 +15,7 @@
   --accent-foreground: #111315;
   --destructive: var(--admin-danger);
   --destructive-foreground: var(--admin-on-danger);
-  --border: #e6e8eb;
+  --border: #e2e5ea;
   --input: #d9dde2;
   --ring: #5e6ad2;
   --chart-1: #5e6ad2;
@@ -24,13 +24,13 @@
   --chart-4: #0891b2;
   --chart-5: #dc2626;
   --radius: 0.3125rem;
-  --sidebar: #f4f5f6;
+  --sidebar: #f1f3f5;
   --sidebar-foreground: #2b3038;
   --sidebar-primary: var(--admin-action);
   --sidebar-primary-foreground: var(--admin-on-action);
-  --sidebar-accent: #e8eaee;
+  --sidebar-accent: #e4e7ec;
   --sidebar-accent-foreground: #111315;
-  --sidebar-border: #e6e8eb;
+  --sidebar-border: #e2e5ea;
   --sidebar-ring: #5e6ad2;
 
   /* Brand/chart colors are not small-text or filled-action colors. */
@@ -55,7 +55,7 @@
   --admin-surface-hover: #edeff2;
   --admin-surface-active: #e8eaee;
   --admin-text-secondary: #555c68;
-  --admin-text-tertiary: #626a78;
+  --admin-text-tertiary: #5c6472;
   --admin-success: #157347;
   --admin-success-surface: #eaf7f0;
   --admin-warning: #8f4e00;
@@ -1231,12 +1231,15 @@ html.admin-console [data-sonner-toast][data-type="success"] [data-icon] {
 @media (min-width: 768px) {
   .admin-main {
     margin: 0.5rem 0.5rem 0.5rem 0;
-    border: 1px solid var(--border);
+    border: 1px solid #dcdfe5;
     border-radius: 0.625rem;
-    box-shadow: 0 1px 3px rgb(17 19 21 / 4%);
+    box-shadow:
+      0 1px 2px rgb(17 19 21 / 5%),
+      0 2px 8px rgb(17 19 21 / 3%);
   }
 
   html.admin-console.dark .admin-main {
+    border-color: var(--border);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 4%),
       0 4px 20px rgb(0 0 0 / 35%);
@@ -3599,7 +3602,7 @@ html.admin-console
   .admin-pro-table[data-variant="linear"]
   .admin-pro-table-desktop
   [data-slot="table-cell"] {
-  padding-block: 0.375rem;
+  padding-block: 0.4375rem;
   font-size: 0.8125rem;
 }
 
@@ -3630,7 +3633,7 @@ html.admin-console
   .admin-pro-table-desktop
   [data-slot="table-body"]
   [data-slot="table-row"] {
-  border-bottom-color: color-mix(in srgb, var(--border) 58%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border) 85%, transparent);
 }
 
 html.admin-console

@@ -6,7 +6,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -106,7 +105,11 @@ import {
   type DashboardModuleId,
   useDashboardPreferences,
 } from "./dashboard-preferences";
-import { DataFreshness, refreshDashboardSources } from "./data-freshness";
+import {
+  DataFreshness,
+  freshnessState,
+  refreshDashboardSources,
+} from "./data-freshness";
 import { ProjectSupport } from "./project-support";
 import { createRankingPrefetch } from "./ranking-prefetch";
 import SystemLogsDialog from "./system-logs-dialog";
@@ -260,7 +263,7 @@ function DataUnavailable({ text }: { text: string }) {
 }
 
 export default function Statistics() {
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
   const queryClient = useQueryClient();
   const [refreshResult, setRefreshResult] = useState<{
     failed: number;
@@ -376,6 +379,12 @@ export default function Statistics() {
     [serverQuery, ticketQuery, revenueQuery, userQuery].some(
       (query) => query.isFetching
     );
+  const latestUpdatedAt = Math.max(
+    serverQuery.dataUpdatedAt || 0,
+    ticketQuery.dataUpdatedAt || 0,
+    revenueQuery.dataUpdatedAt || 0,
+    userQuery.dataUpdatedAt || 0
+  );
   const refreshAll = async () => {
     if (refreshLock.current) return;
     refreshLock.current = true;
@@ -665,6 +674,16 @@ export default function Statistics() {
       <PageHeader
         actions={
           <>
+            {latestUpdatedAt > 0 && (
+              <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+                {t("freshness.updated", "Updated")} ·{" "}
+                {new Date(latestUpdatedAt).toLocaleTimeString(i18n.language, {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })}
+              </span>
+            )}
             <Tabs
               className="dashboard-range-tabs"
               onValueChange={(value) => setRange(value as DashboardRange)}
@@ -751,13 +770,16 @@ export default function Statistics() {
                       index={entry.startIndex + offset}
                     >
                       {modules[id]}
-                      {moduleSources[id] && (
+                      {(moduleSources[id] ?? []).some(
+                        ({ query }) => freshnessState(query) !== "ready"
+                      ) && (
                         <div className="space-y-1 px-4 pb-2.5">
                           {moduleSources[id]?.map(
                             ({ query, label }, sourceIndex) => (
                               <DataFreshness
                                 key={label || sourceIndex}
                                 label={label}
+                                onlyOnIssue
                                 query={query}
                               />
                             )
@@ -772,7 +794,7 @@ export default function Statistics() {
           ) : (
             <div
               className={cn(
-                "min-w-0",
+                "h-full min-w-0",
                 ["trafficRanking", "projectSupport"].includes(entry.id)
                   ? "col-span-2 xl:col-span-12"
                   : ["systemHealth", "servers", "pending"].includes(entry.id)
@@ -782,15 +804,21 @@ export default function Statistics() {
               data-dashboard-module={entry.id}
               key={entry.id}
             >
-              <DashboardCardEntrance index={entry.index}>
-                {modules[entry.id]}
-                {moduleSources[entry.id] && (
+              <DashboardCardEntrance
+                className="flex h-full flex-col"
+                index={entry.index}
+              >
+                <div className="flex-1">{modules[entry.id]}</div>
+                {(moduleSources[entry.id] ?? []).some(
+                  ({ query }) => freshnessState(query) !== "ready"
+                ) && (
                   <div className="mt-2 space-y-1 px-1">
                     {moduleSources[entry.id]?.map(
                       ({ query, label }, sourceIndex) => (
                         <DataFreshness
                           key={label || sourceIndex}
                           label={label}
+                          onlyOnIssue
                           query={query}
                         />
                       )
@@ -1404,10 +1432,10 @@ function SystemHealthCard({
 
   return (
     <Card
-      className="dashboard-card dashboard-system-health gap-0 py-0 shadow-none"
+      className="dashboard-card dashboard-system-health flex h-full flex-col gap-0 py-0 shadow-none"
       data-health-tone={tone}
     >
-      <CardHeader className="flex-row items-start justify-between border-b px-4 py-3">
+      <CardHeader className="flex-row items-center justify-between border-b px-4 py-2.5">
         <SectionHeading
           description={t(
             "overview.systemHealthHint",
@@ -1553,8 +1581,8 @@ function ServerSummaryCard({
     (server?.monthly_upload || 0) + (server?.monthly_download || 0);
 
   return (
-    <Card className="dashboard-card gap-0 py-0 shadow-none">
-      <CardHeader className="flex-row items-start justify-between border-b px-4 py-3">
+    <Card className="dashboard-card flex h-full flex-col gap-0 overflow-hidden py-0 shadow-none">
+      <CardHeader className="flex-row items-center justify-between border-b px-4 py-2.5">
         <SectionHeading
           description={t(
             "overview.serverSummaryHint",
@@ -1564,7 +1592,7 @@ function ServerSummaryCard({
         />
         <Button
           asChild
-          className="size-8 rounded-full"
+          className="size-7 rounded-[5px]"
           size="icon"
           variant="ghost"
         >
@@ -1576,47 +1604,51 @@ function ServerSummaryCard({
           </Link>
         </Button>
       </CardHeader>
-      <CardContent className="space-y-1 p-3">
+      <CardContent className="flex flex-1 flex-col justify-between p-0">
         {loading ? (
-          <Skeleton className="h-48 w-full" />
+          <div className="p-3">
+            <Skeleton className="h-48 w-full" />
+          </div>
         ) : (
           <>
-            <SummaryRow
-              icon={Server}
-              label={t("totalServers", "Total servers")}
-              value={
-                error
-                  ? "—"
-                  : (server?.online_servers || 0) +
-                    (server?.offline_servers || 0)
-              }
-            />
-            <SummaryRow
-              icon={Activity}
-              label={t("todayTraffic", "Today traffic")}
-              value={error ? "—" : formatBytes(todayTotal)}
-            />
-            <SummaryRow
-              icon={Gauge}
-              label={t("monthTraffic", "Month traffic")}
-              value={error ? "—" : formatBytes(monthTotal)}
-            />
-            <div className="grid grid-cols-2 gap-2 px-2 pt-2">
-              <div className="rounded-lg bg-muted/35 p-3">
+            <div className="divide-y divide-border">
+              <SummaryRow
+                icon={Server}
+                label={t("totalServers", "Total servers")}
+                value={
+                  error
+                    ? "—"
+                    : (server?.online_servers || 0) +
+                      (server?.offline_servers || 0)
+                }
+              />
+              <SummaryRow
+                icon={Activity}
+                label={t("todayTraffic", "Today traffic")}
+                value={error ? "—" : formatBytes(todayTotal)}
+              />
+              <SummaryRow
+                icon={Gauge}
+                label={t("monthTraffic", "Month traffic")}
+                value={error ? "—" : formatBytes(monthTotal)}
+              />
+            </div>
+            <div className="grid grid-cols-2 divide-x divide-border border-t">
+              <div className="px-4 py-2.5">
                 <div className="flex items-center gap-1 text-muted-foreground text-xs">
                   <ArrowUp className="size-3" />{" "}
                   {t("overview.upload", "Upload")}
                 </div>
-                <div className="mt-1 font-medium text-sm tabular-nums">
+                <div className="mt-1 font-medium font-mono text-sm tabular-nums">
                   {error ? "—" : formatBytes(server?.monthly_upload || 0)}
                 </div>
               </div>
-              <div className="rounded-lg bg-muted/35 p-3">
+              <div className="px-4 py-2.5">
                 <div className="flex items-center gap-1 text-muted-foreground text-xs">
                   <ArrowDown className="size-3" />{" "}
                   {t("overview.download", "Download")}
                 </div>
-                <div className="mt-1 font-medium text-sm tabular-nums">
+                <div className="mt-1 font-medium font-mono text-sm tabular-nums">
                   {error ? "—" : formatBytes(server?.monthly_download || 0)}
                 </div>
               </div>
@@ -1638,10 +1670,12 @@ function SummaryRow({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted/40">
-      <RowIcon className="size-4 text-muted-foreground" />
-      <span className="flex-1 text-sm">{label}</span>
-      <span className="font-medium text-sm tabular-nums">{value}</span>
+    <div className="flex h-10 items-center gap-3 px-4 transition-colors hover:bg-muted/35">
+      <RowIcon className="size-3.5 text-muted-foreground" />
+      <span className="flex-1 text-[13px]">{label}</span>
+      <span className="font-medium font-mono text-[13px] tabular-nums">
+        {value}
+      </span>
     </div>
   );
 }
@@ -1664,8 +1698,8 @@ function PendingCard({
     offlineServers > 0 || pendingTickets > 0 || serverError || ticketError;
 
   return (
-    <Card className="dashboard-card gap-0 py-0 shadow-none">
-      <CardHeader className="border-b px-4 py-3">
+    <Card className="dashboard-card flex h-full flex-col gap-0 overflow-hidden py-0 shadow-none">
+      <CardHeader className="border-b px-4 py-2.5">
         <SectionHeading
           description={t(
             "overview.pendingHint",
@@ -2176,8 +2210,11 @@ function RankChangeChip({ item }: { item: TrafficRankingItem }) {
   }
   if (!item.rankChange) {
     return (
-      <span className="inline-flex items-center gap-1 text-muted-foreground">
-        {t("overview.rankUnchanged", "Rank unchanged")}
+      <span className="inline-flex items-center font-mono text-muted-foreground/60 text-xs">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">
+          {t("overview.rankUnchanged", "Rank unchanged")}
+        </span>
       </span>
     );
   }
@@ -2381,95 +2418,95 @@ export function TrafficRankingRow({
             ref={detailTrigger}
             type="button"
           >
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 md:flex-nowrap">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span
-                  className={cn(
-                    "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
-                    index < 3 &&
-                      "border-foreground/20 bg-secondary font-semibold text-foreground"
-                  )}
-                >
-                  {index + 1}
-                </span>
-                <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                  {userEmailLoading && trafficType === "users" ? (
-                    <Skeleton
-                      aria-label={t(
-                        "overview.loadingUserEmail",
-                        "Loading user email"
-                      )}
-                      className="h-4 w-36 max-w-full"
-                    />
-                  ) : (
-                    <span className="truncate font-medium text-[13px] text-foreground">
-                      {displayName}
-                    </span>
-                  )}
-                  <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
-                    {item.uid !== undefined ? `UID ${item.uid} · ` : ""}
-                    SID {item.sid}
+            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_136px_88px_44px_116px]">
+              <span
+                className={cn(
+                  "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
+                  index < 3 &&
+                    "border-foreground/20 bg-secondary font-semibold text-foreground"
+                )}
+              >
+                {index + 1}
+              </span>
+
+              <div className="flex min-w-0 items-baseline gap-2">
+                {userEmailLoading && trafficType === "users" ? (
+                  <Skeleton
+                    aria-label={t(
+                      "overview.loadingUserEmail",
+                      "Loading user email"
+                    )}
+                    className="h-4 w-36 max-w-full"
+                  />
+                ) : (
+                  <span className="truncate font-medium text-[13px] text-foreground">
+                    {displayName}
                   </span>
+                )}
+                <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/75 tabular-nums sm:inline">
+                  {item.uid !== undefined ? `UID ${item.uid} · ` : ""}
+                  SID {item.sid}
+                </span>
+              </div>
+
+              <div className="hidden w-full md:block">
+                <div
+                  aria-label={t(
+                    "overview.rankingBarLabel",
+                    "{{name}} has {{share}}% of the rank leader's traffic",
+                    {
+                      name: displayName,
+                      share: rankingWidth.toFixed(0),
+                    }
+                  )}
+                  className="h-1 w-full overflow-hidden rounded-full bg-muted/80"
+                  role="img"
+                >
+                  <motion.div
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    className="dashboard-traffic-bar flex h-full overflow-hidden rounded-full"
+                    initial={
+                      reducedMotion
+                        ? false
+                        : { opacity: 0.72, scaleX: presets.rankBar.scale }
+                    }
+                    style={
+                      {
+                        "--traffic-share": `${rankingWidth}%`,
+                      } as React.CSSProperties
+                    }
+                    transition={presets.rankBar.transition}
+                  >
+                    <span
+                      className="h-full bg-[var(--admin-brand)]"
+                      style={{ width: `${uploadShare}%` }}
+                    />
+                    <span
+                      className="h-full bg-[var(--admin-brand)]/40"
+                      style={{ width: `${downloadShare}%` }}
+                    />
+                  </motion.div>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-3">
-                <div className="hidden w-24 items-center gap-2 sm:flex md:w-32">
-                  <div
-                    aria-label={t(
-                      "overview.rankingBarLabel",
-                      "{{name}} has {{share}}% of the rank leader's traffic",
-                      {
-                        name: displayName,
-                        share: rankingWidth.toFixed(0),
-                      }
-                    )}
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-                    role="img"
-                  >
-                    <motion.div
-                      animate={{ opacity: 1, scaleX: 1 }}
-                      className="dashboard-traffic-bar flex h-full overflow-hidden rounded-full"
-                      initial={
-                        reducedMotion
-                          ? false
-                          : { opacity: 0.72, scaleX: presets.rankBar.scale }
-                      }
-                      style={
-                        {
-                          "--traffic-share": `${rankingWidth}%`,
-                        } as React.CSSProperties
-                      }
-                      transition={presets.rankBar.transition}
-                    >
-                      <span
-                        className="h-full bg-chart-1"
-                        style={{ width: `${uploadShare}%` }}
-                      />
-                      <span
-                        className="h-full bg-chart-4"
-                        style={{ width: `${downloadShare}%` }}
-                      />
-                    </motion.div>
-                  </div>
-                </div>
+              <div className="hidden justify-end md:flex">
+                <GrowthChip missing={missing} value={item.growth} />
+              </div>
 
-                <div className="hidden items-center gap-1.5 text-xs tabular-nums lg:flex">
-                  <GrowthChip missing={missing} value={item.growth} />
-                  {!missing && <RankChangeChip item={item} />}
-                </div>
+              <div className="hidden justify-end text-xs tabular-nums md:flex">
+                {!missing && <RankChangeChip item={item} />}
+              </div>
 
-                <div className="flex min-w-28 items-baseline justify-end gap-1.5 text-right tabular-nums">
-                  <AnimatedNumber
-                    animateOnMount={false}
-                    className="font-mono font-semibold text-[13px]"
-                    format={formatBytes}
-                    value={item.total}
-                  />
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {item.share.toFixed(1)}%
-                  </span>
-                </div>
+              <div className="flex items-baseline justify-end gap-1.5 text-right tabular-nums">
+                <AnimatedNumber
+                  animateOnMount={false}
+                  className="font-mono font-semibold text-[13px]"
+                  format={formatBytes}
+                  value={item.total}
+                />
+                <span className="w-10 font-mono text-[11px] text-muted-foreground">
+                  {item.share.toFixed(1)}%
+                </span>
               </div>
             </div>
           </button>
@@ -2665,41 +2702,39 @@ function SystemOperations() {
   ];
 
   return (
-    <Card className="dashboard-card gap-0 py-0 shadow-none">
-      <CardHeader className="border-b px-5 py-4">
-        <CardTitle className="text-base">
+    <Card className="dashboard-card flex h-full flex-col gap-0 overflow-hidden py-0 shadow-none">
+      <CardHeader className="flex-row items-center justify-between gap-2 border-b px-4 py-2.5">
+        <CardTitle className="font-semibold text-[13px] tracking-[-0.01em]">
           {t("overview.systemOperations", "System operations")}
         </CardTitle>
-        <CardDescription className="text-xs">
-          {t(
-            "overview.systemOperationsHint",
-            "Administration shortcuts and diagnostics"
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-2 p-4">
-        {links.map((item) => (
-          <Link
-            className="group flex min-h-20 flex-col justify-between rounded-xl border bg-muted/20 p-3 transition-colors hover:border-primary/30 hover:bg-muted/50"
-            key={item.to}
-            to={item.to}
-          >
-            <item.icon className="size-4 text-muted-foreground group-hover:text-primary" />
-            <div className="flex items-end justify-between gap-2 text-sm">
-              <span>{item.label}</span>
-              <ArrowUpRight className="size-3.5 text-muted-foreground" />
-            </div>
-          </Link>
-        ))}
         <SystemLogsDialog
           size="sm"
           trigger={
-            <Button className="col-span-2 mt-1" variant="outline">
-              <Activity />
+            <Button className="h-7 px-2 text-xs" size="sm" variant="ghost">
+              <Activity className="size-3.5" />
               {t("overview.openSystemLogs", "Open system logs")}
             </Button>
           }
         />
+      </CardHeader>
+      <CardContent className="grid flex-1 grid-cols-2 p-0">
+        {links.map((item, idx) => (
+          <Link
+            className={cn(
+              "group flex h-11 items-center justify-between gap-2 px-4 transition-colors hover:bg-muted/40",
+              idx >= 2 && "border-border border-t",
+              idx % 2 === 0 && "border-border border-r"
+            )}
+            key={item.to}
+            to={item.to}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <item.icon className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
+              <span className="truncate text-[13px]">{item.label}</span>
+            </div>
+            <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground/70 transition-colors group-hover:text-foreground" />
+          </Link>
+        ))}
       </CardContent>
     </Card>
   );

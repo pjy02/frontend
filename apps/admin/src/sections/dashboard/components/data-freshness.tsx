@@ -35,12 +35,17 @@ export async function refreshDashboardSources(
 export function DataFreshness({
   query,
   label,
+  onlyOnIssue = false,
 }: {
   query: FreshnessQuery;
   label?: string;
+  onlyOnIssue?: boolean;
 }) {
   const { t, i18n } = useTranslation("dashboard");
   const state = freshnessState(query);
+  if (onlyOnIssue && state === "ready") {
+    return null;
+  }
   const time =
     query.dataUpdatedAt > 0
       ? new Date(query.dataUpdatedAt).toLocaleString(i18n?.language)
