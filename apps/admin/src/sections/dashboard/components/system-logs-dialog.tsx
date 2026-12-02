@@ -7,9 +7,9 @@ import {
 } from "@workspace/ui/components/accordion";
 import { Button } from "@workspace/ui/components/button";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
-import { Icon } from "@workspace/ui/composed/icon";
 import { LIVE_QUERY_OPTIONS } from "@workspace/ui/integrations/tanstack-query";
 import { getToolLog as getSystemLog } from "@workspace/ui/services/admin/admin";
+import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ReadBoundary, requireReadData } from "@/components/read-boundary";
@@ -108,7 +108,7 @@ export default function SystemLogsDialog({
             }}
             variant="outline"
           >
-            <Icon className="h-5 w-5" icon="uil:refresh" />
+            <RefreshCw className="size-4" />
             <span>{t("refreshLogs", "Refresh Logs")}</span>
           </Button>
         </WorkspaceDialogFooter>

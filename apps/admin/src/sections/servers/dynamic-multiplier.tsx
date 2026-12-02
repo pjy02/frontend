@@ -29,6 +29,91 @@ import {
   SheetTrigger,
 } from "@/components/settings-workspace";
 
+function parseTimeMinutes(value?: string): number | null {
+  if (!value) return null;
+  const parts = String(value).split(":");
+  const h = Number(parts[0]);
+  const m = Number(parts[1] ?? 0);
+  if (!(Number.isFinite(h) && Number.isFinite(m))) return null;
+  return Math.max(0, Math.min(24 * 60, h * 60 + m));
+}
+
+function getHourMultiplier(hour: number, periods: API.TimePeriod[]): number {
+  const minute = hour * 60 + 30;
+  for (const period of periods || []) {
+    const start = parseTimeMinutes(period.start_time);
+    const end = parseTimeMinutes(period.end_time);
+    const mult = Number(period.multiplier ?? 1);
+    if (start === null || end === null || !Number.isFinite(mult)) continue;
+    if (start <= end) {
+      if (minute >= start && minute < end) return mult;
+    } else if (minute >= start || minute < end) {
+      return mult;
+    }
+  }
+  return 1;
+}
+
+function MultiplierTimeline24h({ periods }: { periods: API.TimePeriod[] }) {
+  const { t } = useTranslation("servers");
+  const hours = Array.from({ length: 24 }, (_, h) => ({
+    hour: h,
+    multiplier: getHourMultiplier(h, periods),
+  }));
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/25 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="font-medium text-foreground">
+          {t("server_config.timeline24h", "24-Hour Multiplier Timeline")}
+        </span>
+        <div className="flex items-center gap-2.5 text-[10.5px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <span className="size-2 rounded-xs bg-emerald-500" />
+            {"< 1x"}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="size-2 rounded-xs bg-muted-foreground/30" />
+            {"1x"}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="size-2 rounded-xs bg-[var(--admin-brand,#5e6ad2)]" />
+            {"> 1x"}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px]">
+        {hours.map(({ hour, multiplier }) => {
+          const isPeak = multiplier > 1;
+          const isDiscount = multiplier < 1;
+          return (
+            <div
+              className={
+                isPeak
+                  ? "h-6 rounded-[2px] bg-[var(--admin-brand,#5e6ad2)] transition-colors"
+                  : isDiscount
+                    ? "h-6 rounded-[2px] bg-emerald-500/85 transition-colors"
+                    : "h-6 rounded-[2px] bg-border transition-colors"
+              }
+              key={hour}
+              title={`${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00 · ${multiplier}x`}
+            />
+          );
+        })}
+      </div>
+
+      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span>00:00</span>
+        <span>06:00</span>
+        <span>12:00</span>
+        <span>18:00</span>
+        <span>24:00</span>
+      </div>
+    </div>
+  );
+}
+
 export default function DynamicMultiplier() {
   const { t } = useTranslation("servers");
   const [open, setOpen] = useState(false);
@@ -100,6 +185,7 @@ export default function DynamicMultiplier() {
           {safety.summary}
           <ReadBoundary configuration query={readQuery}>
             <fieldset className="min-w-0 space-y-4 pt-4" disabled={safety.busy}>
+              <MultiplierTimeline24h periods={timeSlots || []} />
               <ArrayInput<API.TimePeriod>
                 fields={[
                   {

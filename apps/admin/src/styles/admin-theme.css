@@ -64,6 +64,12 @@
   --admin-danger-surface: #fdeeef;
   --admin-info: #4550bc;
   --admin-info-surface: #eef0f8;
+  --admin-brand-soft: rgb(94 106 210 / 10%);
+  --admin-brand-fg: #4b56c4;
+  --admin-status-success-fg: #16a34a;
+  --admin-status-warning-fg: #d97706;
+  --admin-status-danger-fg: #dc2626;
+  --shadow-card: 0 1px 2px rgb(17 19 21 / 4%);
   --admin-font-sans:
     "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
@@ -328,6 +334,13 @@
   --admin-danger-surface: #351618;
   --admin-info: #9aa3ff;
   --admin-info-surface: #1c2036;
+  --admin-brand-soft: rgb(94 106 210 / 18%);
+  --admin-brand-fg: #9aa3ff;
+  --admin-status-success-fg: #4ade80;
+  --admin-status-warning-fg: #fbbf24;
+  --admin-status-danger-fg: #f87171;
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 4%), 0 2px 10px rgb(0 0 0 / 28%);
 }
 
 html.admin-console,
@@ -1225,7 +1238,20 @@ html.admin-console [data-sonner-toast][data-type="success"] [data-icon] {
 
 .admin-main {
   min-width: 0;
-  background: var(--card);
+  background-color: var(--card);
+  background-image: radial-gradient(
+    800px 260px at 78% -6%,
+    rgb(94 106 210 / 4.5%),
+    transparent 70%
+  );
+}
+
+html.admin-console.dark .admin-main {
+  background-image: radial-gradient(
+    860px 300px at 78% -6%,
+    rgb(94 106 210 / 10%),
+    transparent 72%
+  );
 }
 
 @media (min-width: 768px) {
@@ -2007,31 +2033,6 @@ html.admin-console .admin-mobile-summary__value
   padding-top: 0.5rem;
 }
 
-.admin-server-shortcut {
-  border-color: var(--border);
-  box-shadow: none;
-  transition:
-    border-color var(--admin-motion-fast) var(--admin-motion-easing),
-    background-color var(--admin-motion-fast) var(--admin-motion-easing);
-}
-
-html.admin-console.dark .admin-server-shortcut {
-  box-shadow: none;
-}
-
-.admin-server-shortcut:hover {
-  border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
-  background: var(--admin-surface-hover);
-}
-
-.admin-server-shortcut__content svg:last-child {
-  transition: transform var(--admin-motion-fast) var(--admin-motion-easing);
-}
-
-.admin-server-shortcut:hover .admin-server-shortcut__content svg:last-child {
-  transform: translateX(2px);
-}
-
 .admin-task-progress {
   transition: width var(--admin-motion-slow) var(--admin-motion-easing);
 }
@@ -2712,39 +2713,6 @@ html.admin-console .admin-user-profile-section > [data-slot="card-content"] {
 }
 
 @media (max-width: 767px) {
-  .admin-server-shortcut__content {
-    height: 100%;
-    padding: 0.75rem;
-  }
-
-  .admin-server-shortcut__content > div {
-    height: 100%;
-    align-items: center;
-  }
-
-  .admin-server-shortcut__content > div > div:first-child {
-    min-width: 0;
-    gap: 0.625rem;
-  }
-
-  .admin-server-shortcut__content > div > div:first-child > div:first-child {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .admin-server-shortcut p {
-    overflow: hidden;
-    font-size: var(--admin-type-description);
-    line-height: 1.125rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .admin-server-shortcut p + p,
-  .admin-server-shortcut__content > div > svg:last-child {
-    display: none;
-  }
-
   .admin-content__inner {
     --admin-canvas-px: 1rem;
     --admin-canvas-py: 1rem;
@@ -3074,24 +3042,6 @@ html.admin-console .admin-pro-table[data-tablet-layout] {
     :where(button:not([role="checkbox"]), [role="combobox"]) {
     min-height: 2.75rem;
     min-width: 2.75rem;
-  }
-
-  html.admin-console .admin-server-shortcut__content > div > div {
-    min-width: 0;
-  }
-
-  html.admin-console .admin-server-shortcut__content .size-10,
-  html.admin-console .admin-server-shortcut__content .h-10 {
-    flex-shrink: 0;
-  }
-
-  html.admin-console .admin-server-shortcut__content p.truncate {
-    display: -webkit-box;
-    overflow: hidden;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   html.admin-console
@@ -4151,5 +4101,62 @@ html.admin-console
     > [data-slot="form-description"] {
     grid-column: 1;
     grid-row: 3;
+  }
+}
+
+/* Admin 2.0 Live Telemetry Pulse & Mobile Tab Bar */
+@keyframes admin-sonar-ping {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  75%,
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes admin-offline-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+.admin-sonar-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+}
+
+.admin-sonar-dot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: admin-sonar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.admin-offline-pulse {
+  animation: admin-offline-breathe 2.2s ease-in-out infinite;
+}
+
+.admin-mobile-tabbar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sonar-dot::before,
+  .admin-offline-pulse {
+    animation: none;
   }
 }

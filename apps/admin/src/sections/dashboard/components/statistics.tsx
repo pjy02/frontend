@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -90,6 +90,9 @@ import {
   WorkspaceDialogTrigger,
 } from "@/components/workspace-dialog";
 import { useGlobalStore } from "@/stores/global";
+import { readServerInventory } from "@/stores/server";
+import { FleetMatrix, type FleetMatrixNode } from "@/ui/fleet-matrix";
+import { Sparkline, type SparklineTone } from "@/ui/sparkline";
 import { useTableSearchWriter } from "@/utils/use-table-search-params";
 import { DashboardComponentsMenu } from "./dashboard-components-menu";
 import {
@@ -183,8 +186,12 @@ function DashboardChartTooltipContent(
 
 type MetricCardProps = {
   description: React.ReactNode;
+  hoverSummary?: React.ReactNode;
   icon: React.ComponentType<{ className?: string }>;
+  liveDot?: boolean;
   loading?: boolean;
+  sparkline?: number[];
+  sparklineTone?: SparklineTone;
   title: string;
   value: React.ReactNode;
 };
@@ -205,18 +212,32 @@ const KPI_GRID_COLS: Record<number, string> = {
 
 function MetricCard({
   description,
+  hoverSummary,
   icon: MetricIcon,
+  liveDot,
   loading,
+  sparkline,
+  sparklineTone = "brand",
   title,
   value,
 }: MetricCardProps) {
-  return (
+  const card = (
     <div className="dashboard-metric flex h-full flex-col justify-between gap-1.5 px-4 py-3 transition-colors">
       <div className="dashboard-metric__body min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate font-medium text-muted-foreground text-xs tracking-[0.01em]">
-            {title}
-          </p>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {liveDot ? (
+              <span
+                aria-hidden="true"
+                className="admin-sonar-dot shrink-0 text-emerald-500"
+              >
+                <span className="size-2 rounded-full bg-emerald-500" />
+              </span>
+            ) : null}
+            <p className="truncate font-medium text-muted-foreground text-xs tracking-[0.01em]">
+              {title}
+            </p>
+          </div>
           <span className="dashboard-metric__icon shrink-0 text-muted-foreground/75">
             <MetricIcon className="size-3.5" />
           </span>
@@ -224,8 +245,19 @@ function MetricCard({
         {loading ? (
           <Skeleton className="h-7 w-28" />
         ) : (
-          <div className="dashboard-metric__value truncate font-mono font-semibold text-[1.375rem] tabular-nums tracking-[-0.03em]">
-            {value}
+          <div className="flex items-end justify-between gap-2">
+            <div className="dashboard-metric__value truncate font-mono font-semibold text-[1.375rem] tabular-nums tracking-[-0.03em]">
+              {value}
+            </div>
+            {sparkline && sparkline.length >= 2 ? (
+              <Sparkline
+                className="hidden sm:block"
+                height={22}
+                points={sparkline}
+                tone={sparklineTone}
+                width={64}
+              />
+            ) : null}
           </div>
         )}
       </div>
@@ -233,6 +265,24 @@ function MetricCard({
         {description}
       </div>
     </div>
+  );
+
+  if (!hoverSummary) return card;
+
+  return (
+    <TooltipProvider delayDuration={120}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="h-full cursor-default outline-none">{card}</div>
+        </TooltipTrigger>
+        <TooltipContent
+          className="border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+          side="bottom"
+        >
+          {hoverSummary}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -264,6 +314,7 @@ function DataUnavailable({ text }: { text: string }) {
 
 export default function Statistics() {
   const { t, i18n } = useTranslation("dashboard");
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [refreshResult, setRefreshResult] = useState<{
     failed: number;
@@ -330,7 +381,41 @@ export default function Statistics() {
       return data.data;
     },
   });
+  const serverInventoryQuery = useQuery({
+    ...LIVE_QUERY_OPTIONS,
+    queryKey: ["dashboardServerInventory"],
+    queryFn: ({ signal }) => readServerInventory({ signal }),
+  });
   const server = serverQuery.data;
+  const fleetNodes: FleetMatrixNode[] = useMemo(
+    () =>
+      (serverInventoryQuery.data ?? []).map((srv) => {
+        const cpu = Number(srv.status?.cpu ?? 0);
+        const mem = Number(srv.status?.mem ?? 0);
+        const disk = Number(srv.status?.disk ?? 0);
+        const online = Number(srv.status?.online ?? 0);
+        const isOnline = srv.status?.status === "online";
+        return {
+          id: srv.id,
+          name: srv.name || `#${srv.id}`,
+          region:
+            String(srv.country || srv.city || "GLOBAL")
+              .trim()
+              .toUpperCase() || "GLOBAL",
+          address: srv.address ? String(srv.address) : undefined,
+          online,
+          cpu,
+          mem,
+          disk,
+          status: isOnline
+            ? cpu >= 85 || mem >= 90
+              ? "warn"
+              : "online"
+            : "offline",
+        };
+      }),
+    [serverInventoryQuery.data]
+  );
   const rankedUserIds = Array.from(
     new Set(
       [
@@ -374,11 +459,33 @@ export default function Statistics() {
     range === "month" ? revenueQuery.data?.monthly : revenueQuery.data?.all;
   const selectedUsers =
     range === "month" ? userQuery.data?.monthly : userQuery.data?.all;
+  const revenueRecentPoints = useMemo(
+    () =>
+      (revenueQuery.data?.monthly?.list ?? [])
+        .slice(-7)
+        .map(
+          (item) =>
+            Number(item.new_order_amount || 0) +
+            Number(item.renewal_order_amount || 0)
+        ),
+    [revenueQuery.data?.monthly?.list]
+  );
+  const userRecentPoints = useMemo(
+    () =>
+      (userQuery.data?.monthly?.list ?? [])
+        .slice(-7)
+        .map((item) => Number(item.register || 0)),
+    [userQuery.data?.monthly?.list]
+  );
   const isRefreshing =
     refreshing ||
-    [serverQuery, ticketQuery, revenueQuery, userQuery].some(
-      (query) => query.isFetching
-    );
+    [
+      serverQuery,
+      ticketQuery,
+      revenueQuery,
+      userQuery,
+      serverInventoryQuery,
+    ].some((query) => query.isFetching);
   const latestUpdatedAt = Math.max(
     serverQuery.dataUpdatedAt || 0,
     ticketQuery.dataUpdatedAt || 0,
@@ -390,6 +497,7 @@ export default function Statistics() {
     refreshLock.current = true;
     setRefreshing(true);
     setRefreshResult(null);
+    serverInventoryQuery.refetch();
     try {
       setRefreshResult(
         await refreshDashboardSources([
@@ -482,8 +590,36 @@ export default function Statistics() {
             ? t("overview.unavailable", "Data unavailable")
             : t("overview.incomeBreakdown", "New purchases and renewals")
         }
+        hoverSummary={
+          revenueRecentPoints.length >= 2 ? (
+            <div className="w-[210px] space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-foreground">
+                  {t("overview.revenueTrend", "Revenue trend")} (7d)
+                </span>
+                <span className="font-mono text-muted-foreground tabular-nums">
+                  {revenueRecentPoints.length}d
+                </span>
+              </div>
+              <Sparkline
+                height={34}
+                points={revenueRecentPoints}
+                tone="brand"
+                width={206}
+              />
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>
+                  {t("newPurchase", "New purchase")} +{" "}
+                  {t("repurchase", "Renewal")}
+                </span>
+              </div>
+            </div>
+          ) : undefined
+        }
         icon={WalletCards}
         loading={revenueQuery.isLoading}
+        sparkline={revenueRecentPoints}
+        sparklineTone="brand"
         title={
           range === "month"
             ? t("overview.monthIncome", "Month income")
@@ -506,6 +642,8 @@ export default function Statistics() {
         )}
         icon={Users}
         loading={userQuery.isLoading}
+        sparkline={userRecentPoints}
+        sparklineTone="success"
         title={t("overview.newUsers", "New users")}
         value={
           userQuery.data == null ? (
@@ -522,6 +660,7 @@ export default function Statistics() {
       <MetricCard
         description={t("currentlyOnline", "Currently online")}
         icon={Activity}
+        liveDot={serverQuery.data != null}
         loading={serverQuery.isLoading}
         title={t("onlineUsersCount", "Online users")}
         value={
@@ -790,6 +929,43 @@ export default function Statistics() {
                   </div>
                 ))}
               </div>
+              {entry.startIndex === 0 ? (
+                <div className="mt-4">
+                  <FleetMatrix
+                    labels={{
+                      regionMode: t("overview.matrixRegion", "By Region"),
+                      heatmapMode: t("overview.matrixHeatmap", "Heatmap"),
+                      anomalyMode: t("overview.matrixAnomalies", "Anomalies"),
+                      allRegions: t("overview.allRegions", "All"),
+                      onlineLabel: t("online", "Online"),
+                      warnLabel: t("overview.highLoad", "High Load"),
+                      offlineLabel: t("offline", "Offline"),
+                      noAnomalies: t(
+                        "overview.noMatrixAnomalies",
+                        "All fleet nodes are operating normally"
+                      ),
+                      empty: t(
+                        "overview.emptyMatrix",
+                        "No server telemetry available yet"
+                      ),
+                      inspectHint: t("overview.inspectNode", "Inspect node"),
+                    }}
+                    loading={serverInventoryQuery.isLoading}
+                    nodes={fleetNodes}
+                    onSelectNode={(node) => {
+                      navigate({
+                        to: "/dashboard/servers",
+                        search: { inspect: String(node.id) } as never,
+                      });
+                    }}
+                    subtitle={t(
+                      "overview.fleetMatrixHint",
+                      "Grouped by region · anomalies first · click to inspect"
+                    )}
+                    title={t("overview.fleetMatrix", "Fleet live matrix")}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : (
             <div
@@ -2076,6 +2252,26 @@ function TrafficRanking({
                     </div>
                   </div>
                   <DashboardFadeThrough transitionKey={trafficType}>
+                    <div
+                      aria-hidden="true"
+                      className="hidden items-center gap-x-3 border-b bg-muted/25 px-5 py-1.5 font-mono text-[10.5px] text-muted-foreground uppercase tracking-wider md:grid md:grid-cols-[22px_minmax(0,1fr)_136px_88px_44px_116px_1.75rem]"
+                    >
+                      <span>#</span>
+                      <span>
+                        {trafficType === "users"
+                          ? t("users", "Users")
+                          : t("nodes", "Nodes")}
+                      </span>
+                      <span>{t("overview.share", "Share")}</span>
+                      <span className="text-right">
+                        {t("overview.change", "Delta")}
+                      </span>
+                      <span className="text-right">
+                        {t("overview.rank", "Rank")}
+                      </span>
+                      <span className="text-right">{t("total", "Total")}</span>
+                      <span />
+                    </div>
                     <LayoutGroup id={`traffic-ranking-${trafficType}`}>
                       <ol className="dashboard-traffic-list min-h-52 divide-y">
                         {visibleData.map((item, index) => (

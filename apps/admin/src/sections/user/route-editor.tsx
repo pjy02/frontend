@@ -168,166 +168,211 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
       <div className="admin-workspace-page__body">
         <ReadBoundary query={profileQuery}>
           {user ? (
-            <div className="admin-user-workspace__grid">
-              <div className="admin-user-workspace__main min-w-0">
-                <Tabs
-                  className="flex min-w-0 flex-col gap-4"
-                  defaultValue={initialTab}
-                  preserveContent
-                >
-                  <TabsList className="w-full justify-start sm:w-fit">
-                    <TabsTrigger value="basic">
-                      {t("basicInfoTitle", "Basic Info")}
-                    </TabsTrigger>
-                    <TabsTrigger value="subscriptions">
-                      {t("subscriptionList", "Subscriptions")}
-                    </TabsTrigger>
-                    <TabsTrigger value="notify">
-                      {t("notifySettingsTitle", "Notify Settings")}
-                    </TabsTrigger>
-                    <TabsTrigger value="auth">
-                      {t("authMethodsTitle", "Auth Methods")}
-                    </TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent
-                    className="mt-0 data-[state=inactive]:hidden"
-                    value="basic"
-                  >
-                    <BasicInfoForm
-                      onLeaveGuardChange={(guard) => {
-                        if (guard) leaveGuards.current.set("basic", guard);
-                        else leaveGuards.current.delete("basic");
-                      }}
-                      open
-                      refetch={refetchAll}
-                      user={user}
-                    />
-                  </TabsContent>
-
-                  <TabsContent
-                    className="mt-0 data-[state=inactive]:hidden"
-                    value="subscriptions"
-                  >
-                    <UserSubscription userId={userId} />
-                  </TabsContent>
-
-                  <TabsContent
-                    className="mt-0 data-[state=inactive]:hidden"
-                    value="notify"
-                  >
-                    <NotifySettingsForm
-                      onLeaveGuardChange={(guard) => {
-                        if (guard) leaveGuards.current.set("notify", guard);
-                        else leaveGuards.current.delete("notify");
-                      }}
-                      open
-                      refetch={refetchAll}
-                      user={user}
-                    />
-                  </TabsContent>
-
-                  <TabsContent
-                    className="mt-0 data-[state=inactive]:hidden"
-                    value="auth"
-                  >
-                    <AuthMethodsForm
-                      onLeaveGuardChange={(guard) => {
-                        if (guard) leaveGuards.current.set("auth", guard);
-                        else leaveGuards.current.delete("auth");
-                      }}
-                      open
-                      refetch={refetchAll}
-                      user={user}
-                    />
-                  </TabsContent>
-                </Tabs>
+            <div className="space-y-4">
+              {/* Customer 360° Executive Strip */}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t("accountStatus", "Account Status")}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-foreground text-sm tabular-nums">
+                      #{user.id}
+                    </span>
+                    <StatusChip tone={user.enable ? "success" : "neutral"}>
+                      {user.enable
+                        ? t("enabled", "Enabled")
+                        : t("disabled", "Disabled")}
+                    </StatusChip>
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t("balance", "Balance")}
+                  </div>
+                  <div className="mt-1 font-mono font-semibold text-foreground text-sm tabular-nums">
+                    <Display type="currency" value={user.balance} />
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t("commission", "Commission")}
+                  </div>
+                  <div className="mt-1 font-mono font-semibold text-foreground text-sm tabular-nums">
+                    <Display type="currency" value={user.commission} />
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t("inviteCode", "Invite Code")}
+                  </div>
+                  <div className="mt-1 truncate font-mono font-semibold text-foreground text-sm">
+                    {user.refer_code || "—"}
+                  </div>
+                </div>
               </div>
 
-              <aside className="admin-user-workspace__rail">
-                <div className="admin-user-workspace__rail-section">
-                  <div className="flex items-center gap-2.5">
-                    <div className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 font-semibold text-primary text-xs">
-                      {identifier.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium text-[13px] text-foreground">
-                        {identifier}
-                      </div>
-                      <div className="font-mono text-muted-foreground text-xs tabular-nums">
-                        #{user.id}
-                      </div>
-                    </div>
-                  </div>
+              <div className="admin-user-workspace__grid">
+                <div className="admin-user-workspace__main min-w-0">
+                  <Tabs
+                    className="flex min-w-0 flex-col gap-4"
+                    defaultValue={initialTab}
+                    preserveContent
+                  >
+                    <TabsList className="w-full justify-start sm:w-fit">
+                      <TabsTrigger value="basic">
+                        {t("basicInfoTitle", "Basic Info")}
+                      </TabsTrigger>
+                      <TabsTrigger value="subscriptions">
+                        {t("subscriptionList", "Subscriptions")}
+                      </TabsTrigger>
+                      <TabsTrigger value="notify">
+                        {t("notifySettingsTitle", "Notify Settings")}
+                      </TabsTrigger>
+                      <TabsTrigger value="auth">
+                        {t("authMethodsTitle", "Auth Methods")}
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent
+                      className="mt-0 data-[state=inactive]:hidden"
+                      value="basic"
+                    >
+                      <BasicInfoForm
+                        onLeaveGuardChange={(guard) => {
+                          if (guard) leaveGuards.current.set("basic", guard);
+                          else leaveGuards.current.delete("basic");
+                        }}
+                        open
+                        refetch={refetchAll}
+                        user={user}
+                      />
+                    </TabsContent>
+
+                    <TabsContent
+                      className="mt-0 data-[state=inactive]:hidden"
+                      value="subscriptions"
+                    >
+                      <UserSubscription userId={userId} />
+                    </TabsContent>
+
+                    <TabsContent
+                      className="mt-0 data-[state=inactive]:hidden"
+                      value="notify"
+                    >
+                      <NotifySettingsForm
+                        onLeaveGuardChange={(guard) => {
+                          if (guard) leaveGuards.current.set("notify", guard);
+                          else leaveGuards.current.delete("notify");
+                        }}
+                        open
+                        refetch={refetchAll}
+                        user={user}
+                      />
+                    </TabsContent>
+
+                    <TabsContent
+                      className="mt-0 data-[state=inactive]:hidden"
+                      value="auth"
+                    >
+                      <AuthMethodsForm
+                        onLeaveGuardChange={(guard) => {
+                          if (guard) leaveGuards.current.set("auth", guard);
+                          else leaveGuards.current.delete("auth");
+                        }}
+                        open
+                        refetch={refetchAll}
+                        user={user}
+                      />
+                    </TabsContent>
+                  </Tabs>
                 </div>
 
-                <div className="admin-user-workspace__rail-section">
-                  <dl className="grid gap-2.5 text-[13px]">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground text-xs">
-                        {t("balance", "Balance")}
-                      </dt>
-                      <dd className="font-medium tabular-nums">
-                        <Display type="currency" value={user.balance} />
-                      </dd>
+                <aside className="admin-user-workspace__rail">
+                  <div className="admin-user-workspace__rail-section">
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 font-semibold text-primary text-xs">
+                        {identifier.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium text-[13px] text-foreground">
+                          {identifier}
+                        </div>
+                        <div className="font-mono text-muted-foreground text-xs tabular-nums">
+                          #{user.id}
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground text-xs">
-                        {t("giftAmount", "Gift Amount")}
-                      </dt>
-                      <dd className="tabular-nums">
-                        <Display type="currency" value={user.gift_amount} />
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground text-xs">
-                        {t("commission", "Commission")}
-                      </dt>
-                      <dd className="tabular-nums">
-                        <Display type="currency" value={user.commission} />
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground text-xs">
-                        {t("inviteCode", "Invite Code")}
-                      </dt>
-                      <dd className="truncate font-mono text-xs">
-                        {user.refer_code || "—"}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground text-xs">
-                        {t("createdAt", "Created At")}
-                      </dt>
-                      <dd className="text-muted-foreground text-xs tabular-nums">
-                        {user.created_at ? formatDate(user.created_at) : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
+                  </div>
 
-                <div className="admin-user-workspace__rail-section">
-                  <div className="mb-1.5 font-medium text-[11px] text-muted-foreground uppercase tracking-[0.04em]">
-                    {t("logsAndRecords", "Logs and records")}
+                  <div className="admin-user-workspace__rail-section">
+                    <dl className="grid gap-2.5 text-[13px]">
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground text-xs">
+                          {t("balance", "Balance")}
+                        </dt>
+                        <dd className="font-medium tabular-nums">
+                          <Display type="currency" value={user.balance} />
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground text-xs">
+                          {t("giftAmount", "Gift Amount")}
+                        </dt>
+                        <dd className="tabular-nums">
+                          <Display type="currency" value={user.gift_amount} />
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground text-xs">
+                          {t("commission", "Commission")}
+                        </dt>
+                        <dd className="tabular-nums">
+                          <Display type="currency" value={user.commission} />
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground text-xs">
+                          {t("inviteCode", "Invite Code")}
+                        </dt>
+                        <dd className="truncate font-mono text-xs">
+                          {user.refer_code || "—"}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground text-xs">
+                          {t("createdAt", "Created At")}
+                        </dt>
+                        <dd className="text-muted-foreground text-xs tabular-nums">
+                          {user.created_at ? formatDate(user.created_at) : "—"}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    {logLinks.map((item) => {
-                      const ItemIcon = item.icon;
-                      return (
-                        <Link
-                          className="flex h-7 items-center gap-2 rounded-[5px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
-                          key={item.to}
-                          search={{ user_id: String(userId) }}
-                          to={item.to}
-                        >
-                          <ItemIcon className="size-3.5 shrink-0" />
-                          <span className="truncate">{item.label}</span>
-                        </Link>
-                      );
-                    })}
+
+                  <div className="admin-user-workspace__rail-section">
+                    <div className="mb-1.5 font-medium text-[11px] text-muted-foreground uppercase tracking-[0.04em]">
+                      {t("logsAndRecords", "Logs and records")}
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      {logLinks.map((item) => {
+                        const ItemIcon = item.icon;
+                        return (
+                          <Link
+                            className="flex h-7 items-center gap-2 rounded-[5px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
+                            key={item.to}
+                            search={{ user_id: String(userId) }}
+                            to={item.to}
+                          >
+                            <ItemIcon className="size-3.5 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              </aside>
+                </aside>
+              </div>
             </div>
           ) : null}
         </ReadBoundary>

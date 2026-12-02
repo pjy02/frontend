@@ -248,6 +248,21 @@ export function UserDetail({ id }: { id: number }) {
                 <span>{data?.created_at && formatDate(data?.created_at)}</span>
               </li>
             </ul>
+            {data?.id ? (
+              <Button
+                asChild
+                className="h-7 w-full text-xs"
+                size="sm"
+                variant="outline"
+              >
+                <Link
+                  params={{ userId: String(data.id) }}
+                  to="/dashboard/user/$userId"
+                >
+                  {t("user360", "Open User 360°")}
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </ReadBoundary>
       </HoverCardContent>

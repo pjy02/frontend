@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { ConfirmButton } from "@workspace/ui/composed/confirm-button";
@@ -17,12 +17,13 @@ import {
 } from "@workspace/ui/services/admin/admin";
 import {
   Copy,
+  Eye,
   MoreVertical,
   Network,
   TerminalSquare,
   Trash2,
 } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -33,6 +34,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { requireReadData } from "@/components/read-boundary";
 import { StatusChip } from "@/components/status-chip";
+import { NetworkWorkbenchTabs } from "@/sections/network/network-workbench-tabs";
 import { useNode } from "@/stores/node";
 import { readServerInventory, refreshServerInventory } from "@/stores/server";
 import {
@@ -42,6 +44,7 @@ import {
 import DynamicMultiplier from "./dynamic-multiplier";
 import OnlineUsersCell from "./online-users-cell";
 import ServerConfig from "./server-config";
+import { ServerInspector } from "./server-inspector";
 import ServerInstall from "./server-install";
 import ServerNodeConfig from "./server-node-config";
 import { saveServerOrder } from "./sort-servers";
@@ -125,9 +128,29 @@ interface ServersProps {
   actionRef?: RefObject<ProTableActions | null>;
 }
 
+type ServerStatusFilter = "all" | "online" | "warn" | "offline";
+
+function matchesServerStatusFilter(
+  server: API.Server,
+  statusFilter: ServerStatusFilter
+) {
+  if (statusFilter === "all") return true;
+  const isOnline = server.status?.status === "online";
+  if (statusFilter === "offline") return !isOnline;
+  const cpu = Number(server.status?.cpu ?? 0);
+  const mem = Number(server.status?.mem ?? 0);
+  const isWarn = isOnline && (cpu >= 85 || mem >= 90);
+  if (statusFilter === "warn") return isWarn;
+  return isOnline && !isWarn;
+}
+
 export default function Servers({ actionRef }: ServersProps) {
   const { t } = useTranslation("servers");
-  const routeSearch = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const routeSearch = useSearch({
+    strict: false,
+    structuralSharing: false,
+  }) as Record<string, unknown>;
   const {
     fetchNodes,
     isServerReferencedByNodes,
@@ -137,6 +160,68 @@ export default function Servers({ actionRef }: ServersProps) {
 
   const internalActionRef = useRef<ProTableActions>(null);
   const ref = actionRef ?? internalActionRef;
+  const [statusFilter, setStatusFilter] = useState<ServerStatusFilter>("all");
+  const statusFilterRef = useRef<ServerStatusFilter>("all");
+  const [inspectedServer, setInspectedServer] = useState<API.Server | null>(
+    null
+  );
+
+  const inspectIdParam = routeSearch?.inspect
+    ? Number(routeSearch.inspect)
+    : null;
+
+  useEffect(() => {
+    if (!inspectIdParam || Number.isNaN(inspectIdParam)) {
+      return;
+    }
+    if (inspectedServer?.id === inspectIdParam) {
+      return;
+    }
+    let cancelled = false;
+    readServerInventory()
+      .then((list) => {
+        if (cancelled) return;
+        const match = list.find((s) => s.id === inspectIdParam);
+        if (match) setInspectedServer(match);
+      })
+      .catch(() => {
+        /* inventory load failure handled elsewhere */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [inspectIdParam, inspectedServer?.id]);
+
+  const openInspector = (server: API.Server) => {
+    setInspectedServer(server);
+    navigate({
+      resetScroll: false,
+      search: { ...routeSearch, inspect: String(server.id) } as never,
+      to: "/dashboard/servers",
+    });
+  };
+
+  const handleInspectorOpenChange = (open: boolean) => {
+    if (!open) {
+      setInspectedServer(null);
+      if (routeSearch?.inspect !== undefined) {
+        const nextSearch = { ...routeSearch };
+        nextSearch.inspect = undefined;
+        navigate({
+          resetScroll: false,
+          search: nextSearch as never,
+          to: "/dashboard/servers",
+        });
+      }
+    }
+  };
+
+  const handleStatusFilterChange = (next: ServerStatusFilter) => {
+    statusFilterRef.current = next;
+    setStatusFilter(next);
+    ref.current?.refresh();
+  };
+
   const canDeleteServer = (id: number) =>
     nodeReferencesReady() && !isServerReferencedByNodes(id);
 
@@ -164,7 +249,57 @@ export default function Servers({ actionRef }: ServersProps) {
         )}
         eyebrow={t("infrastructure", "Infrastructure")}
         title={t("pageTitle", "Servers")}
-      />
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <NetworkWorkbenchTabs />
+          <div
+            aria-label={t("statusFilter", "Filter by status")}
+            className="inline-flex flex-wrap items-center gap-1 rounded-[6px] border border-border bg-muted/35 p-0.5 text-[11.5px]"
+            role="group"
+          >
+            {(
+              [
+                { key: "all", label: t("all", "All"), dot: undefined },
+                {
+                  key: "online",
+                  label: t("online", "Online"),
+                  dot: "bg-emerald-500",
+                },
+                {
+                  key: "warn",
+                  label: t("highLoad", "High Load"),
+                  dot: "bg-amber-500",
+                },
+                {
+                  key: "offline",
+                  label: t("offline", "Offline"),
+                  dot: "bg-red-500",
+                },
+              ] as const
+            ).map((pill) => {
+              const active = statusFilter === pill.key;
+              return (
+                <button
+                  aria-pressed={active}
+                  className={
+                    active
+                      ? "inline-flex items-center gap-1.5 rounded-[4px] bg-background px-2 py-1 font-medium text-foreground shadow-xs transition-colors"
+                      : "inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                  key={pill.key}
+                  onClick={() => handleStatusFilterChange(pill.key)}
+                  type="button"
+                >
+                  {pill.dot ? (
+                    <span className={`size-1.5 rounded-full ${pill.dot}`} />
+                  ) : null}
+                  <span>{pill.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </PageHeader>
       {loadFailed && (
         <div className="flex flex-wrap items-center gap-2" role="alert">
           <p className="text-muted-foreground text-sm">
@@ -206,6 +341,7 @@ export default function Servers({ actionRef }: ServersProps) {
                 refreshServerInventory();
                 ref.current?.refresh(options);
               }}
+              onInspect={() => openInspector(row)}
               server={row}
             />,
           ],
@@ -259,7 +395,19 @@ export default function Servers({ actionRef }: ServersProps) {
               </span>
             ),
           },
-          { accessorKey: "name", header: t("name", "Name") },
+          {
+            accessorKey: "name",
+            header: t("name", "Name"),
+            cell: ({ row }) => (
+              <button
+                className="max-w-[200px] truncate text-left font-medium text-foreground transition-colors hover:text-[var(--admin-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]"
+                onClick={() => openInspector(row.original)}
+                type="button"
+              >
+                {row.original.name || t("notAvailable", "Not Available")}
+              </button>
+            ),
+          },
           {
             id: "region_ip",
             header: t("address", "Address"),
@@ -458,10 +606,13 @@ export default function Servers({ actionRef }: ServersProps) {
         params={[{ key: "search" }]}
         request={async (pagination, filter, { refresh, signal }) => {
           const term = inventorySearchTerm(filter?.search);
-          if (term) {
+          const activeStatus = statusFilterRef.current;
+          if (term || activeStatus !== "all") {
             const servers = await readServerInventory({ refresh, signal });
-            const matches = servers.filter((server) =>
-              matchesInventorySearch(server, term)
+            const matches = servers.filter(
+              (server) =>
+                (!term || matchesInventorySearch(server, term)) &&
+                matchesServerStatusFilter(server, activeStatus)
             );
             const start = (pagination.page - 1) * pagination.size;
             return {
@@ -481,6 +632,11 @@ export default function Servers({ actionRef }: ServersProps) {
           return { list, total };
         }}
       />
+      <ServerInspector
+        onOpenChange={handleInspectorOpenChange}
+        open={Boolean(inspectedServer)}
+        server={inspectedServer}
+      />
     </div>
   );
 }
@@ -488,10 +644,12 @@ export default function Servers({ actionRef }: ServersProps) {
 function ServerRowActions({
   canDelete,
   onChanged,
+  onInspect,
   server,
 }: {
   canDelete: () => boolean;
   onChanged: (options: Parameters<ProTableActions["refresh"]>[0]) => void;
+  onInspect?: () => void;
   server: API.Server;
 }) {
   const { t } = useTranslation("servers");
@@ -588,6 +746,11 @@ function ServerRowActions({
           </Button>
         }
       >
+        {onInspect ? (
+          <AdminActionMenuItem icon={<Eye />} onAction={onInspect}>
+            {t("inspect", "Inspect")}
+          </AdminActionMenuItem>
+        ) : null}
         <AdminActionMenuItem
           icon={<TerminalSquare />}
           onAction={() => installRef.current?.click()}

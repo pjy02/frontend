@@ -24,9 +24,7 @@ describe("admin login redirects", () => {
     expect(
       normalizeAdminRedirectUrl("//example.com/dashboard")
     ).toBeUndefined();
-    expect(
-      normalizeAdminRedirectUrl("/dashboard-evil")
-    ).toBeUndefined();
+    expect(normalizeAdminRedirectUrl("/dashboard-evil")).toBeUndefined();
     expect(normalizeAdminRedirectUrl("/login")).toBeUndefined();
   });
 

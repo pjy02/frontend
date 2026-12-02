@@ -29,11 +29,11 @@ import {
 } from "@workspace/ui/components/tabs";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { ArrayInput } from "@workspace/ui/composed/dynamic-Inputs";
-import { Icon } from "@workspace/ui/composed/icon";
 import {
   getServerNodeConfig,
   postServerNodeConfigUpdate as updateServerNodeConfig,
 } from "@workspace/ui/services/admin/admin";
+import { Loader2, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type Control, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -373,7 +373,7 @@ export default function ServerNodeConfig({
       <WorkspaceDialogTrigger asChild>
         {trigger ?? (
           <Button variant="outline">
-            <Icon className="mr-2 h-4 w-4" icon="mdi:tune-variant" />
+            <SlidersHorizontal className="mr-2 h-4 w-4" />
             {t("server_node_config.trigger", "Node Config")}
           </Button>
         )}
@@ -829,9 +829,8 @@ export default function ServerNodeConfig({
               form="server-node-config-form"
               type="submit"
             >
-              <Icon
-                className={saving ? "mr-2 animate-spin" : "hidden"}
-                icon="mdi:loading"
+              <Loader2
+                className={saving ? "mr-2 h-4 w-4 animate-spin" : "hidden"}
               />
               {t("actions.save", "Save")}
             </Button>

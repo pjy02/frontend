@@ -98,7 +98,9 @@ export default function Page() {
                     )
                   );
                   const deletedIds = rows
-                    .filter((_, index) => results[index]?.status === "fulfilled")
+                    .filter(
+                      (_, index) => results[index]?.status === "fulfilled"
+                    )
                     .map((row) => row.id);
                   if (deletedIds.length > 0) {
                     ref.current?.refresh({

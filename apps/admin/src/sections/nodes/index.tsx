@@ -26,6 +26,7 @@ import {
 import { AsyncSwitch, synchronizeTable } from "@/components/async-switch";
 import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
+import { NetworkWorkbenchTabs } from "@/sections/network/network-workbench-tabs";
 import {
   readNodeInventory,
   refreshNodeInventory,
@@ -107,7 +108,9 @@ export default function Nodes() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("inventoryTitle", "Node inventory")} />
+      <PageHeader title={t("inventoryTitle", "Node inventory")}>
+        <NetworkWorkbenchTabs />
+      </PageHeader>
       <ProTable<API.Node, NodeFilters>
         action={ref}
         actions={{

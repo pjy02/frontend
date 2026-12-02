@@ -242,7 +242,9 @@ describe("Admin settings & protocol inventory contract (zero setting loss)", () 
   });
 
   it("preserves all 12 Server protocols, base fields, protocol groups, and node config fields", () => {
-    const constants = readAdminFile("../sections/servers/form-schema/constants.ts");
+    const constants = readAdminFile(
+      "../sections/servers/form-schema/constants.ts"
+    );
     for (const protocol of SERVER_PROTOCOLS) {
       expect(constants).toContain(`"${protocol}"`);
     }

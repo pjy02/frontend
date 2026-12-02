@@ -21,7 +21,7 @@ describe("performance infrastructure", () => {
       "apps/admin/src/sections/servers/online-users-cell.tsx"
     );
 
-    expect(dashboard.match(/\.\.\.LIVE_QUERY_OPTIONS/g)).toHaveLength(4);
+    expect(dashboard.match(/\.\.\.LIVE_QUERY_OPTIONS/g)).toHaveLength(5);
     expect(systemLogs).toContain("...LIVE_QUERY_OPTIONS");
     expect(onlineUsers).toContain("...LIVE_QUERY_OPTIONS");
   });

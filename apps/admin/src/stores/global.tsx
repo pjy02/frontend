@@ -364,9 +364,7 @@ export const useGlobalStore = create<GlobalStore>((set, get) => ({
 
     if (!schema) return url;
     try {
-      let result = schema
-        .replaceAll("${url}", url)
-        .replaceAll("${name}", name);
+      let result = schema.replaceAll("${url}", url).replaceAll("${name}", name);
 
       const maxLoop = 10;
       let prev: string;

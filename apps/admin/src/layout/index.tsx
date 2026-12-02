@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { AdminPageTransition } from "@/components/page-transition";
 import { AdminRouteContent } from "@/components/route-content";
 import { useGlobalStore } from "@/stores/global";
+import { MobileTabBar } from "@/ui/mobile-tab-bar";
 import { AdminSearch } from "./admin-search";
 import { findNavByUrl, useNavs } from "./navs";
 import { SidebarLeft } from "./sidebar-left";
@@ -117,7 +118,7 @@ export default function DashboardLayout() {
             <AdminSearch enableShortcut={false} variant="icon" />
           </div>
           <main
-            className="admin-content flex-grow outline-none"
+            className="admin-content flex-grow pb-16 outline-none md:pb-0"
             id="admin-main-content"
             ref={mainRef}
             tabIndex={-1}
@@ -133,6 +134,7 @@ export default function DashboardLayout() {
               </AdminRouteContent>
             </AdminPageTransition>
           </main>
+          <MobileTabBar />
         </SidebarInset>
       </SidebarProvider>
     </TablePreferencesProvider>

@@ -15,53 +15,64 @@ const mocks = vi.hoisted(() => ({ reply: vi.fn(), refetch: vi.fn() }));
 vi.mock("@/components/motion-provider", () => ({
   useAdminMotion: () => ({ reducedMotion: true }),
 }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => (
+    <a href="#mock">{children}</a>
+  ),
+}));
 vi.mock("@workspace/ui/services/admin/admin", () => ({
   postTicketFollow: mocks.reply,
   getTicketDetail: vi.fn(),
   getTicketList: vi.fn(),
+  getUserDetail: vi.fn(),
+  getUserSubscribe: vi.fn(),
   putTicket: vi.fn(),
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ enabled }: { enabled: boolean }) => ({
-    data: enabled
-      ? { id: 1, title: "Support", status: 1, follow: [] }
-      : undefined,
-    refetch: mocks.refetch,
-  }),
-}));
-vi.mock("@workspace/ui/composed/pro-table/pro-table", () => ({
-  ProTable: ({
-    actions,
+  useQuery: ({
+    enabled,
+    queryKey,
   }: {
-    actions: { render: (row: { id: number; status: number }) => ReactNode };
-  }) => <div>{actions.render({ id: 1, status: 1 })}</div>,
-}));
-vi.mock("@workspace/ui/components/drawer", () => ({
-  Drawer: ({ open, children }: { open: boolean; children: ReactNode }) =>
-    open ? <div>{children}</div> : null,
-  DrawerContent: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-  DrawerHeader: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-  DrawerTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-  DrawerFooter: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
+    enabled?: boolean;
+    queryKey: unknown[];
+  }) => {
+    const key = queryKey[0];
+    if (key === "getTicketList") {
+      return {
+        data: [
+          {
+            id: 1,
+            title: "Support",
+            status: 1,
+            user_id: 42,
+            updated_at: 1_700_000_000_000,
+          },
+        ],
+        isLoading: false,
+        isFetching: false,
+        refetch: mocks.refetch,
+      };
+    }
+    if (key === "ticketCustomerSubscribe") {
+      return { data: [], refetch: mocks.refetch };
+    }
+    if (key === "ticketCustomerDetail") {
+      return { data: undefined, refetch: mocks.refetch };
+    }
+    return {
+      data: enabled
+        ? { id: 1, title: "Support", status: 1, user_id: 42, follow: [] }
+        : undefined,
+      refetch: mocks.refetch,
+    };
+  },
 }));
 vi.mock("@workspace/ui/components/scroll-area", () => ({
   ScrollArea: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
-vi.mock("@workspace/ui/composed/icon", () => ({ Icon: () => null }));
 vi.mock("@workspace/ui/composed/confirm-button", () => ({
   ConfirmButton: () => null,
 }));
-vi.mock("@/components/admin-action-menu", () => ({
-  AdminActionMenu: () => null,
-  AdminActionMenuDangerItem: () => null,
-}));
-vi.mock("../user/user-detail", () => ({ UserDetail: () => null }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
@@ -74,7 +85,7 @@ afterEach(cleanup);
 
 function openReply() {
   render(<TicketPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+  fireEvent.click(screen.getByRole("button", { name: /Support/i }));
   return screen.getByPlaceholderText(
     "Please enter your question, we will reply as soon as possible."
   ) as HTMLInputElement;

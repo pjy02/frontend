@@ -1,4 +1,8 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { ConfirmButton } from "@workspace/ui/composed/confirm-button";
@@ -85,7 +89,9 @@ export default function PaymentTable() {
                     rows.map((row) => deletePaymentMethod({ id: row.id }))
                   );
                   const deletedIds = rows
-                    .filter((_, index) => results[index]?.status === "fulfilled")
+                    .filter(
+                      (_, index) => results[index]?.status === "fulfilled"
+                    )
                     .map((row) => row.id);
                   if (deletedIds.length > 0) {
                     ref.current?.refresh({

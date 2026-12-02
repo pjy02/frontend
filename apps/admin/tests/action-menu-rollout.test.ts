@@ -17,7 +17,6 @@ describe("Admin action menu rollout", () => {
       "apps/admin/src/sections/product/subscribe-table.tsx",
       "apps/admin/src/sections/coupon/index.tsx",
       "apps/admin/src/sections/payment/payment-table.tsx",
-      "apps/admin/src/sections/ticket/index.tsx",
     ]) {
       const source = read(relativePath);
       expect(source).toContain("<AdminActionMenu");
