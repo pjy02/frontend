@@ -44,5 +44,18 @@
   "Platform": "平台设置",
   "Products & Billing": "商品与财务",
   "Administrator Action Log": "管理员操作日志",
-  "Unmatched Payment Log": "未匹配支付日志"
+  "Unmatched Payment Log": "未匹配支付日志",
+  "Ops Workbench": "运维工作台",
+  "Overview": "总览",
+  "Network Infrastructure": "网络基础设施",
+  "Ticket Inbox": "工单收件箱",
+  "User 360": "用户 360°",
+  "Commerce & Audit": "商业与审计",
+  "Products & Orders": "商品与订单",
+  "Ops & Audit": "运营与审计",
+  "Settings Center": "设置中心",
+  "Mobile Overview": "总览",
+  "Mobile Network": "网络",
+  "Mobile Tickets": "工单",
+  "Mobile Users": "用户"
 }

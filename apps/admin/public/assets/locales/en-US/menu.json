@@ -44,5 +44,18 @@
   "Platform": "Platform",
   "Products & Billing": "Products & Billing",
   "Administrator Action Log": "Administrator Action Log",
-  "Unmatched Payment Log": "Unmatched Payment Log"
+  "Unmatched Payment Log": "Unmatched Payment Log",
+  "Ops Workbench": "Ops Workbench",
+  "Overview": "Overview",
+  "Network Infrastructure": "Network",
+  "Ticket Inbox": "Ticket Inbox",
+  "User 360": "Users 360°",
+  "Commerce & Audit": "Commerce & Audit",
+  "Products & Orders": "Products & Orders",
+  "Ops & Audit": "Ops & Audit",
+  "Settings Center": "Settings",
+  "Mobile Overview": "Overview",
+  "Mobile Network": "Network",
+  "Mobile Tickets": "Tickets",
+  "Mobile Users": "Users"
 }

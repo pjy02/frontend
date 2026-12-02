@@ -1,5 +1,5 @@
 :root.admin-console {
-  --background: #f1f3f5;
+  --background: #eceff3;
   --foreground: #111315;
   --card: #ffffff;
   --card-foreground: #111315;
@@ -11,12 +11,12 @@
   --secondary-foreground: #1f2328;
   --muted: #f2f3f5;
   --muted-foreground: #59606c;
-  --accent: #eceef1;
+  --accent: #eef1f5;
   --accent-foreground: #111315;
   --destructive: var(--admin-danger);
   --destructive-foreground: var(--admin-on-danger);
-  --border: #e2e5ea;
-  --input: #d9dde2;
+  --border: #e1e5eb;
+  --input: #cbd2dc;
   --ring: #5e6ad2;
   --chart-1: #5e6ad2;
   --chart-2: #16a34a;
@@ -24,13 +24,13 @@
   --chart-4: #0891b2;
   --chart-5: #dc2626;
   --radius: 0.3125rem;
-  --sidebar: #f1f3f5;
+  --sidebar: #eceff3;
   --sidebar-foreground: #2b3038;
   --sidebar-primary: var(--admin-action);
   --sidebar-primary-foreground: var(--admin-on-action);
   --sidebar-accent: #e4e7ec;
   --sidebar-accent-foreground: #111315;
-  --sidebar-border: #e2e5ea;
+  --sidebar-border: #e1e5eb;
   --sidebar-ring: #5e6ad2;
 
   /* Brand/chart colors are not small-text or filled-action colors. */
@@ -51,10 +51,11 @@
   --admin-chart-text-4: #0c6e87;
   --admin-chart-text-5: #b91c1c;
   --admin-surface: #ffffff;
-  --admin-surface-subtle: #f6f7f9;
-  --admin-surface-hover: #edeff2;
+  --admin-surface-subtle: #f7f8fa;
+  --admin-surface-hover: #eef1f5;
   --admin-surface-active: #e8eaee;
-  --admin-text-secondary: #555c68;
+  --admin-border-strong: #cbd2dc;
+  --admin-text-secondary: #4c5360;
   --admin-text-tertiary: #5c6472;
   --admin-success: #157347;
   --admin-success-surface: #eaf7f0;
@@ -64,11 +65,27 @@
   --admin-danger-surface: #fdeeef;
   --admin-info: #4550bc;
   --admin-info-surface: #eef0f8;
-  --admin-brand-soft: rgb(94 106 210 / 10%);
+  --admin-brand-soft: rgb(94 106 210 / 11%);
   --admin-brand-fg: #4b56c4;
   --admin-status-success-fg: #16a34a;
   --admin-status-warning-fg: #d97706;
   --admin-status-danger-fg: #dc2626;
+  --admin-green-soft: rgb(22 163 74 / 11%);
+  --admin-amber-soft: rgb(217 119 6 / 12%);
+  --admin-red-soft: rgb(220 38 38 / 11%);
+  --admin-glass: rgb(255 255 255 / 90%);
+  --admin-term-bg: #14161b;
+  --admin-term-fg: #e5e7eb;
+  --admin-spotlight: radial-gradient(
+    640px 180px at 50% 0%,
+    rgb(94 106 210 / 6%),
+    transparent 72%
+  );
+  --admin-canvas-shadow:
+    0 2px 6px rgb(17 19 21 / 5%), 0 0 0 1px rgb(17 19 21 / 4%);
+  --admin-nav-shadow:
+    0 1px 2px rgb(17 19 21 / 6%), 0 0 0 1px rgb(17 19 21 / 6%);
+  --admin-drawer-shadow: -12px 0 32px rgb(17 19 21 / 9%);
   --shadow-card: 0 1px 2px rgb(17 19 21 / 4%);
   --admin-font-sans:
     "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
@@ -277,31 +294,31 @@
 }
 
 :root.admin-console.dark {
-  --background: #08090a;
+  --background: #08090c;
   --foreground: #f3f4f6;
-  --card: #0f1012;
+  --card: #0f1115;
   --card-foreground: #f3f4f6;
-  --popover: #16181c;
+  --popover: #14171d;
   --popover-foreground: #f3f4f6;
-  --secondary: #1c1e24;
+  --secondary: #1c2029;
   --secondary-foreground: #e6e8ec;
-  --muted: #16181d;
-  --muted-foreground: #949ba6;
-  --accent: #1c1e24;
+  --muted: #161920;
+  --muted-foreground: #9da5b4;
+  --accent: #1c2029;
   --accent-foreground: #f3f4f6;
-  --border: #20232a;
-  --input: #2b2f38;
+  --border: #20252f;
+  --input: #2f3644;
   --ring: #818cf8;
   --chart-1: #818cf8;
-  --chart-2: #4ade80;
-  --chart-3: #fbbf24;
+  --chart-2: #22c55e;
+  --chart-3: #f59e0b;
   --chart-4: #22d3ee;
   --chart-5: #f87171;
-  --sidebar: #08090a;
+  --sidebar: #08090c;
   --sidebar-foreground: #c8cdd6;
-  --sidebar-accent: #1b1d23;
+  --sidebar-accent: #1c2029;
   --sidebar-accent-foreground: #f3f4f6;
-  --sidebar-border: #1b1e24;
+  --sidebar-border: #20252f;
   --sidebar-ring: #818cf8;
 
   --admin-brand: #818cf8;
@@ -320,11 +337,12 @@
   --admin-chart-text-3: #fcd34d;
   --admin-chart-text-4: #67e8f9;
   --admin-chart-text-5: #fca5a5;
-  --admin-surface: #0f1012;
-  --admin-surface-subtle: #15171c;
-  --admin-surface-hover: #1b1e24;
-  --admin-surface-active: #20232a;
-  --admin-text-secondary: #98a0ad;
+  --admin-surface: #0f1115;
+  --admin-surface-subtle: #161920;
+  --admin-surface-hover: #1c2029;
+  --admin-surface-active: #1c2029;
+  --admin-border-strong: #2f3644;
+  --admin-text-secondary: #9da5b4;
   --admin-text-tertiary: #8c94a3;
   --admin-success: #6ee7a0;
   --admin-success-surface: #10281d;
@@ -334,11 +352,27 @@
   --admin-danger-surface: #351618;
   --admin-info: #9aa3ff;
   --admin-info-surface: #1c2036;
-  --admin-brand-soft: rgb(94 106 210 / 18%);
+  --admin-brand-soft: rgb(129 140 248 / 16%);
   --admin-brand-fg: #9aa3ff;
-  --admin-status-success-fg: #4ade80;
-  --admin-status-warning-fg: #fbbf24;
+  --admin-status-success-fg: #22c55e;
+  --admin-status-warning-fg: #f59e0b;
   --admin-status-danger-fg: #f87171;
+  --admin-green-soft: rgb(34 197 94 / 15%);
+  --admin-amber-soft: rgb(245 158 11 / 16%);
+  --admin-red-soft: rgb(248 113 113 / 15%);
+  --admin-glass: rgb(15 17 21 / 88%);
+  --admin-term-bg: #090b0e;
+  --admin-term-fg: #e5e7eb;
+  --admin-spotlight: radial-gradient(
+    640px 200px at 50% 0%,
+    rgb(129 140 248 / 12%),
+    transparent 72%
+  );
+  --admin-canvas-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 28px rgb(0 0 0 / 52%);
+  --admin-nav-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%), 0 1px 3px rgb(0 0 0 / 35%);
+  --admin-drawer-shadow: -16px 0 36px rgb(0 0 0 / 58%);
   --shadow-card:
     inset 0 1px 0 rgb(255 255 255 / 4%), 0 2px 10px rgb(0 0 0 / 28%);
 }
@@ -1239,36 +1273,20 @@ html.admin-console [data-sonner-toast][data-type="success"] [data-icon] {
 .admin-main {
   min-width: 0;
   background-color: var(--card);
-  background-image: radial-gradient(
-    800px 260px at 78% -6%,
-    rgb(94 106 210 / 4.5%),
-    transparent 70%
-  );
-}
-
-html.admin-console.dark .admin-main {
-  background-image: radial-gradient(
-    860px 300px at 78% -6%,
-    rgb(94 106 210 / 10%),
-    transparent 72%
-  );
+  background-image: var(--admin-spotlight);
 }
 
 @media (min-width: 768px) {
   .admin-main {
-    margin: 0.5rem 0.5rem 0.5rem 0;
-    border: 1px solid #dcdfe5;
+    margin: 0.375rem 0.375rem 0.375rem 0;
+    border: 1px solid var(--border);
     border-radius: 0.625rem;
-    box-shadow:
-      0 1px 2px rgb(17 19 21 / 5%),
-      0 2px 8px rgb(17 19 21 / 3%);
+    box-shadow: var(--admin-canvas-shadow);
   }
 
   html.admin-console.dark .admin-main {
     border-color: var(--border);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 4%),
-      0 4px 20px rgb(0 0 0 / 35%);
+    box-shadow: var(--admin-canvas-shadow);
   }
 }
 

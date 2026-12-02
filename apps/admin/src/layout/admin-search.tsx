@@ -191,7 +191,7 @@ export function AdminSearch({
   variant = "bar",
   enableShortcut = true,
 }: {
-  variant?: "bar" | "icon";
+  variant?: "bar" | "icon" | "pill";
   enableShortcut?: boolean;
 }) {
   const { t } = useTranslation(["components", "system", "auth-control"]);
@@ -224,9 +224,16 @@ export function AdminSearch({
         setOpen((current) => !current);
       }
     };
+    const handleOpenSearch = () => {
+      setOpen(true);
+    };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("admin:open-search", handleOpenSearch);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("admin:open-search", handleOpenSearch);
+    };
   }, [enableShortcut]);
 
   const goTo = (url: string) => {
@@ -255,7 +262,17 @@ export function AdminSearch({
 
   return (
     <>
-      {variant === "icon" ? (
+      {variant === "pill" ? (
+        <button
+          aria-label={t("admin.search.open", "Search admin pages")}
+          className="v2-press inline-flex h-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-[var(--admin-border-strong)] bg-card px-1.5 font-mono text-[10px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]"
+          onClick={() => setOpen(true)}
+          title={`${t("admin.search.placeholder", "Search pages and settings")} (${shortcutLabel})`}
+          type="button"
+        >
+          {shortcutLabel}
+        </button>
+      ) : variant === "icon" ? (
         <Button
           aria-label={t("admin.search.open", "Search admin pages")}
           className="size-[26px] shrink-0 rounded-[5px] text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"

@@ -86,6 +86,7 @@ export function RadialGauge({
             strokeWidth={strokeWidth}
           />
           <circle
+            className="v2-ring-arc"
             cx={size / 2}
             cy={size / 2}
             fill="none"
@@ -95,10 +96,6 @@ export function RadialGauge({
             strokeDashoffset={dashOffset}
             strokeLinecap="round"
             strokeWidth={strokeWidth}
-            style={{
-              transition:
-                "stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
           />
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

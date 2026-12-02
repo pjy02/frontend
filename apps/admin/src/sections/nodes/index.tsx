@@ -24,9 +24,8 @@ import {
   AdminActionMenuItem,
 } from "@/components/admin-action-menu";
 import { AsyncSwitch, synchronizeTable } from "@/components/async-switch";
-import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
-import { NetworkWorkbenchTabs } from "@/sections/network/network-workbench-tabs";
+import { NetworkViewBar } from "@/sections/network/network-workbench-tabs";
 import {
   readNodeInventory,
   refreshNodeInventory,
@@ -107,346 +106,356 @@ export default function Nodes() {
   const { fetchTags } = useNode();
 
   return (
-    <div className="space-y-5">
-      <PageHeader title={t("inventoryTitle", "Node inventory")}>
-        <NetworkWorkbenchTabs />
-      </PageHeader>
-      <ProTable<API.Node, NodeFilters>
-        action={ref}
-        actions={{
-          visibleCount: 2,
-          render: (row) => [
-            <NodeForm
-              initialValues={row}
-              key="edit"
-              loading={loading}
-              onSubmit={async (values) => {
-                setLoading(true);
-                try {
-                  const body: API.UpdateNodeRequest = {
-                    ...row,
-                    ...values,
-                  } as any;
-                  await updateNode(body);
-                  toast.success(t("updated", "Updated"));
-                  refreshNodeInventory();
-                  ref.current?.refresh({ reason: "edit", rowIds: [row.id] });
-                  fetchTags();
-                  setLoading(false);
-                  return true;
-                } catch {
-                  setLoading(false);
-                  return false;
-                }
-              }}
-              title={t("drawerEditTitle", "Edit Node")}
-              trigger={t("edit", "Edit")}
-            />,
-            <NodeRowActions
-              key="more"
-              node={row}
-              onChanged={(options) => {
-                refreshNodeInventory();
-                ref.current?.refresh(options);
-                fetchTags();
-              }}
-            />,
-          ],
-          batchRender(rows) {
-            return [
-              <ConfirmButton
-                cancelText={t("cancel", "Cancel")}
-                confirmText={t("confirm", "Confirm")}
-                description={t(
-                  "confirmDeleteDesc",
-                  "This action cannot be undone."
-                )}
-                key="delete"
-                onConfirm={async () => {
-                  const results = await Promise.allSettled(
-                    rows.map((r) => deleteNode({ id: r.id } as any))
-                  );
-                  refreshNodeInventory();
-                  ref.current?.refresh({
-                    reason: "delete",
-                    rowIds: rows.map((row) => row.id),
-                  });
-                  fetchTags();
-                  if (results.some((result) => result.status === "rejected")) {
+    <div className="v2-workspace v2-view-enter">
+      <NetworkViewBar />
+      <div className="flex-1 p-4">
+        <ProTable<API.Node, NodeFilters>
+          action={ref}
+          actions={{
+            visibleCount: 2,
+            render: (row) => [
+              <NodeForm
+                initialValues={row}
+                key="edit"
+                loading={loading}
+                onSubmit={async (values) => {
+                  setLoading(true);
+                  try {
+                    const body: API.UpdateNodeRequest = {
+                      ...row,
+                      ...values,
+                    } as any;
+                    await updateNode(body);
+                    toast.success(t("updated", "Updated"));
+                    refreshNodeInventory();
+                    ref.current?.refresh({ reason: "edit", rowIds: [row.id] });
+                    fetchTags();
+                    setLoading(false);
+                    return true;
+                  } catch {
+                    setLoading(false);
                     return false;
                   }
-                  toast.success(t("deleted", "Deleted"));
                 }}
-                title={t("confirmDeleteTitle", "Delete this node?")}
-                trigger={
-                  <Button variant="destructive">{t("delete", "Delete")}</Button>
-                }
+                title={t("drawerEditTitle", "Edit Node")}
+                trigger={t("edit", "Edit")}
               />,
-            ];
-          },
-        }}
-        columns={[
-          {
-            id: "enabled",
-            header: t("enabled", "Enabled"),
-            cell: ({ row }) => (
-              <AsyncSwitch
-                checked={Boolean(row.original.enabled)}
-                field="enabled"
-                id={row.original.id}
-                label={t("enabled", "Enabled")}
-                onSync={async () => {
-                  await readNodeInventory({ refresh: true });
-                  await synchronizeTable(ref, row.original.id);
-                  fetchTags();
-                }}
-                onWrite={async (checked) => {
-                  await toggleNodeStatus({
-                    id: row.original.id,
-                    enable: checked,
-                  });
-                  toast.success(
-                    checked
-                      ? t("enabled_on", "Enabled")
-                      : t("enabled_off", "Disabled")
-                  );
-                }}
-                resource="node"
-                status={(value) => (
-                  <StatusChip dot={false} tone={value ? "success" : "neutral"}>
-                    {value
-                      ? t("enabled_on", "Enabled")
-                      : t("enabled_off", "Disabled")}
-                  </StatusChip>
-                )}
-              />
-            ),
-          },
-          { accessorKey: "name", header: t("name", "Name") },
-
-          {
-            id: "address_port",
-            header: `${t("address", "Address")}:${t("port", "Port")}`,
-            cell: ({ row }) => (
-              <NodeEndpoint
-                address={row.original.address}
-                port={row.original.port}
-              />
-            ),
-          },
-
-          {
-            id: "server_id",
-            header: t("server", "Server"),
-            cell: ({ row }) => {
-              const serverName = getServerName(row.original.server_id);
-              const serverAddress = getServerAddress(row.original.server_id);
-              return (
-                <span className="inline-flex items-baseline gap-1.5 text-[13px]">
-                  <span>{serverName}</span>
-                  {serverAddress ? (
-                    <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                      {serverAddress}
-                    </span>
-                  ) : null}
-                </span>
-              );
-            },
-          },
-          {
-            id: "protocol",
-            header: ` ${t("protocol", "Protocol")}:${t("port", "Port")}`,
-            cell: ({ row }) => (
-              <span className="font-mono text-xs tabular-nums">
-                {row.original.protocol}:
-                {getProtocolPort(row.original.server_id, row.original.protocol)}
-              </span>
-            ),
-          },
-          {
-            accessorKey: "tags",
-            header: t("tags", "Tags"),
-            cell: ({ row }) => (
-              <div className="flex flex-wrap gap-1">
-                {(row.original.tags || []).length === 0
-                  ? "—"
-                  : row.original.tags.map((tg) => (
-                      <Badge
-                        className="rounded-[4px] px-1.5 py-0 font-normal text-[11px]"
-                        key={tg}
-                        variant="outline"
-                      >
-                        {tg}
-                      </Badge>
-                    ))}
-              </div>
-            ),
-          },
-        ]}
-        header={{
-          toolbar: (
-            <NodeForm
-              loading={loading}
-              onSubmit={async (values) => {
-                setLoading(true);
-                try {
-                  const body: API.CreateNodeRequest = {
-                    name: values.name,
-                    server_id: Number(values.server_id!),
-                    protocol: values.protocol,
-                    address: values.address,
-                    port: Number(values.port!),
-                    tags: values.tags || [],
-                    enabled: false,
-                  };
-                  await createNode(body);
-                  toast.success(t("created", "Created"));
+              <NodeRowActions
+                key="more"
+                node={row}
+                onChanged={(options) => {
                   refreshNodeInventory();
-                  ref.current?.refresh({ reason: "create" });
+                  ref.current?.refresh(options);
                   fetchTags();
-                  setLoading(false);
-                  return true;
-                } catch {
-                  setLoading(false);
-                  return false;
-                }
-              }}
-              title={t("drawerCreateTitle", "Create Node")}
-              trigger={t("create", "Create")}
-            />
-          ),
-        }}
-        mobile={{
-          getAriaLabel: (row) => String(row.name || row.id),
-          render: (row) => (
-            <div className="admin-tablet-node-summary space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Badge className="shrink-0">{row.id}</Badge>
-                    <h2 className="truncate font-semibold text-base">
-                      {row.name || "—"}
-                    </h2>
-                  </div>
-                  <div className="mt-1 break-all font-mono text-muted-foreground text-sm">
-                    <NodeEndpoint address={row.address} port={row.port} />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <AsyncSwitch
-                    checked={Boolean(row.enabled)}
-                    compact
-                    field="enabled"
-                    id={row.id}
-                    label={t("enabled", "Enabled")}
-                    onSync={async () => {
-                      await readNodeInventory({ refresh: true });
-                      await synchronizeTable(ref, row.id);
-                      fetchTags();
-                    }}
-                    onWrite={async (checked) => {
-                      await toggleNodeStatus({ id: row.id, enable: checked });
-                      toast.success(
-                        checked
-                          ? t("enabled_on", "Enabled")
-                          : t("enabled_off", "Disabled")
-                      );
-                    }}
-                    resource="node"
-                  />
-                  <StatusChip
-                    dot={false}
-                    tone={row.enabled ? "success" : "neutral"}
-                  >
-                    {row.enabled
-                      ? t("enabled_on", "Enabled")
-                      : t("enabled_off", "Disabled")}
-                  </StatusChip>
-                </div>
-              </div>
-
-              <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-                <div className="grid grid-cols-[5.5rem_1fr] gap-2">
-                  <span className="text-muted-foreground">
-                    {t("server", "Server")}
-                  </span>
-                  <span className="min-w-0 break-all text-right font-medium">
-                    {getServerName(row.server_id)} ·{" "}
-                    {getServerAddress(row.server_id)}
-                  </span>
-                </div>
-                <div className="grid grid-cols-[5.5rem_1fr] gap-2">
-                  <span className="text-muted-foreground">
-                    {t("protocol", "Protocol")}
-                  </span>
-                  <span className="text-right font-medium">
-                    {row.protocol}:
-                    {getProtocolPort(row.server_id, row.protocol)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {(row.tags || []).length ? (
-                  row.tags.map((tag) => (
-                    <Badge key={tag} variant="outline">
-                      {tag}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="text-muted-foreground text-sm">—</span>
-                )}
-              </div>
-            </div>
-          ),
-        }}
-        onSort={async (source, target, items) => {
-          const inventory = sortNodes(await readNodeInventory());
-          if (
-            items.length !== inventory.length ||
-            items.some(
-              (item, index) =>
-                item.id !== inventory[index]?.id ||
-                item.sort !== inventory[index]?.sort
-            )
-          ) {
-            throw new Error("The node order changed before sorting");
-          }
-          const next = planNodeSort(inventory, source, target);
-          if (!next.writes.length) return items;
-          await resetSortWithNode({ sort: next.writes });
-          refreshNodeInventory();
-          toast.success(t("sorted_success", "Sorted successfully"));
-          return next.items;
-        }}
-        pagination={false}
-        params={[
-          { key: "search" },
-          {
-            key: "addressKind",
-            placeholder: t("addressKind", "Address type"),
-            options: [
-              { label: "IPv4", value: "ipv4" },
-              { label: "IPv6", value: "ipv6" },
-              { label: t("hostname", "Domain"), value: "hostname" },
+                }}
+              />,
             ],
-          },
-        ]}
-        request={async (_pagination, filter, { refresh, signal }) => {
-          const nodes = await readNodeInventory({ refresh, signal });
-          const term = inventorySearchTerm(filter?.search);
-          const kind = filter?.addressKind;
-          const list = sortNodes(
-            nodes.filter(
-              (node) =>
-                (!term || matchesInventorySearch(node, term)) &&
-                (!kind || nodeAddressKind(node.address || "") === kind)
-            )
-          );
-          return { list, total: list.length };
-        }}
-        sortOnlyUnfiltered
-      />
+            batchRender(rows) {
+              return [
+                <ConfirmButton
+                  cancelText={t("cancel", "Cancel")}
+                  confirmText={t("confirm", "Confirm")}
+                  description={t(
+                    "confirmDeleteDesc",
+                    "This action cannot be undone."
+                  )}
+                  key="delete"
+                  onConfirm={async () => {
+                    const results = await Promise.allSettled(
+                      rows.map((r) => deleteNode({ id: r.id } as any))
+                    );
+                    refreshNodeInventory();
+                    ref.current?.refresh({
+                      reason: "delete",
+                      rowIds: rows.map((row) => row.id),
+                    });
+                    fetchTags();
+                    if (
+                      results.some((result) => result.status === "rejected")
+                    ) {
+                      return false;
+                    }
+                    toast.success(t("deleted", "Deleted"));
+                  }}
+                  title={t("confirmDeleteTitle", "Delete this node?")}
+                  trigger={
+                    <Button variant="destructive">
+                      {t("delete", "Delete")}
+                    </Button>
+                  }
+                />,
+              ];
+            },
+          }}
+          columns={[
+            {
+              id: "enabled",
+              header: t("enabled", "Enabled"),
+              cell: ({ row }) => (
+                <AsyncSwitch
+                  checked={Boolean(row.original.enabled)}
+                  field="enabled"
+                  id={row.original.id}
+                  label={t("enabled", "Enabled")}
+                  onSync={async () => {
+                    await readNodeInventory({ refresh: true });
+                    await synchronizeTable(ref, row.original.id);
+                    fetchTags();
+                  }}
+                  onWrite={async (checked) => {
+                    await toggleNodeStatus({
+                      id: row.original.id,
+                      enable: checked,
+                    });
+                    toast.success(
+                      checked
+                        ? t("enabled_on", "Enabled")
+                        : t("enabled_off", "Disabled")
+                    );
+                  }}
+                  resource="node"
+                  status={(value) => (
+                    <StatusChip
+                      dot={false}
+                      tone={value ? "success" : "neutral"}
+                    >
+                      {value
+                        ? t("enabled_on", "Enabled")
+                        : t("enabled_off", "Disabled")}
+                    </StatusChip>
+                  )}
+                />
+              ),
+            },
+            { accessorKey: "name", header: t("name", "Name") },
+
+            {
+              id: "address_port",
+              header: `${t("address", "Address")}:${t("port", "Port")}`,
+              cell: ({ row }) => (
+                <NodeEndpoint
+                  address={row.original.address}
+                  port={row.original.port}
+                />
+              ),
+            },
+
+            {
+              id: "server_id",
+              header: t("server", "Server"),
+              cell: ({ row }) => {
+                const serverName = getServerName(row.original.server_id);
+                const serverAddress = getServerAddress(row.original.server_id);
+                return (
+                  <span className="inline-flex items-baseline gap-1.5 text-[13px]">
+                    <span>{serverName}</span>
+                    {serverAddress ? (
+                      <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                        {serverAddress}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              },
+            },
+            {
+              id: "protocol",
+              header: ` ${t("protocol", "Protocol")}:${t("port", "Port")}`,
+              cell: ({ row }) => (
+                <span className="font-mono text-xs tabular-nums">
+                  {row.original.protocol}:
+                  {getProtocolPort(
+                    row.original.server_id,
+                    row.original.protocol
+                  )}
+                </span>
+              ),
+            },
+            {
+              accessorKey: "tags",
+              header: t("tags", "Tags"),
+              cell: ({ row }) => (
+                <div className="flex flex-wrap gap-1">
+                  {(row.original.tags || []).length === 0
+                    ? "—"
+                    : row.original.tags.map((tg) => (
+                        <Badge
+                          className="rounded-[4px] px-1.5 py-0 font-normal text-[11px]"
+                          key={tg}
+                          variant="outline"
+                        >
+                          {tg}
+                        </Badge>
+                      ))}
+                </div>
+              ),
+            },
+          ]}
+          header={{
+            toolbar: (
+              <NodeForm
+                loading={loading}
+                onSubmit={async (values) => {
+                  setLoading(true);
+                  try {
+                    const body: API.CreateNodeRequest = {
+                      name: values.name,
+                      server_id: Number(values.server_id!),
+                      protocol: values.protocol,
+                      address: values.address,
+                      port: Number(values.port!),
+                      tags: values.tags || [],
+                      enabled: false,
+                    };
+                    await createNode(body);
+                    toast.success(t("created", "Created"));
+                    refreshNodeInventory();
+                    ref.current?.refresh({ reason: "create" });
+                    fetchTags();
+                    setLoading(false);
+                    return true;
+                  } catch {
+                    setLoading(false);
+                    return false;
+                  }
+                }}
+                title={t("drawerCreateTitle", "Create Node")}
+                trigger={t("create", "Create")}
+              />
+            ),
+          }}
+          mobile={{
+            getAriaLabel: (row) => String(row.name || row.id),
+            render: (row) => (
+              <div className="admin-tablet-node-summary space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Badge className="shrink-0">{row.id}</Badge>
+                      <h2 className="truncate font-semibold text-base">
+                        {row.name || "—"}
+                      </h2>
+                    </div>
+                    <div className="mt-1 break-all font-mono text-muted-foreground text-sm">
+                      <NodeEndpoint address={row.address} port={row.port} />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <AsyncSwitch
+                      checked={Boolean(row.enabled)}
+                      compact
+                      field="enabled"
+                      id={row.id}
+                      label={t("enabled", "Enabled")}
+                      onSync={async () => {
+                        await readNodeInventory({ refresh: true });
+                        await synchronizeTable(ref, row.id);
+                        fetchTags();
+                      }}
+                      onWrite={async (checked) => {
+                        await toggleNodeStatus({ id: row.id, enable: checked });
+                        toast.success(
+                          checked
+                            ? t("enabled_on", "Enabled")
+                            : t("enabled_off", "Disabled")
+                        );
+                      }}
+                      resource="node"
+                    />
+                    <StatusChip
+                      dot={false}
+                      tone={row.enabled ? "success" : "neutral"}
+                    >
+                      {row.enabled
+                        ? t("enabled_on", "Enabled")
+                        : t("enabled_off", "Disabled")}
+                    </StatusChip>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+                  <div className="grid grid-cols-[5.5rem_1fr] gap-2">
+                    <span className="text-muted-foreground">
+                      {t("server", "Server")}
+                    </span>
+                    <span className="min-w-0 break-all text-right font-medium">
+                      {getServerName(row.server_id)} ·{" "}
+                      {getServerAddress(row.server_id)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-[5.5rem_1fr] gap-2">
+                    <span className="text-muted-foreground">
+                      {t("protocol", "Protocol")}
+                    </span>
+                    <span className="text-right font-medium">
+                      {row.protocol}:
+                      {getProtocolPort(row.server_id, row.protocol)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(row.tags || []).length ? (
+                    row.tags.map((tag) => (
+                      <Badge key={tag} variant="outline">
+                        {tag}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-muted-foreground text-sm">—</span>
+                  )}
+                </div>
+              </div>
+            ),
+          }}
+          onSort={async (source, target, items) => {
+            const inventory = sortNodes(await readNodeInventory());
+            if (
+              items.length !== inventory.length ||
+              items.some(
+                (item, index) =>
+                  item.id !== inventory[index]?.id ||
+                  item.sort !== inventory[index]?.sort
+              )
+            ) {
+              throw new Error("The node order changed before sorting");
+            }
+            const next = planNodeSort(inventory, source, target);
+            if (!next.writes.length) return items;
+            await resetSortWithNode({ sort: next.writes });
+            refreshNodeInventory();
+            toast.success(t("sorted_success", "Sorted successfully"));
+            return next.items;
+          }}
+          pagination={false}
+          params={[
+            { key: "search" },
+            {
+              key: "addressKind",
+              placeholder: t("addressKind", "Address type"),
+              options: [
+                { label: "IPv4", value: "ipv4" },
+                { label: "IPv6", value: "ipv6" },
+                { label: t("hostname", "Domain"), value: "hostname" },
+              ],
+            },
+          ]}
+          request={async (_pagination, filter, { refresh, signal }) => {
+            const nodes = await readNodeInventory({ refresh, signal });
+            const term = inventorySearchTerm(filter?.search);
+            const kind = filter?.addressKind;
+            const list = sortNodes(
+              nodes.filter(
+                (node) =>
+                  (!term || matchesInventorySearch(node, term)) &&
+                  (!kind || nodeAddressKind(node.address || "") === kind)
+              )
+            );
+            return { list, total: list.length };
+          }}
+          sortOnlyUnfiltered
+        />
+      </div>
     </div>
   );
 }

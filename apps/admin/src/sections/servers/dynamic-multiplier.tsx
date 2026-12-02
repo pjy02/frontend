@@ -114,6 +114,122 @@ function MultiplierTimeline24h({ periods }: { periods: API.TimePeriod[] }) {
   );
 }
 
+/**
+ * Prototype-faithful Inline 24-Hour Dynamic Multiplier Workbench Panel
+ * Used by the 4th sub-tab ("动态倍率") inside the 4-in-1 Network Workbench.
+ */
+export function DynamicMultiplierPanel() {
+  const { t } = useTranslation("servers");
+  const [saving, setSaving] = useState(false);
+  const form = useForm<{ periods: API.TimePeriod[] }>({
+    defaultValues: { periods: [] },
+  });
+  const timeSlots = form.watch("periods");
+  const setTimeSlots = (periods: API.TimePeriod[]) =>
+    form.setValue("periods", periods, { shouldDirty: true });
+
+  const readQuery = useQuery({
+    queryKey: ["getNodeMultiplier"],
+    queryFn: async () => {
+      const { data } = await getNodeMultiplier();
+      return (requireReadData(data.data)?.periods ?? []) as API.TimePeriod[];
+    },
+  });
+  const { data: periodsResp, refetch: refetchPeriods } = readQuery;
+
+  useEffect(() => {
+    if (periodsResp && !form.formState.isDirty) {
+      form.reset({ periods: periodsResp });
+    }
+  }, [periodsResp, form]);
+
+  async function savePeriods() {
+    if (!readReady(readQuery)) return;
+    setSaving(true);
+    try {
+      await setNodeMultiplier({ periods: timeSlots });
+      toast.success(t("server_config.saveSuccess", "Saved successfully"));
+      form.reset({ periods: timeSlots });
+      refetchPeriods();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="v2-view-enter flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-[13.5px] text-foreground tracking-[-0.015em]">
+              {t("timeline24h", "24-Hour Dynamic Multiplier Timeline")}
+            </h2>
+            <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+              {t(
+                "workbench.multiplierSubtitle",
+                "Automatically scale traffic accounting multipliers across peak and off-peak hours"
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              className="v2-btn-outline"
+              disabled={!readReady(readQuery) || saving}
+              onClick={() => form.reset({ periods: periodsResp || [] })}
+              type="button"
+            >
+              {t("server_config.fields.reset", "Reset")}
+            </button>
+            <button
+              className="v2-cta"
+              disabled={!readReady(readQuery) || saving}
+              onClick={savePeriods}
+              type="button"
+            >
+              {saving
+                ? t("components:actions.processing", "Saving...")
+                : t("actions.save", "Save")}
+            </button>
+          </div>
+        </div>
+
+        <ReadBoundary configuration query={readQuery}>
+          <div className="space-y-4">
+            <MultiplierTimeline24h periods={timeSlots || []} />
+            <div className="rounded-lg border border-border bg-card p-4">
+              <ArrayInput<API.TimePeriod>
+                fields={[
+                  {
+                    name: "start_time",
+                    prefix: t("server_config.fields.start_time", "Start time"),
+                    type: "time",
+                    step: "1",
+                  },
+                  {
+                    name: "end_time",
+                    prefix: t("server_config.fields.end_time", "End time"),
+                    type: "time",
+                    step: "1",
+                  },
+                  {
+                    name: "multiplier",
+                    prefix: t("server_config.fields.multiplier", "Multiplier"),
+                    type: "number",
+                    placeholder: "1.0",
+                  },
+                ]}
+                onChange={setTimeSlots}
+                resetOnEmpty
+                value={timeSlots}
+              />
+            </div>
+          </div>
+        </ReadBoundary>
+      </div>
+    </div>
+  );
+}
+
 export default function DynamicMultiplier() {
   const { t } = useTranslation("servers");
   const [open, setOpen] = useState(false);

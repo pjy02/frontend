@@ -58,13 +58,14 @@ import {
   Headphones,
   Maximize2,
   RefreshCw,
+  Search,
   Server,
   Settings2,
   Users,
   WalletCards,
 } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Area,
@@ -75,6 +76,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { toast } from "sonner";
 import { useAdminMotion } from "@/components/motion-provider";
 import { adminChartEasing } from "@/components/motion-tokens";
 import { PageHeader } from "@/components/page-header";
@@ -349,16 +351,17 @@ function AlertsQueuePanel({
         </div>
       ) : (
         <div className="divide-y divide-border">
-          {offlineNodes.map((node) => (
+          {offlineNodes.map((node, index) => (
             <button
-              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              className="v2-row-enter v2-press flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
               key={`offline-${node.id}`}
               onClick={() => onInspectNode(node)}
+              style={{ "--v2-row-index": index } as CSSProperties}
               type="button"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 font-medium text-[12.5px] text-foreground">
-                  <span className="admin-offline-pulse size-1.5 shrink-0 rounded-full bg-red-500" />
+                  <span className="v2-offline-pulse size-1.5 shrink-0 rounded-full bg-red-500" />
                   <span className="truncate">
                     {node.name} {t("overview.serverOffline", "Offline")}
                   </span>
@@ -374,11 +377,16 @@ function AlertsQueuePanel({
             </button>
           ))}
 
-          {highLoadNodes.map((node) => (
+          {highLoadNodes.map((node, index) => (
             <button
-              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              className="v2-row-enter v2-press flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
               key={`warn-${node.id}`}
               onClick={() => onInspectNode(node)}
+              style={
+                {
+                  "--v2-row-index": offlineNodes.length + index,
+                } as CSSProperties
+              }
               type="button"
             >
               <div className="min-w-0">
@@ -401,7 +409,12 @@ function AlertsQueuePanel({
 
           {pendingTickets > 0 ? (
             <Link
-              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              className="v2-row-enter v2-press flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              style={
+                {
+                  "--v2-row-index": offlineNodes.length + highLoadNodes.length,
+                } as CSSProperties
+              }
               to="/dashboard/ticket"
             >
               <div className="min-w-0">
@@ -439,6 +452,10 @@ export default function Statistics() {
   } | null>(null);
   const refreshLock = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshReplayKey, setRefreshReplayKey] = useState(0);
+  const currencySymbol = useGlobalStore(
+    (state) => state.common.currency?.currency_symbol || ""
+  );
   const dashboardPreferences = useDashboardPreferences();
   const { layout } = dashboardPreferences;
   const search = useSearch({
@@ -594,6 +611,37 @@ export default function Statistics() {
         .map((item) => Number(item.register || 0)),
     [userQuery.data?.monthly?.list]
   );
+  const revenueBreakdown = useMemo(() => {
+    const list = selectedRevenue?.list ?? [];
+    let newPurchase = 0;
+    let renewal = 0;
+    for (const item of list) {
+      newPurchase += Number(item.new_order_amount || 0);
+      renewal += Number(item.renewal_order_amount || 0);
+    }
+    const recentSum = revenueRecentPoints.reduce((acc, v) => acc + v, 0);
+    const dailyAvg =
+      revenueRecentPoints.length > 0
+        ? recentSum / revenueRecentPoints.length
+        : 0;
+    return { newPurchase, renewal, dailyAvg };
+  }, [selectedRevenue?.list, revenueRecentPoints]);
+  const formatCents = (cents: number) =>
+    `${currencySymbol}${unitConversion("centsToDollars", cents).toFixed(2)}`;
+  const openGlobalSearch = () => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("admin:open-search"));
+    }
+  };
+  const shortcutHint = useMemo(() => {
+    if (typeof navigator === "undefined") return "Ctrl K";
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } })
+        .userAgentData?.platform ||
+      navigator.platform ||
+      navigator.userAgent;
+    return /mac/i.test(platform) ? "⌘K" : "Ctrl K";
+  }, []);
   const isRefreshing =
     refreshing ||
     [
@@ -616,39 +664,50 @@ export default function Statistics() {
     setRefreshResult(null);
     serverInventoryQuery.refetch();
     try {
-      setRefreshResult(
-        await refreshDashboardSources([
-          serverQuery,
-          ticketQuery,
-          revenueQuery,
-          userQuery,
-          ...(queryClient
-            .getQueryCache()
-            .find({ queryKey: ["getServerVersion"], exact: true })
-            ?.isActive()
-            ? [
-                {
-                  refetch: async () => {
-                    await queryClient.refetchQueries(
-                      {
-                        queryKey: ["getServerVersion"],
-                        exact: true,
-                        type: "active",
-                      },
-                      { throwOnError: true }
-                    );
-                    return {
-                      isError:
-                        queryClient.getQueryState(["getServerVersion"])
-                          ?.status === "error",
-                      data: {},
-                    };
-                  },
+      const result = await refreshDashboardSources([
+        serverQuery,
+        ticketQuery,
+        revenueQuery,
+        userQuery,
+        ...(queryClient
+          .getQueryCache()
+          .find({ queryKey: ["getServerVersion"], exact: true })
+          ?.isActive()
+          ? [
+              {
+                refetch: async () => {
+                  await queryClient.refetchQueries(
+                    {
+                      queryKey: ["getServerVersion"],
+                      exact: true,
+                      type: "active",
+                    },
+                    { throwOnError: true }
+                  );
+                  return {
+                    isError:
+                      queryClient.getQueryState(["getServerVersion"])
+                        ?.status === "error",
+                    data: {},
+                  };
                 },
-              ]
-            : []),
-        ])
-      );
+              },
+            ]
+          : []),
+      ]);
+      setRefreshResult(result);
+      setRefreshReplayKey((current) => current + 1);
+      if (result.failed === 0) {
+        toast.success(t("freshness.allUpdated", "All statistics updated"));
+      } else {
+        toast.warning(
+          t(
+            "freshness.partial",
+            "{{failed}} of {{total}} sources failed; other sources updated",
+            result
+          )
+        );
+      }
     } finally {
       refreshLock.current = false;
       setRefreshing(false);
@@ -912,7 +971,7 @@ export default function Statistics() {
   const showFleetBadgeWarning = offlineServers > 0;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="v2-view-enter flex flex-1 flex-col">
       {/* Prototype Sticky Glass ViewBar */}
       <PageHeader
         actions={
@@ -927,6 +986,17 @@ export default function Statistics() {
                 })}
               </span>
             )}
+            <button
+              className="v2-btn-ghost hidden sm:inline-flex"
+              onClick={openGlobalSearch}
+              type="button"
+            >
+              <Search className="size-3" />
+              <span>{t("overview.searchShortcut", "Search")}</span>
+              <span className="font-mono text-[10px] opacity-70">
+                {shortcutHint}
+              </span>
+            </button>
             <Tabs
               className="dashboard-range-tabs"
               onValueChange={(value) => setRange(value as DashboardRange)}
@@ -950,22 +1020,23 @@ export default function Statistics() {
             <SystemLogsDialog />
             <DashboardComponentsMenu {...dashboardPreferences} />
             <Button
-              className="h-7 px-2.5 text-xs"
+              className="v2-press h-7 px-2.5 text-xs"
               disabled={isRefreshing}
               onClick={refreshAll}
               size="sm"
+              variant="outline"
             >
               <RefreshCw
                 className={cn("size-3.5", isRefreshing && "animate-spin")}
               />
-              {t("overview.refresh", "Refresh")}
+              {t("overview.refreshTelemetry", "Refresh telemetry")}
             </Button>
           </>
         }
-        className="dashboard-v2-viewbar !mx-0 !mb-0 !px-4 !py-2 min-h-[44px] border-border border-b"
+        className="dashboard-v2-viewbar !mx-0 !mb-0 !px-4 !py-1.5 min-h-[40px] border-border border-b"
         title={
           <span className="inline-flex flex-wrap items-center gap-2.5">
-            <span className="font-semibold text-[13.5px] text-foreground tracking-[-0.015em]">
+            <span className="font-semibold text-[13px] text-foreground tracking-[-0.015em]">
               {t("overview.liveOverview", "Operations overview")}
             </span>
             {serverTotal > 0 ? (
@@ -973,26 +1044,19 @@ export default function Statistics() {
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-medium text-[11px]",
                   showFleetBadgeWarning
-                    ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
-                    : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                    ? "bg-[var(--admin-amber-soft)] text-[var(--admin-warning)]"
+                    : "bg-[var(--admin-green-soft)] text-[var(--admin-success)]"
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "admin-sonar-dot",
+                    "v2-sonar-dot",
                     showFleetBadgeWarning
-                      ? "text-amber-500"
-                      : "text-emerald-500"
+                      ? "!bg-[var(--admin-status-warning-fg)] text-[var(--admin-status-warning-fg)]"
+                      : "text-[var(--admin-status-success-fg)]"
                   )}
-                >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      showFleetBadgeWarning ? "bg-amber-500" : "bg-emerald-500"
-                    )}
-                  />
-                </span>
+                />
                 <span className="font-mono tabular-nums">
                   {t(
                     "overview.nodesOnlineBadge",
@@ -1032,20 +1096,21 @@ export default function Statistics() {
       )}
 
       {/* Top 4-KPI Flush Ops-First Strip */}
-      <div className="dashboard-kpi-strip grid grid-cols-2 border-border border-b bg-card xl:grid-cols-4">
+      <div
+        className="dashboard-kpi-strip grid grid-cols-2 border-border border-b bg-card xl:grid-cols-4"
+        key={`kpi-strip-${refreshReplayKey}`}
+      >
         {/* KPI 1: Online Users */}
         <div
-          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-2.5 transition-colors hover:bg-[var(--admin-surface-hover)]/45"
           data-dashboard-module="onlineUsers"
         >
           <div className="flex items-center justify-between gap-2 text-[11.5px]">
             <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="admin-sonar-dot shrink-0 text-emerald-500"
-              >
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-              </span>
+                className="v2-sonar-dot shrink-0 text-[var(--admin-status-success-fg)]"
+              />
               {t("onlineUsersCount", "Online users")}
             </span>
             <span className="text-[11px] text-muted-foreground">
@@ -1234,63 +1299,59 @@ export default function Statistics() {
         />
       </div>
 
-      {/* Low-Profile Commercial & System Footer Strip */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-2 text-[12px]">
+      {/* Low-Profile Commercial & System Footer Strip (Prototype .v2-rev-popover) */}
+      <footer className="flex min-h-9 flex-wrap items-center justify-between gap-3 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-1.5 text-[11.5px]">
         <div className="flex flex-wrap items-center gap-4">
-          <TooltipProvider delayDuration={120}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="inline-flex cursor-pointer items-center gap-1.5">
-                  <span className="text-muted-foreground">
-                    {range === "month"
-                      ? t("overview.monthIncome", "Month income")
-                      : t("totalIncome", "Total income")}
-                  </span>
-                  <span className="font-mono font-semibold text-foreground tabular-nums">
-                    {revenueQuery.data == null ? (
-                      "—"
-                    ) : (
-                      <AnimatedCurrency value={selectedRevenue?.amount_total} />
-                    )}
-                  </span>
-                  <ChevronDown className="size-3 text-muted-foreground" />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent
-                className="w-[228px] border border-border bg-popover p-3 text-popover-foreground shadow-lg"
-                side="top"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-foreground">
-                      {t("overview.recent7dRevenue", "7-Day Revenue Trend")}
-                    </span>
-                    <span className="font-mono text-muted-foreground tabular-nums">
-                      {revenueRecentPoints.length || 7}d
-                    </span>
-                  </div>
-                  <Sparkline
-                    height={36}
-                    points={
-                      revenueRecentPoints.length >= 2
-                        ? revenueRecentPoints
-                        : [0, 0]
-                    }
-                    tone="brand"
-                    width={202}
-                  />
-                  <div className="flex items-center justify-between border-border/70 border-t pt-1.5 text-[10.5px] text-muted-foreground">
-                    <span>
-                      {t(
-                        "overview.incomeBreakdown",
-                        "New purchases and renewals"
-                      )}
-                    </span>
-                  </div>
-                </div>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <div className="v2-rev-wrap inline-flex items-center">
+            <button
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              type="button"
+            >
+              <span className="text-muted-foreground">
+                {range === "month"
+                  ? t("overview.monthIncome", "Month income")
+                  : t("totalIncome", "Total income")}
+              </span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {revenueQuery.data == null ? (
+                  "—"
+                ) : (
+                  <AnimatedCurrency value={selectedRevenue?.amount_total} />
+                )}
+              </span>
+              <ChevronDown className="size-3 text-muted-foreground opacity-70" />
+            </button>
+
+            <div className="v2-rev-popover" role="tooltip">
+              <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-foreground">
+                  {t("overview.recent7dRevenue", "7-Day Revenue Trend")}
+                </span>
+                <span className="font-mono text-[10px] text-[var(--admin-success)] tabular-nums">
+                  {t("overview.dailyAvg", "Daily avg")}{" "}
+                  {formatCents(revenueBreakdown.dailyAvg)}
+                </span>
+              </div>
+              <Sparkline
+                height={38}
+                points={
+                  revenueRecentPoints.length >= 2 ? revenueRecentPoints : [0, 0]
+                }
+                tone="brand"
+                width={202}
+              />
+              <div className="mt-1.5 flex items-center justify-between border-border border-t pt-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+                <span>
+                  {t("newPurchase", "New purchase")}{" "}
+                  {formatCents(revenueBreakdown.newPurchase)}
+                </span>
+                <span>
+                  {t("repurchase", "Renewal")}{" "}
+                  {formatCents(revenueBreakdown.renewal)}
+                </span>
+              </div>
+            </div>
+          </div>
 
           <div className="inline-flex items-center gap-1.5">
             <span className="text-muted-foreground">
@@ -2447,7 +2508,7 @@ function TrafficRanking({
           >
             <SelectTrigger
               aria-label={t("overview.rankingLimit", "Ranking size")}
-              className="dashboard-traffic-controls__limit h-7 w-20 text-[11.5px]"
+              className="dashboard-traffic-controls__limit h-7 w-[92px] text-[11.5px]"
             >
               <SelectValue />
             </SelectTrigger>
@@ -2791,10 +2852,11 @@ export function TrafficRankingRow({
   );
   return (
     <motion.li
-      className="dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_28px] items-center gap-2 px-4 py-1.5 transition-colors hover:bg-[var(--admin-surface-hover)]"
+      className="v2-row-enter dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_28px] items-center gap-2 px-4 py-1.5 transition-colors hover:bg-[var(--admin-surface-hover)]"
       data-rank={index + 1}
       data-traffic-id={`${trafficType}-${item.id}`}
       layout={reducedMotion ? false : "position"}
+      style={{ "--v2-row-index": index } as CSSProperties}
       transition={{
         layout: presets.categoryLayout.transition,
       }}
@@ -2864,7 +2926,7 @@ export function TrafficRankingRow({
                 >
                   <motion.div
                     animate={{ opacity: 1, scaleX: 1 }}
-                    className="dashboard-traffic-bar flex h-full overflow-hidden rounded-full"
+                    className="v2-bar-anim dashboard-traffic-bar flex h-full overflow-hidden rounded-full"
                     initial={
                       reducedMotion
                         ? false
@@ -2873,7 +2935,8 @@ export function TrafficRankingRow({
                     style={
                       {
                         "--traffic-share": `${rankingWidth}%`,
-                      } as React.CSSProperties
+                        "--v2-bar-index": index,
+                      } as CSSProperties
                     }
                     transition={presets.rankBar.transition}
                   >

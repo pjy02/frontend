@@ -15,11 +15,14 @@ import { MobileTabBar } from "@/ui/mobile-tab-bar";
 import { AdminSearch } from "./admin-search";
 import { findNavByUrl, useNavs } from "./navs";
 import { SidebarLeft } from "./sidebar-left";
+import { useSidebarTelemetry } from "./use-sidebar-telemetry";
+import { WorkbenchHubBar } from "./workbench-hub-bar";
 
 export default function DashboardLayout() {
   const { t } = useTranslation("components");
   const { common } = useGlobalStore();
   const navs = useNavs();
+  const telemetry = useSidebarTelemetry();
   // Navigation intent may precede lazy code. Key motion/preferences by the
   // actually rendered match, not by an URL whose content is still preparing.
   const pathname = useRouterState({
@@ -84,7 +87,7 @@ export default function DashboardLayout() {
         open={open}
         style={
           {
-            "--sidebar-width": "14rem",
+            "--sidebar-width": "12.5rem",
             "--sidebar-width-icon": "3.25rem",
           } as CSSProperties
         }
@@ -111,12 +114,51 @@ export default function DashboardLayout() {
                 aria-label={t("accessibility.toggleSidebar", "Toggle sidebar")}
                 className="size-7 rounded-[5px] text-muted-foreground hover:text-foreground"
               />
-              <span className="truncate font-medium text-[13px] text-foreground">
+              {common.site.site_logo ? (
+                <img
+                  alt={common.site.site_name || "PPanel"}
+                  className="size-5 shrink-0 rounded-[5px] object-cover"
+                  height={20}
+                  src={common.site.site_logo}
+                  width={20}
+                />
+              ) : (
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--admin-action)] font-bold text-[10.5px] text-[var(--admin-on-action)]">
+                  {(common.site.site_name || "P").slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span className="truncate font-semibold text-[13px] text-foreground tracking-[-0.01em]">
                 {activeNavTitle}
               </span>
             </div>
-            <AdminSearch enableShortcut={false} variant="icon" />
+            <div className="flex shrink-0 items-center gap-2">
+              {telemetry.totalServers > 0 ? (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[var(--admin-surface-subtle)] px-2 py-0.5 font-mono text-[11px] tabular-nums"
+                  title={`${telemetry.onlineServers}/${telemetry.totalServers}`}
+                >
+                  <span
+                    className={
+                      telemetry.offlineServers > 0
+                        ? "size-1.5 rounded-full bg-[var(--admin-status-warning-fg)]"
+                        : "v2-sonar-dot size-1.5 rounded-full bg-[var(--admin-status-success-fg)]"
+                    }
+                  />
+                  <span
+                    className={
+                      telemetry.offlineServers > 0
+                        ? "font-medium text-[var(--admin-warning)]"
+                        : "font-medium text-[var(--admin-success)]"
+                    }
+                  >
+                    {telemetry.onlineServers}/{telemetry.totalServers}
+                  </span>
+                </span>
+              ) : null}
+              <AdminSearch enableShortcut={false} variant="icon" />
+            </div>
           </div>
+          <WorkbenchHubBar pathname={pathname} />
           <main
             className="admin-content flex-grow pb-16 outline-none md:pb-0"
             id="admin-main-content"

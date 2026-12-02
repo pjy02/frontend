@@ -263,6 +263,30 @@
   "inspector": {
     "title": "Server Inspector",
     "telemetry": "Live Telemetry",
-    "properties": "Server Details"
+    "properties": "Server Details",
+    "loadPulse": "Resource Load Pulse",
+    "copyDeploy": "Copy Deploy Cmd",
+    "fullEdit": "Full Edit →"
+  },
+  "workbench": {
+    "network": "Network",
+    "tabServers": "Servers",
+    "tabNodes": "Node Routes",
+    "tabSubscribe": "Subscriptions",
+    "tabMultiplier": "Multiplier",
+    "searchPlaceholder": "Search node, region, or IP...",
+    "clearFilter": "Clear filter ✕",
+    "emptyTitle": "No matching servers found",
+    "emptyHint": "Try adjusting your search keywords or clearing filters",
+    "resetFilter": "Reset filters",
+    "selectedCount": "{{count}} selected",
+    "batchDelete": "Batch delete",
+    "batchDeleteBlocked": "Skipped servers currently referenced by active nodes",
+    "colNodeIp": "Node / IP",
+    "colProtocol": "Protocol",
+    "colStatus": "Status",
+    "colOnline": "Online",
+    "newServer": "+ New Server",
+    "multiplierSubtitle": "Automatically scale traffic accounting multipliers across peak and off-peak hours"
   }
 }

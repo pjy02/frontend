@@ -15,32 +15,40 @@ import {
   getUserSubscribe,
   postTicketFollow,
   putTicket as updateTicketStatus,
+  putUserSubscribe as updateUserSubscribe,
 } from "@workspace/ui/services/admin/admin";
 import { formatBytes } from "@workspace/ui/utils/formatting";
 import {
   ArrowLeft,
-  ExternalLink,
+  Check,
+  Copy,
   ImagePlus,
   Inbox,
   RefreshCw,
+  RotateCcw,
   Search,
   SendHorizontal,
-  Sparkles,
   User,
-  XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DateTimeValue, TicketStatusChip } from "@/components/commerce-display";
 import { Display } from "@/components/display";
 import { useAdminMotion } from "@/components/motion-provider";
-import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
+import { useGlobalStore } from "@/stores/global";
 import {
   MAX_TICKET_CONTENT_LENGTH,
   ticketReplySchema,
 } from "@/utils/admin-form-contracts";
+import { formatDate } from "@/utils/common";
 import { useTicketFollow } from "./use-ticket-follow";
 
 type InboxFilter = "all" | "open" | "closed";
@@ -66,12 +74,15 @@ function sortTicketsForTriage(tickets: API.Ticket[]): API.Ticket[] {
 export default function Ticket() {
   const { t } = useTranslation(["ticket", "user"]);
   const { reducedMotion } = useAdminMotion();
+  const { getUserSubscribe: getUserSubscribeUrls } = useGlobalStore();
   const [ticketId, setTicketId] = useState<number | null>(null);
-  const [statusFilter, setStatusFilter] = useState<InboxFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<InboxFilter>("open");
   const [searchTerm, setSearchTerm] = useState("");
   const [message, setMessage] = useState("");
   const [replyError, setReplyError] = useState<string>();
   const [sendingReply, setSendingReply] = useState(false);
+  const [resettingTraffic, setResettingTraffic] = useState(false);
+  const [copiedSub, setCopiedSub] = useState(false);
 
   const listQuery = useQuery({
     queryKey: ["getTicketList", statusFilter, searchTerm],
@@ -96,6 +107,18 @@ export default function Ticket() {
 
   const tickets = listQuery.data ?? [];
 
+  // Auto-select first open ticket on desktop when queue loads
+  useEffect(() => {
+    if (
+      ticketId === null &&
+      tickets.length > 0 &&
+      typeof window !== "undefined" &&
+      window.innerWidth >= 1024
+    ) {
+      setTicketId(tickets[0]?.id ?? null);
+    }
+  }, [ticketId, tickets]);
+
   const { data: ticket, refetch: refetchTicket } = useQuery({
     enabled: Boolean(ticketId),
     queryKey: ["getTicketDetail", ticketId],
@@ -119,7 +142,7 @@ export default function Ticket() {
     },
   });
 
-  const { data: customerSubscribes } = useQuery({
+  const { data: customerSubscribes, refetch: refetchSubscribes } = useQuery({
     enabled: Boolean(activeUserId),
     queryKey: ["ticketCustomerSubscribe", activeUserId],
     queryFn: async () => {
@@ -131,6 +154,47 @@ export default function Ticket() {
       return (data.data?.list || []) as API.UserSubscribe[];
     },
   });
+
+  const primarySubscribe = customerSubscribes?.[0] ?? null;
+
+  const handleResetPrimaryTraffic = async () => {
+    if (!primarySubscribe) return;
+    setResettingTraffic(true);
+    try {
+      await updateUserSubscribe({
+        user_subscribe_id: primarySubscribe.id,
+        subscribe_id: primarySubscribe.subscribe_id,
+        traffic: primarySubscribe.traffic,
+        upload: 0,
+        download: 0,
+        expired_at: primarySubscribe.expire_time,
+      });
+      toast.success(
+        t("resetTrafficSuccess", "User subscription traffic has been reset")
+      );
+      await refetchSubscribes();
+    } finally {
+      setResettingTraffic(false);
+    }
+  };
+
+  const handleCopyPrimarySubscribe = async () => {
+    if (!primarySubscribe) return;
+    try {
+      const url =
+        getUserSubscribeUrls(
+          primarySubscribe.short,
+          primarySubscribe.token
+        )[0] || "";
+      if (!url) throw new Error("Empty subscription URL");
+      await navigator.clipboard.writeText(url);
+      setCopiedSub(true);
+      toast.success(t("copySubscribeSuccess", "Subscription link copied"));
+      setTimeout(() => setCopiedSub(false), 1800);
+    } catch {
+      toast.error(t("copySubscribeFailed", "Could not copy subscription link"));
+    }
+  };
 
   const sendReply = async (
     content: string,
@@ -229,143 +293,128 @@ export default function Ticket() {
     customer?.auth_methods?.[0]?.auth_identifier ||
     (activeUserId ? `User #${activeUserId}` : "—");
 
-  const openTicketCount = useMemo(
-    () =>
-      tickets.filter((item) => item.status === 1 || item.status === 2).length,
-    [tickets]
-  );
-
   return (
-    <div className="space-y-4">
-      <PageHeader
-        actions={
-          <Button
+    <div className="v2-workspace v2-view-enter h-[calc(100svh-3.5rem)] overflow-hidden md:h-[calc(100svh-1rem)]">
+      {/* Prototype Sticky Glass ViewBar */}
+      <header className="v2-viewbar">
+        <div className="flex min-w-0 items-center gap-2 text-[12px]">
+          <span className="font-semibold text-[12.5px] text-foreground">
+            {t("supportInbox", "Support Inbox")}
+          </span>
+          <span className="hidden truncate text-[11px] text-muted-foreground sm:inline">
+            {t("inboxHint", "Select left · Reply center · Reset traffic right")}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { key: "open", label: t("filter.open", "Open") },
+              { key: "all", label: t("filter.all", "All") },
+              { key: "closed", label: t("filter.closed", "Closed") },
+            ] as const
+          ).map((tab) => (
+            <button
+              aria-pressed={statusFilter === tab.key}
+              className={cn(
+                "v2-pill-filter",
+                statusFilter === tab.key && "is-active"
+              )}
+              key={tab.key}
+              onClick={() => setStatusFilter(tab.key)}
+              type="button"
+            >
+              {tab.label}
+            </button>
+          ))}
+          <button
+            aria-label={t("refresh", "Refresh")}
+            className="v2-btn-ghost size-6 justify-center p-0"
             disabled={listQuery.isFetching}
             onClick={() => listQuery.refetch()}
-            size="sm"
-            variant="outline"
+            title={t("refresh", "Refresh")}
+            type="button"
           >
             <RefreshCw
               className={cn("size-3.5", listQuery.isFetching && "animate-spin")}
             />
-            <span>{t("refresh", "Refresh")}</span>
-          </Button>
-        }
-        description={t(
-          "pageDescription",
-          "Triage customer requests in a unified inbox with live account context."
-        )}
-        eyebrow={t("supportInbox", "Support Inbox")}
-        title={t("ticketManagement", "Ticket Management")}
-      />
+          </button>
+        </div>
+      </header>
 
-      {/* 3-Column Support Inbox Shell */}
-      <div className="grid min-h-[calc(100dvh-13.5rem)] overflow-hidden rounded-lg border border-border bg-card shadow-[var(--shadow-card)] lg:h-[calc(100dvh-13.5rem)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_276px]">
-        {/* Column 1: Inbox Ticket Queue (hidden on mobile when a ticket is open) */}
+      {/* Edge-to-Edge 3-Column Support Inbox Grid */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)_256px]">
+        {/* Column 1: Ticket Queue */}
         <aside
           className={cn(
-            "flex min-h-0 flex-col border-border lg:border-r",
+            "flex min-h-0 flex-col border-border bg-card lg:border-r",
             ticketId ? "hidden lg:flex" : "flex"
           )}
         >
-          <div className="space-y-2.5 border-border border-b p-3">
-            <div className="relative">
-              <Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-3.5 text-muted-foreground" />
-              <Input
+          <div className="border-border border-b p-2.5">
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
+              <input
                 aria-label={t("searchTickets", "Search tickets")}
-                className="h-8 pl-8 text-[12.5px]"
+                className="h-7 w-full rounded-[5px] border border-border bg-[var(--admin-surface-subtle)] pr-2 pl-6.5 text-[11.5px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[var(--admin-brand)]"
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={t("searchPlaceholder", "Search subject or ID...")}
+                type="search"
                 value={searchTerm}
               />
             </div>
-
-            <div className="flex items-center gap-1 rounded-[5px] border border-border bg-muted/40 p-0.5 text-[11px]">
-              {(
-                [
-                  { key: "all", label: t("filter.all", "All") },
-                  {
-                    key: "open",
-                    label: `${t("filter.open", "Open")} (${openTicketCount})`,
-                  },
-                  { key: "closed", label: t("filter.closed", "Closed") },
-                ] as const
-              ).map((tab) => (
-                <button
-                  className={cn(
-                    "flex-1 rounded-[4px] px-2 py-1 font-medium transition-colors",
-                    statusFilter === tab.key
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  key={tab.key}
-                  onClick={() => setStatusFilter(tab.key)}
-                  type="button"
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
           </div>
 
-          <ScrollArea className="min-h-0 flex-1">
+          <div className="v2-scroll flex-1">
             {listQuery.isLoading ? (
-              <div className="space-y-2 p-3">
+              <div className="space-y-2 p-2.5">
                 {["t1", "t2", "t3", "t4"].map((k) => (
                   <div
-                    className="h-16 animate-pulse rounded-md border border-border bg-muted/35"
+                    className="h-14 animate-pulse rounded border border-border bg-muted/35"
                     key={k}
                   />
                 ))}
               </div>
             ) : tickets.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-muted-foreground text-xs">
-                <Inbox className="size-7 opacity-40" strokeWidth={1.4} />
+                <Inbox className="size-6 opacity-40" strokeWidth={1.4} />
                 <span>{t("emptyInbox", "No matching tickets found")}</span>
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {tickets.map((row) => {
+                {tickets.map((row, index) => {
                   const active = ticketId === row.id;
-                  const canReply = row.status !== 4;
+                  const isPending = row.status === 1 || row.status === 2;
                   return (
                     <button
                       aria-current={active ? "true" : undefined}
                       className={cn(
-                        "flex w-full flex-col gap-1.5 px-3 py-2.5 text-left transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
+                        "v2-row-enter flex w-full flex-col gap-1 border-l-2 border-l-transparent px-3 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
                         active &&
-                          "bg-[var(--admin-brand-soft)] shadow-[inset_2px_0_0_var(--admin-brand,#5e6ad2)]"
+                          "border-l-[var(--admin-brand)] bg-[var(--admin-surface-subtle)]"
                       )}
                       key={row.id}
                       onClick={() => setTicketId(row.id)}
+                      style={
+                        {
+                          "--v2-row-index": Math.min(index, 12),
+                        } as CSSProperties
+                      }
                       type="button"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="line-clamp-1 font-medium text-[12.5px] text-foreground">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="truncate font-medium text-[12px] text-foreground">
                           {row.title || `#${row.id}`}
                         </span>
-                        <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                          #{row.id}
-                        </span>
+                        {isPending ? (
+                          <span className="size-1.5 shrink-0 rounded-full bg-[var(--admin-brand)]" />
+                        ) : null}
                       </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <TicketStatusChip
-                            label={t(`status.${row.status}`)}
-                            status={row.status}
-                          />
-                          <span className="truncate font-mono text-[10.5px] text-muted-foreground">
-                            UID {row.user_id}
-                          </span>
-                        </div>
-                        <span className="shrink-0 text-[10.5px] text-muted-foreground">
-                          {canReply ? (
-                            <span className="font-medium text-[var(--admin-brand-fg)]">
-                              {t("reply", "Reply")}
-                            </span>
-                          ) : (
-                            <DateTimeValue value={row.updated_at} />
-                          )}
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
+                        <span className="truncate font-mono">
+                          #{row.id} · UID {row.user_id}
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] opacity-80">
+                          <DateTimeValue value={row.updated_at} />
                         </span>
                       </div>
                     </button>
@@ -373,64 +422,52 @@ export default function Ticket() {
                 })}
               </div>
             )}
-          </ScrollArea>
+          </div>
         </aside>
 
-        {/* Column 2: Conversation Thread + Quick Replies + Reply Composer */}
+        {/* Column 2: Conversation Stream & Composer */}
         <section
           className={cn(
-            "flex min-h-0 flex-col bg-background/40",
+            "flex min-h-0 flex-col border-border bg-card xl:border-r",
             ticketId ? "flex" : "hidden lg:flex"
           )}
         >
           {ticketId ? (
             <>
-              {/* Thread Header */}
-              <header className="flex flex-wrap items-center justify-between gap-2 border-border border-b bg-card px-4 py-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <Button
+              <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-border border-b px-3.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <button
                     aria-label={t("backToInbox", "Back to list")}
-                    className="size-7 lg:hidden"
+                    className="v2-btn-ghost size-6 justify-center p-0 lg:hidden"
                     onClick={() => setTicketId(null)}
-                    size="icon"
-                    variant="ghost"
+                    type="button"
                   >
-                    <ArrowLeft className="size-4" />
-                  </Button>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                        #{ticket?.id ?? ticketId}
-                      </span>
-                      <h2 className="truncate font-semibold text-foreground text-sm">
-                        {ticket?.title || t("loading", "Loading...")}
-                      </h2>
-                      {ticket ? (
-                        <TicketStatusChip
-                          label={t(`status.${ticket.status}`)}
-                          status={ticket.status}
-                        />
-                      ) : null}
-                    </div>
-                  </div>
+                    <ArrowLeft className="size-3.5" />
+                  </button>
+                  <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    #{ticket?.id ?? ticketId}
+                  </span>
+                  <h2 className="truncate font-semibold text-[12.5px] text-foreground">
+                    {ticket?.title || t("loading", "Loading...")}
+                  </h2>
+                  {ticket ? (
+                    <TicketStatusChip
+                      label={t(`status.${ticket.status}`)}
+                      status={ticket.status}
+                    />
+                  ) : null}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1.5">
                   {ticket?.user_id ? (
-                    <Button
-                      asChild
-                      className="h-7 gap-1 px-2 text-xs xl:hidden"
-                      size="sm"
-                      variant="outline"
+                    <Link
+                      className="v2-btn-outline h-6 px-2 text-[11px] xl:hidden"
+                      params={{ userId: String(ticket.user_id) }}
+                      to="/dashboard/user/$userId"
                     >
-                      <Link
-                        params={{ userId: String(ticket.user_id) }}
-                        to="/dashboard/user/$userId"
-                      >
-                        <User className="size-3" />
-                        <span>{t("user:user360", "User 360°")}</span>
-                      </Link>
-                    </Button>
+                      <User className="size-3" />
+                      <span>{t("user:user360", "User 360°")}</span>
+                    </Link>
                   ) : null}
                   {ticket && ticket.status !== 4 ? (
                     <ConfirmButton
@@ -456,14 +493,12 @@ export default function Ticket() {
                         "Are you sure you want to close?"
                       )}
                       trigger={
-                        <Button
-                          className="h-7 gap-1 px-2.5 text-xs"
-                          size="sm"
-                          variant="outline"
+                        <button
+                          className="v2-btn-outline h-6 text-[11px]"
+                          type="button"
                         >
-                          <XCircle className="size-3.5 text-destructive" />
-                          <span>{t("close", "Close")}</span>
-                        </Button>
+                          {t("markResolved", "Mark resolved")}
+                        </button>
                       }
                     />
                   ) : null}
@@ -472,36 +507,32 @@ export default function Ticket() {
 
               {hasNewMessages ? (
                 <div className="flex justify-center border-border/60 border-b bg-muted/30 py-1.5">
-                  <Button
-                    className="h-7 text-xs"
+                  <button
+                    className="v2-pill-filter is-active"
                     onClick={jumpToLatest}
-                    size="sm"
-                    variant="secondary"
+                    type="button"
                   >
                     {t("newMessages", "New messages · jump to latest")}
-                  </Button>
+                  </button>
                 </div>
               ) : null}
 
-              {/* Message Stream */}
+              {/* Message Bubbles */}
               <ScrollArea
                 className="min-h-0 flex-1 overflow-hidden"
                 onScrollCapture={onScrollCapture}
                 ref={scrollRef}
               >
-                <div className="flex flex-col gap-3.5 p-4">
+                <div className="flex flex-col gap-3 p-4">
                   {ticket?.description ? (
-                    <div className="flex flex-col items-start gap-1">
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {customerEmail}
-                        </span>
-                        <span>·</span>
-                        <DateTimeValue value={ticket.created_at} />
-                      </div>
-                      <div className="max-w-[85%] rounded-lg border border-border bg-card px-3 py-2 text-[13px] text-foreground leading-relaxed shadow-2xs">
+                    <div className="v2-msg-bubble flex flex-col items-start gap-1">
+                      <div className="max-w-[82%] rounded-lg border border-border bg-[var(--admin-surface-subtle)] px-3 py-2 text-[12px] text-foreground leading-relaxed">
                         {ticket.description}
                       </div>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {customerEmail} ·{" "}
+                        <DateTimeValue value={ticket.created_at} />
+                      </span>
                     </div>
                   ) : null}
 
@@ -510,26 +541,17 @@ export default function Ticket() {
                     return (
                       <div
                         className={cn(
-                          "flex flex-col gap-1",
+                          "v2-msg-bubble flex flex-col gap-1",
                           isStaff ? "items-end" : "items-start"
                         )}
                         key={item.id}
                       >
-                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                          <span className="font-medium text-foreground">
-                            {isStaff
-                              ? t("staffLabel", "Support")
-                              : customerEmail}
-                          </span>
-                          <span>·</span>
-                          <DateTimeValue value={item.created_at} />
-                        </div>
                         <div
                           className={cn(
-                            "max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-relaxed",
+                            "max-w-[82%] rounded-lg px-3 py-2 text-[12px] leading-relaxed",
                             isStaff
-                              ? "bg-primary text-primary-foreground shadow-2xs"
-                              : "border border-border bg-card text-foreground shadow-2xs"
+                              ? "bg-[var(--admin-action)] text-[var(--admin-on-action)]"
+                              : "border border-border bg-[var(--admin-surface-subtle)] text-foreground"
                           )}
                         >
                           {item.type === 1 && item.content}
@@ -543,23 +565,23 @@ export default function Ticket() {
                             />
                           )}
                         </div>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {isStaff ? t("staffLabel", "Support") : customerEmail}{" "}
+                          · <DateTimeValue value={item.created_at} />
+                        </span>
                       </div>
                     );
                   })}
                 </div>
               </ScrollArea>
 
-              {/* Quick Replies + Composer */}
+              {/* Quick Replies + Flush Composer */}
               {ticket?.status !== 4 ? (
-                <footer className="shrink-0 space-y-2.5 border-border border-t bg-card px-4 py-3">
-                  {/* Quick Reply Templates */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <Sparkles className="size-3" />
-                    </span>
+                <footer className="shrink-0 space-y-2 border-border border-t bg-[var(--admin-surface-subtle)] p-2.5">
+                  <div className="flex flex-wrap items-center gap-1">
                     {quickReplies.map((tpl) => (
                       <button
-                        className="rounded-[5px] border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-[var(--admin-brand)] hover:text-foreground"
+                        className="v2-pill-filter text-[10.5px]"
                         key={tpl.label}
                         onClick={() => {
                           setMessage(tpl.text);
@@ -567,14 +589,14 @@ export default function Ticket() {
                         }}
                         type="button"
                       >
-                        {tpl.label}
+                        ⚡ {tpl.label}
                       </button>
                     ))}
                   </div>
 
                   {replyError ? (
                     <p
-                      className="text-destructive text-sm"
+                      className="text-destructive text-xs"
                       id="ticket-reply-error"
                       role="alert"
                     >
@@ -583,14 +605,14 @@ export default function Ticket() {
                   ) : null}
 
                   <form
-                    className="flex w-full flex-row items-center gap-2"
+                    className="flex w-full flex-row items-center gap-1.5"
                     onSubmit={async (event) => {
                       event.preventDefault();
                       await sendReply(message, 1, Number(ticketId));
                     }}
                   >
                     <Button
-                      className="size-9 shrink-0 p-0"
+                      className="size-7 shrink-0 rounded-[5px] p-0"
                       disabled={sendingReply}
                       type="button"
                       variant="outline"
@@ -600,7 +622,7 @@ export default function Ticket() {
                         className="flex size-full cursor-pointer items-center justify-center"
                         htmlFor="picture"
                       >
-                        <ImagePlus className="size-4" />
+                        <ImagePlus className="size-3.5" />
                       </Label>
                       <Input
                         accept="image/*"
@@ -675,12 +697,12 @@ export default function Ticket() {
                         type="file"
                       />
                     </Button>
-                    <Input
+                    <input
                       aria-describedby={
                         replyError ? "ticket-reply-error" : undefined
                       }
                       aria-invalid={!!replyError}
-                      className="h-9"
+                      className="h-7 flex-1 rounded-[5px] border border-[var(--admin-border-strong)] bg-card px-2.5 text-[12px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[var(--admin-brand)]"
                       disabled={sendingReply}
                       maxLength={MAX_TICKET_CONTENT_LENGTH}
                       onChange={(e) => {
@@ -693,167 +715,204 @@ export default function Ticket() {
                       )}
                       value={message}
                     />
-                    <Button
+                    <button
                       aria-label={t("sendReply", "Send reply")}
-                      className="h-9 shrink-0 gap-1.5 px-3"
-                      disabled={!message.trim()}
-                      loading={sendingReply}
-                      loadingLabel={t("sending", "Sending...")}
+                      className="v2-cta h-7 shrink-0 px-3"
+                      disabled={!message.trim() || sendingReply}
                       type="submit"
                     >
-                      <SendHorizontal className="size-3.5" />
-                      <span className="hidden sm:inline">
-                        {t("sendReply", "Send reply")}
+                      <SendHorizontal className="size-3" />
+                      <span>
+                        {sendingReply
+                          ? t("sending", "Sending...")
+                          : t("sendReply", "Send")}
                       </span>
-                    </Button>
+                    </button>
                   </form>
                 </footer>
               ) : null}
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 p-8 text-center">
-              <div className="grid size-11 place-items-center rounded-full border border-border bg-muted/40 text-muted-foreground">
-                <Inbox className="size-5" strokeWidth={1.5} />
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+              <div className="grid size-10 place-items-center rounded-full border border-border bg-[var(--admin-surface-subtle)] text-muted-foreground">
+                <Inbox className="size-4.5" strokeWidth={1.5} />
               </div>
-              <div className="space-y-1">
-                <h2 className="font-medium text-foreground text-sm">
-                  {t("selectTicketTitle", "Select a conversation")}
-                </h2>
-                <p className="max-w-xs text-muted-foreground text-xs">
-                  {t(
-                    "selectTicketHint",
-                    "Choose any ticket from the queue to inspect user context and respond."
-                  )}
-                </p>
-              </div>
+              <h2 className="font-medium text-[13px] text-foreground">
+                {t("selectTicketTitle", "Select a conversation")}
+              </h2>
+              <p className="max-w-xs text-[11.5px] text-muted-foreground">
+                {t(
+                  "selectTicketHint",
+                  "Choose any ticket from the queue to inspect user context and respond."
+                )}
+              </p>
             </div>
           )}
         </section>
 
-        {/* Column 3: Customer Context Panel (Desktop xl+) */}
-        <aside className="hidden min-h-0 flex-col border-border border-l bg-muted/15 xl:flex">
-          <div className="border-border border-b px-3.5 py-3">
-            <h3 className="font-semibold text-[12.5px] text-foreground">
-              {t("customerContext", "Customer Context")}
-            </h3>
+        {/* Column 3: Right Customer Profile & One-Click Actions */}
+        <aside className="hidden min-h-0 flex-col bg-[var(--admin-surface-subtle)] xl:flex">
+          <div className="flex h-10 shrink-0 items-center justify-between border-border border-b px-3.5">
+            <span className="font-semibold text-[11.5px] text-foreground">
+              {t("userProfile", "Customer Profile")}
+            </span>
+            {ticket?.user_id ? (
+              <Link
+                className="font-medium text-[11px] text-[var(--admin-brand-fg)] hover:underline"
+                params={{ userId: String(ticket.user_id) }}
+                to="/dashboard/user/$userId"
+              >
+                {t("openUser360", "360° Profile →")}
+              </Link>
+            ) : null}
           </div>
+
           {ticket ? (
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="space-y-4 p-3.5 text-[12px]">
-                {/* Profile Card */}
-                <div className="space-y-2.5 rounded-md border border-border bg-card p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-foreground">
-                        {customerEmail}
-                      </div>
-                      <div className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                        UID #{ticket.user_id}
-                      </div>
+            <div className="v2-scroll flex-1 space-y-3 p-3.5 text-[11.5px]">
+              {/* Customer Identity */}
+              <div className="space-y-1 border-border border-b pb-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[12px] text-foreground">
+                      {customerEmail}
                     </div>
-                    {customer ? (
-                      <StatusChip
-                        tone={customer.enable ? "success" : "neutral"}
-                      >
-                        {customer.enable
-                          ? t("user:enabled", "Enabled")
-                          : t("user:disabled", "Disabled")}
-                      </StatusChip>
-                    ) : null}
+                    <div className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                      UID #{ticket.user_id}
+                    </div>
                   </div>
-
                   {customer ? (
-                    <dl className="grid grid-cols-2 gap-2 border-border/70 border-t pt-2.5 font-mono text-[11.5px] tabular-nums">
-                      <div>
-                        <dt className="text-[10px] text-muted-foreground">
-                          {t("user:balance", "Balance")}
-                        </dt>
-                        <dd className="font-medium text-foreground">
-                          <Display type="currency" value={customer.balance} />
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] text-muted-foreground">
-                          {t("user:commission", "Commission")}
-                        </dt>
-                        <dd className="font-medium text-foreground">
-                          <Display
-                            type="currency"
-                            value={customer.commission}
-                          />
-                        </dd>
-                      </div>
-                    </dl>
+                    <StatusChip tone={customer.enable ? "success" : "neutral"}>
+                      {customer.enable
+                        ? t("user:enabled", "Enabled")
+                        : t("user:disabled", "Disabled")}
+                    </StatusChip>
                   ) : null}
-
-                  <Button
-                    asChild
-                    className="h-7 w-full justify-between text-xs"
-                    size="sm"
-                    variant="outline"
-                  >
-                    <Link
-                      params={{ userId: String(ticket.user_id) }}
-                      to="/dashboard/user/$userId"
-                    >
-                      <span>{t("openUser360", "Open User 360°")}</span>
-                      <ExternalLink className="size-3" />
-                    </Link>
-                  </Button>
                 </div>
-
-                {/* Active Subscriptions */}
-                <div className="space-y-2">
-                  <div className="font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
-                    {t("user:subscriptionList", "Subscriptions")} (
-                    {customerSubscribes?.length ?? 0})
+                {customer ? (
+                  <div className="flex items-center justify-between pt-1.5 font-mono text-[11px] tabular-nums">
+                    <span className="text-muted-foreground">
+                      {t("user:balance", "Balance")}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      <Display type="currency" value={customer.balance} />
+                    </span>
                   </div>
-                  {customerSubscribes?.length ? (
-                    <div className="space-y-2">
-                      {customerSubscribes.slice(0, 3).map((sub) => {
-                        const used = (sub.upload || 0) + (sub.download || 0);
-                        const total = sub.traffic || 0;
-                        const pct =
-                          total > 0 ? Math.min(100, (used / total) * 100) : 0;
-                        return (
-                          <div
-                            className="space-y-1.5 rounded-md border border-border bg-card p-2.5"
-                            key={sub.id}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate font-medium text-foreground">
-                                {sub.subscribe?.name || `#${sub.id}`}
-                              </span>
-                              <span className="font-mono text-[10.5px] text-muted-foreground">
-                                #{sub.id}
-                              </span>
-                            </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                              <div
-                                className="h-full rounded-full bg-[var(--admin-brand,#5e6ad2)]"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                            <div className="flex items-center justify-between font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                              <span>{formatBytes(used)}</span>
-                              <span>
-                                {total > 0
-                                  ? formatBytes(total)
-                                  : t("user:unlimited", "Unlimited")}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="rounded-md border border-border/70 border-dashed p-3 text-center text-[11.5px] text-muted-foreground">
-                      {t("noSubscriptions", "No active subscriptions")}
-                    </div>
-                  )}
-                </div>
+                ) : null}
               </div>
-            </ScrollArea>
+
+              {/* Primary Subscription Snapshot */}
+              {primarySubscribe ? (
+                (() => {
+                  const used =
+                    (primarySubscribe.upload || 0) +
+                    (primarySubscribe.download || 0);
+                  const total = primarySubscribe.traffic || 0;
+                  const pct =
+                    total > 0 ? Math.min(100, (used / total) * 100) : 0;
+                  return (
+                    <>
+                      <div className="space-y-2 border-border border-b pb-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-muted-foreground">
+                            {t("planLabel", "Plan")}
+                          </span>
+                          <span className="truncate font-medium text-foreground">
+                            {primarySubscribe.subscribe?.name ||
+                              `#${primarySubscribe.id}`}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                              {t("trafficLabel", "Traffic")}
+                            </span>
+                            <span className="font-mono text-[11px] text-foreground tabular-nums">
+                              {formatBytes(used)} /{" "}
+                              {total > 0
+                                ? formatBytes(total)
+                                : t("user:unlimited", "Unlimited")}
+                            </span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                            <div
+                              className="h-full rounded-full bg-[var(--admin-brand)] transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-muted-foreground">
+                            {t("expireLabel", "Expires")}
+                          </span>
+                          <span className="font-mono text-[11px] text-foreground tabular-nums">
+                            {primarySubscribe.expire_time
+                              ? formatDate(primarySubscribe.expire_time, false)
+                              : t("permanent", "Permanent")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Real One-Click Quick Operations */}
+                      <div className="space-y-1.5">
+                        <ConfirmButton
+                          cancelText={t("cancel", "Cancel")}
+                          confirmText={t("confirm", "Confirm")}
+                          description={t(
+                            "resetTrafficConfirm",
+                            "Reset used traffic to 0 for this user's active subscription?"
+                          )}
+                          onConfirm={handleResetPrimaryTraffic}
+                          title={t("resetTraffic", "Reset User Traffic")}
+                          trigger={
+                            <button
+                              className="v2-btn-outline h-7 w-full justify-center text-[11.5px]"
+                              disabled={resettingTraffic}
+                              type="button"
+                            >
+                              <RotateCcw className="size-3" />
+                              <span>
+                                {t("resetTraffic", "Reset User Traffic")}
+                              </span>
+                            </button>
+                          }
+                        />
+                        <button
+                          className="v2-btn-ghost h-7 w-full justify-center border border-border text-[11.5px]"
+                          onClick={handleCopyPrimarySubscribe}
+                          type="button"
+                        >
+                          {copiedSub ? (
+                            <>
+                              <Check className="size-3 text-emerald-500" />
+                              <span>
+                                {t(
+                                  "copySubscribeSuccess",
+                                  "Subscription link copied"
+                                )}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="size-3" />
+                              <span>
+                                {t(
+                                  "copySubscribeLink",
+                                  "Copy Subscription Link"
+                                )}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()
+              ) : (
+                <div className="rounded-md border border-border/70 border-dashed p-3 text-center text-[11px] text-muted-foreground">
+                  {t("noSubscriptions", "No active subscriptions")}
+                </div>
+              )}
+            </div>
           ) : (
             <div className="flex flex-1 items-center justify-center p-4 text-center text-muted-foreground text-xs">
               {t(

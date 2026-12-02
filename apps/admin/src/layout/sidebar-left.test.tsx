@@ -9,6 +9,7 @@ import {
 import { SidebarProvider } from "@workspace/ui/components/sidebar";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { NavItem } from "./navs";
 import { SidebarLeft } from "./sidebar-left";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -22,18 +23,21 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/stores/global", () => ({
   useGlobalStore: () => ({ common: { site: { site_name: "PPanel" } } }),
 }));
-vi.mock("./navs", () => {
-  const navs = [
-    {
-      title: "Infrastructure",
-      items: [
-        { title: "Servers", url: "/dashboard/servers" },
-        { title: "Nodes", url: "/dashboard/nodes" },
-      ],
-    },
-  ];
-  return { useNavs: () => navs };
-});
+const minimalNavs: NavItem[] = [
+  {
+    title: "Infrastructure",
+    items: [
+      { title: "Servers", url: "/dashboard/servers" },
+      { title: "Nodes", url: "/dashboard/nodes" },
+    ],
+  },
+];
+
+const mockUseNavs = vi.fn<() => NavItem[]>(() => minimalNavs);
+
+vi.mock("./navs", () => ({
+  useNavs: () => mockUseNavs(),
+}));
 vi.mock("./timezone-switch", () => ({ default: () => null }));
 vi.mock("./admin-search", () => ({ AdminSearch: () => null }));
 vi.mock("@/components/theme-switch", () => ({ AdminThemeSwitch: () => null }));
@@ -50,6 +54,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 beforeEach(() => {
+  mockUseNavs.mockReturnValue(minimalNavs);
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -105,4 +110,60 @@ it("immediately removes collapsed group links from interactive navigation", asyn
   const content = document.getElementById(group.getAttribute("aria-controls")!);
   expect(content?.querySelector("[inert]")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Nodes" })).toBeNull();
+});
+
+it("renders the prototype 2-group flat ops workbench with collapsed secondary hubs and settings entry", async () => {
+  mockUseNavs.mockReturnValue([
+    { title: "Dashboard", url: "/dashboard" },
+    {
+      title: "Infrastructure",
+      items: [
+        { title: "Servers", url: "/dashboard/servers" },
+        { title: "Nodes", url: "/dashboard/nodes" },
+        { title: "Subscribe", url: "/dashboard/subscribe" },
+      ],
+    },
+    {
+      title: "Users",
+      items: [
+        { title: "Users", url: "/dashboard/user" },
+        { title: "Tickets", url: "/dashboard/ticket" },
+      ],
+    },
+    {
+      title: "Commerce",
+      items: [
+        { title: "Products", url: "/dashboard/product" },
+        { title: "Orders", url: "/dashboard/order" },
+      ],
+    },
+  ]);
+
+  render(
+    <SidebarProvider defaultOpen>
+      <SidebarLeft />
+    </SidebarProvider>
+  );
+
+  // Group 1: 4 direct flat items
+  expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Network" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Ticket Inbox" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Users 360°" })).toBeTruthy();
+
+  // Group 2: 2 collapsed-by-default hub buttons
+  const commerceHub = screen.getByRole("button", {
+    name: "Products & Orders",
+  });
+  const auditHub = screen.getByRole("button", { name: "Ops & Audit" });
+  expect(commerceHub.getAttribute("aria-expanded")).toBe("false");
+  expect(auditHub.getAttribute("aria-expanded")).toBe("false");
+
+  // Expanding commerce hub reveals sub-route links
+  fireEvent.click(commerceHub);
+  expect(commerceHub.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("link", { name: "Products" })).toBeTruthy();
+
+  // Pinned Settings Center entry
+  expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
 });

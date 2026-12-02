@@ -54,6 +54,19 @@
   },
   "customerContext": "客户上下文",
   "selectTicketContextHint": "选择工单后在此实时查看用户账户与订阅流量。",
-  "openUser360": "进入用户 360°",
-  "noSubscriptions": "暂无有效订阅"
+  "openUser360": "360° 详情 →",
+  "noSubscriptions": "暂无有效订阅",
+  "inboxHint": "左选单 · 中对话 · 右一键重置流量",
+  "markResolved": "标记已解决",
+  "userProfile": "用户档案",
+  "resetTraffic": "一键重置该用户流量",
+  "resetTrafficConfirm": "确定要将该用户当前订阅的已用流量清零吗？",
+  "resetTrafficSuccess": "已重置该用户当前订阅流量",
+  "copySubscribeLink": "复制订阅链接",
+  "copySubscribeSuccess": "已复制用户订阅链接",
+  "copySubscribeFailed": "未能复制订阅链接",
+  "planLabel": "套餐",
+  "trafficLabel": "流量",
+  "expireLabel": "到期",
+  "permanent": "永久有效"
 }

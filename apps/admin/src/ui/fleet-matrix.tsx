@@ -95,7 +95,7 @@ function sortNodesForRegion(nodes: FleetMatrixNode[]) {
 
 function getStatusBarClass(status: FleetNodeStatus) {
   if (status === "offline") {
-    return "admin-offline-pulse bg-red-500 hover:bg-red-600 dark:bg-red-400";
+    return "v2-offline-pulse bg-red-500 hover:bg-red-600 dark:bg-red-400";
   }
   if (status === "warn") {
     return "bg-amber-500 hover:bg-amber-600 dark:bg-amber-400";
@@ -234,12 +234,7 @@ export function FleetMatrix({
         >
           <button
             aria-selected={mode === "region"}
-            className={cn(
-              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
-              mode === "region"
-                ? "border-border bg-card text-foreground shadow-2xs"
-                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-            )}
+            className={cn("v2-pill-filter", mode === "region" && "is-active")}
             onClick={() => setMode("region")}
             role="tab"
             type="button"
@@ -248,29 +243,19 @@ export function FleetMatrix({
           </button>
           <button
             aria-selected={mode === "heatmap"}
-            className={cn(
-              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
-              mode === "heatmap"
-                ? "border-border bg-card text-foreground shadow-2xs"
-                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-            )}
+            className={cn("v2-pill-filter", mode === "heatmap" && "is-active")}
             onClick={() => setMode("heatmap")}
             role="tab"
             type="button"
           >
             <span>{labels.heatmapMode}</span>
-            <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            <span className="font-mono text-[10.5px] tabular-nums opacity-70">
               {summary.total}
             </span>
           </button>
           <button
             aria-selected={mode === "anomaly"}
-            className={cn(
-              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
-              mode === "anomaly"
-                ? "border-border bg-card text-foreground shadow-2xs"
-                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-            )}
+            className={cn("v2-pill-filter", mode === "anomaly" && "is-active")}
             onClick={() => setMode("anomaly")}
             role="tab"
             type="button"
@@ -281,7 +266,7 @@ export function FleetMatrix({
                 "font-mono font-semibold text-[10.5px] tabular-nums",
                 summary.anomalyCount > 0
                   ? "text-red-600 dark:text-red-400"
-                  : "text-muted-foreground"
+                  : "opacity-70"
               )}
             >
               {summary.anomalyCount}
@@ -526,7 +511,7 @@ export function FleetMatrix({
       {/* Floating Frosted Glass Telemetry Tooltip */}
       {tooltip ? (
         <div
-          className="-translate-x-1/2 -translate-y-full pointer-events-none absolute z-30 w-[216px] rounded-md border border-border bg-popover/95 px-2.5 py-2 text-popover-foreground shadow-lg backdrop-blur-md"
+          className="v2-glass-tooltip -translate-x-1/2 -translate-y-full pointer-events-none absolute z-30 w-[216px] px-2.5 py-2 text-popover-foreground"
           style={{
             left: tooltip.x,
             top: Math.max(8, tooltip.y - 8),

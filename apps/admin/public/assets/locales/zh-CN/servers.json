@@ -263,6 +263,30 @@
   "inspector": {
     "title": "节点实时检查器",
     "telemetry": "实时资源遥测",
-    "properties": "接入与协议详情"
+    "properties": "接入与协议详情",
+    "loadPulse": "资源负载脉动",
+    "copyDeploy": "复制对接命令",
+    "fullEdit": "完整编辑 →"
+  },
+  "workbench": {
+    "network": "网络",
+    "tabServers": "服务器",
+    "tabNodes": "节点路由",
+    "tabSubscribe": "订阅配置",
+    "tabMultiplier": "动态倍率",
+    "searchPlaceholder": "搜索节点、地区或 IP...",
+    "clearFilter": "清空筛选 ✕",
+    "emptyTitle": "未找到匹配的服务器",
+    "emptyHint": "尝试更换关键词或清空当前筛选条件",
+    "resetFilter": "清空筛选条件",
+    "selectedCount": "已选 {{count}} 台",
+    "batchDelete": "批量删除",
+    "batchDeleteBlocked": "选中服务器包含仍被节点引用的实例，已自动跳过",
+    "colNodeIp": "节点 / IP",
+    "colProtocol": "协议",
+    "colStatus": "状态",
+    "colOnline": "在线",
+    "newServer": "+ 新建服务器",
+    "multiplierSubtitle": "不同高峰时段按策略自动缩放用户流量计费比例"
   }
 }

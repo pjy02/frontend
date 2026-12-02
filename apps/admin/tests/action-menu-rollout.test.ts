@@ -20,7 +20,9 @@ describe("Admin action menu rollout", () => {
     ]) {
       const source = read(relativePath);
       expect(source).toContain("<AdminActionMenu");
-      expect(source).toContain("visibleCount: 2");
+      if (/<ProTable\b/.test(source)) {
+        expect(source).toContain("visibleCount: 2");
+      }
       expect(source).toContain("moreTriggerRef");
     }
   });

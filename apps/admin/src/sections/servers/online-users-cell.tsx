@@ -108,14 +108,19 @@ export default function OnlineUsersCell({
   const { t } = useTranslation("servers");
   const [open, setOpen] = useState(false);
 
+  const onlineCount = Array.isArray(status?.online)
+    ? status.online.length
+    : Number(status?.online ?? 0);
+  const onlineList = Array.isArray(status?.online) ? status.online : [];
+
   return (
     <WorkspaceDialog onOpenChange={setOpen} open={open}>
       <WorkspaceDialogTrigger asChild>
         <button
-          className="flex items-center gap-2 bg-transparent p-0 text-muted-foreground text-sm hover:text-foreground"
+          className="flex items-center gap-1.5 bg-transparent p-0 font-mono text-[11.5px] text-muted-foreground tabular-nums hover:text-foreground"
           type="button"
         >
-          <Users className="h-4 w-4" /> {status?.online?.length ?? 0}
+          <Users className="size-3.5" /> {onlineCount}
         </button>
       </WorkspaceDialogTrigger>
       <WorkspaceDialogContent size="xl">
@@ -215,8 +220,8 @@ export default function OnlineUsersCell({
             ]}
             header={{ hidden: true }}
             request={async () => ({
-              list: status?.online || [],
-              total: status?.online?.length || 0,
+              list: onlineList,
+              total: onlineList.length,
             })}
           />
         </WorkspaceDialogBody>

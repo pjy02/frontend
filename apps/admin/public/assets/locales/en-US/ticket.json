@@ -54,6 +54,19 @@
   },
   "customerContext": "Customer Context",
   "selectTicketContextHint": "Customer account & active subscriptions appear here.",
-  "openUser360": "Open User 360°",
-  "noSubscriptions": "No active subscriptions"
+  "openUser360": "360° Profile →",
+  "noSubscriptions": "No active subscriptions",
+  "inboxHint": "Select left · Reply center · Reset traffic right",
+  "markResolved": "Mark resolved",
+  "userProfile": "Customer Profile",
+  "resetTraffic": "Reset User Traffic",
+  "resetTrafficConfirm": "Reset used traffic to 0 for this user's active subscription?",
+  "resetTrafficSuccess": "User subscription traffic has been reset",
+  "copySubscribeLink": "Copy Subscription Link",
+  "copySubscribeSuccess": "Subscription link copied",
+  "copySubscribeFailed": "Could not copy subscription link",
+  "planLabel": "Plan",
+  "trafficLabel": "Traffic",
+  "expireLabel": "Expires",
+  "permanent": "Permanent"
 }

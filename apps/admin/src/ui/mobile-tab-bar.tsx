@@ -13,7 +13,7 @@ interface MobileTabItem {
 
 /**
  * Sticky bottom navigation bar shown exclusively on mobile viewports (< md).
- * Gives thumb-friendly access to the 4 core operational hubs without opening the drawer.
+ * Matches the 4-tab mobile shell from PPanel Admin V2 Prototype.
  */
 export function MobileTabBar() {
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -23,14 +23,14 @@ export function MobileTabBar() {
     {
       key: "overview",
       to: "/dashboard",
-      label: t("Dashboard", "Dashboard"),
+      label: t("Mobile Overview", "Overview"),
       icon: LayoutGrid,
       match: (path) => path === "/dashboard" || path === "/dashboard/",
     },
     {
       key: "network",
       to: "/dashboard/servers",
-      label: t("Server Management", "Servers"),
+      label: t("Mobile Network", "Network"),
       icon: Server,
       match: (path) =>
         path.startsWith("/dashboard/servers") ||
@@ -40,14 +40,14 @@ export function MobileTabBar() {
     {
       key: "tickets",
       to: "/dashboard/ticket",
-      label: t("Ticket Management", "Tickets"),
+      label: t("Mobile Tickets", "Tickets"),
       icon: MessageSquareMore,
       match: (path) => path.startsWith("/dashboard/ticket"),
     },
     {
       key: "users",
       to: "/dashboard/user",
-      label: t("User Management", "Users"),
+      label: t("Mobile Users", "Users"),
       icon: Users,
       match: (path) => path.startsWith("/dashboard/user"),
     },
@@ -56,7 +56,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="admin-mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-border border-t bg-card/95 backdrop-blur-md md:hidden"
+      className="admin-mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid h-[52px] grid-cols-4 border-border border-t bg-[var(--admin-glass)] backdrop-blur-md md:hidden"
     >
       {tabs.map((tab) => {
         const active = tab.match(pathname);
@@ -65,9 +65,9 @@ export function MobileTabBar() {
           <Link
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 py-2 font-medium text-[10.5px] transition-colors",
+              "v2-press relative flex flex-col items-center justify-center gap-0.5 font-medium text-[10.5px] transition-colors",
               active
-                ? "text-[var(--admin-brand-fg)]"
+                ? "font-semibold text-[var(--admin-brand-fg)]"
                 : "text-muted-foreground hover:text-foreground"
             )}
             key={tab.key}
@@ -79,7 +79,7 @@ export function MobileTabBar() {
                 className="absolute top-0 h-[2px] w-7 rounded-full bg-[var(--admin-brand)]"
               />
             ) : null}
-            <Icon className="size-[17px]" strokeWidth={active ? 1.9 : 1.5} />
+            <Icon className="size-[16px]" strokeWidth={active ? 1.9 : 1.5} />
             <span className="max-w-[72px] truncate leading-tight">
               {tab.label}
             </span>
