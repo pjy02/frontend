@@ -115,7 +115,11 @@ export function FormNavigationGuard(props: {
   return router ? <RouteBlocker {...props} /> : null;
 }
 
-export type FormLeaveGuard = (() => Promise<boolean>) & { cancel: () => void };
+export type FormLeaveGuard = (() => Promise<boolean>) & {
+  cancel: () => void;
+  discard: () => void;
+  isDirty: () => boolean;
+};
 
 export function useFormSafety<T extends FieldValues>({
   form,
@@ -469,6 +473,11 @@ export function useFormSafety<T extends FieldValues>({
           discardOnReopen.current = false;
           setDeparting(false);
         },
+        discard: () => {
+          discardOnReopen.current = true;
+          setDeparting(true);
+        },
+        isDirty: () => dirty || (open && busy),
       }
     ) as FormLeaveGuard,
     requestOpenChange,

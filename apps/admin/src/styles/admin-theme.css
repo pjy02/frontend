@@ -1063,6 +1063,24 @@ html.admin-console
   animation-fill-mode: both;
 }
 
+html.admin-console [data-slot="dialog-overlay"],
+html.admin-console [data-slot="sheet-overlay"] {
+  z-index: 50;
+}
+
+html.admin-console [data-slot="dialog-content"],
+html.admin-console [data-slot="sheet-content"] {
+  z-index: 51;
+}
+
+html.admin-console [data-slot="alert-dialog-overlay"] {
+  z-index: 70;
+}
+
+html.admin-console [data-slot="alert-dialog-content"] {
+  z-index: 71;
+}
+
 html.admin-console
   :where([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
   backdrop-filter: blur(3px);
@@ -1072,6 +1090,15 @@ html.admin-console
 html.admin-console.dark
   :where([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
   background: rgb(5 6 10 / 62%);
+}
+
+html.admin-console
+  :where(
+    [data-slot="dialog-overlay"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="sheet-overlay"]
+  )[data-state="closed"] {
+  pointer-events: none !important;
 }
 
 html.admin-console

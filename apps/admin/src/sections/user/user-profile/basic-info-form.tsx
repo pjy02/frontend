@@ -50,15 +50,16 @@ type BasicInfoValues = z.infer<typeof basicInfoSchema>;
 
 function initialUserValues(user: API.User): BasicInfoValues {
   return {
-    avatar: user.avatar,
+    avatar: user.avatar ?? "",
     balance: user.balance,
     commission: user.commission,
     gift_amount: user.gift_amount,
-    refer_code: user.refer_code,
+    refer_code: user.refer_code ?? "",
     referer_id: user.referer_id,
     referral_percentage: user.referral_percentage,
     only_first_purchase: user.only_first_purchase,
     is_admin: user.is_admin,
+    password: "",
     enable: user.enable,
   };
 }
@@ -116,17 +117,19 @@ export function BasicInfoForm({
     if (saveInFlight.current) return;
     saveInFlight.current = true;
     try {
+      const { password, ...restData } = data;
       await updateUserBasicInfo(
         buildBasicInfoUpdate(
           {
             user_id: user.id,
             telegram: user.telegram,
-            ...data,
+            ...restData,
+            ...(password ? { password } : {}),
           },
           form.formState.defaultValues ?? {}
         )
       );
-      form.reset(data);
+      form.reset({ ...restData, password: "" });
       toast.success(t("updateSuccess", "Updated successfully"));
       await safety.synchronize(refetch);
     } finally {

@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   WalletCards,
 } from "lucide-react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -85,18 +85,55 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
 
   const leaveGuards = useRef(new Map<string, FormLeaveGuard>());
   const leaving = useRef(false);
+  const [hasDirtyForm, setHasDirtyForm] = useState(false);
+
+  const syncDirtyState = useCallback(() => {
+    const next = [...leaveGuards.current.values()].some((guard) =>
+      guard.isDirty()
+    );
+    setHasDirtyForm((current) => (current === next ? current : next));
+  }, []);
+
+  const registerBasicGuard = useCallback(
+    (guard: FormLeaveGuard | null) => {
+      if (guard) leaveGuards.current.set("basic", guard);
+      else leaveGuards.current.delete("basic");
+      syncDirtyState();
+    },
+    [syncDirtyState]
+  );
+
+  const registerNotifyGuard = useCallback(
+    (guard: FormLeaveGuard | null) => {
+      if (guard) leaveGuards.current.set("notify", guard);
+      else leaveGuards.current.delete("notify");
+      syncDirtyState();
+    },
+    [syncDirtyState]
+  );
+
+  const registerAuthGuard = useCallback(
+    (guard: FormLeaveGuard | null) => {
+      if (guard) leaveGuards.current.set("auth", guard);
+      else leaveGuards.current.delete("auth");
+      syncDirtyState();
+    },
+    [syncDirtyState]
+  );
 
   const confirmLeave = async () => {
     if (leaving.current) return false;
     leaving.current = true;
     const guards = [...leaveGuards.current.values()];
+    const dirtyGuards = guards.filter((guard) => guard.isDirty());
     try {
-      for (const guard of guards) {
-        if (!(await guard())) {
-          for (const previous of guards) previous.cancel();
-          return false;
-        }
+      if (dirtyGuards.length === 0) return true;
+      const [primary, ...rest] = dirtyGuards;
+      if (!(await primary!())) {
+        for (const guard of guards) guard.cancel();
+        return false;
       }
+      for (const guard of rest) guard.discard();
       return true;
     } finally {
       leaving.current = false;
@@ -300,7 +337,7 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
 
   return (
     <div className="v2-workspace v2-drill-enter">
-      <FormNavigationGuard confirm={confirmLeave} dirty />
+      <FormNavigationGuard confirm={confirmLeave} dirty={hasDirtyForm} />
 
       {/* Prototype Sticky Glass ViewBar */}
       <header className="v2-viewbar">
@@ -676,10 +713,7 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
             >
               <div className="mx-auto max-w-3xl">
                 <BasicInfoForm
-                  onLeaveGuardChange={(guard) => {
-                    if (guard) leaveGuards.current.set("basic", guard);
-                    else leaveGuards.current.delete("basic");
-                  }}
+                  onLeaveGuardChange={registerBasicGuard}
                   open
                   refetch={refetchAll}
                   user={user}
@@ -704,10 +738,7 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
             >
               <div className="mx-auto max-w-3xl">
                 <NotifySettingsForm
-                  onLeaveGuardChange={(guard) => {
-                    if (guard) leaveGuards.current.set("notify", guard);
-                    else leaveGuards.current.delete("notify");
-                  }}
+                  onLeaveGuardChange={registerNotifyGuard}
                   open
                   refetch={refetchAll}
                   user={user}
@@ -723,10 +754,7 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
             >
               <div className="mx-auto max-w-3xl">
                 <AuthMethodsForm
-                  onLeaveGuardChange={(guard) => {
-                    if (guard) leaveGuards.current.set("auth", guard);
-                    else leaveGuards.current.delete("auth");
-                  }}
+                  onLeaveGuardChange={registerAuthGuard}
                   open
                   refetch={refetchAll}
                   user={user}
