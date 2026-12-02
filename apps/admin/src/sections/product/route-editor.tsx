@@ -87,39 +87,41 @@ export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
   }
 
   return (
-    <SubscribeForm<API.SubscribeItem>
-      backLabel={backTitle}
-      initialValues={product}
-      loading={saving}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) return close();
-      }}
-      onSubmit={async (values) => {
-        setSaving(true);
-        try {
-          if (product) {
-            await updateSubscribe({
-              ...product,
-              ...values,
-            } as API.UpdateSubscribeRequest);
-            toast.success(t("updateSuccess"));
-          } else {
-            await createSubscribe({
-              ...values,
-              show: false,
-              sell: false,
-            } as unknown as API.CreateSubscribeRequest);
-            toast.success(t("createSuccess"));
+    <div className="v2-drill-enter flex min-w-0 flex-1 flex-col">
+      <SubscribeForm<API.SubscribeItem>
+        backLabel={backTitle}
+        initialValues={product}
+        loading={saving}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) return close();
+        }}
+        onSubmit={async (values) => {
+          setSaving(true);
+          try {
+            if (product) {
+              await updateSubscribe({
+                ...product,
+                ...values,
+              } as API.UpdateSubscribeRequest);
+              toast.success(t("updateSuccess"));
+            } else {
+              await createSubscribe({
+                ...values,
+                show: false,
+                sell: false,
+              } as unknown as API.CreateSubscribeRequest);
+              toast.success(t("createSuccess"));
+            }
+            await fetchSubscribes();
+            return true;
+          } finally {
+            setSaving(false);
           }
-          await fetchSubscribes();
-          return true;
-        } finally {
-          setSaving(false);
-        }
-      }}
-      open
-      presentation="page"
-      title={fallbackTitle}
-    />
+        }}
+        open
+        presentation="page"
+        title={fallbackTitle}
+      />
+    </div>
   );
 }

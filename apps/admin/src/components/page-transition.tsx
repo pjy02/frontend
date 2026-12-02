@@ -56,13 +56,13 @@ export function AdminPageTransition({
       [
         {
           opacity: 0,
-          transform: `translateY(${presets.navigation.distance}px)`,
+          transform: `translate3d(0, ${Math.max(8, presets.navigation.distance)}px, 0) scale(0.996)`,
         },
         { opacity: 1, transform: "none" },
       ],
       {
         duration: presets.navigation.durationMs,
-        easing: `cubic-bezier(${presets.navigation.transition.ease.join(",")})`,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         fill: "none",
       }
     );

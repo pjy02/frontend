@@ -15,9 +15,9 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-  min-height: calc(100svh - 3.5rem);
+  min-height: calc(100svh - 2.75rem);
   margin: calc(-1 * var(--admin-canvas-py, 1.25rem))
-    calc(-1 * var(--admin-canvas-px, 1.5rem)) 0;
+    calc(-1 * var(--admin-canvas-px, 1.5rem));
   width: auto;
 }
 
@@ -47,7 +47,8 @@
 
 @media (max-width: 767px) {
   .v2-viewbar {
-    top: 2.75rem;
+    position: relative;
+    top: auto;
   }
 }
 
@@ -308,6 +309,22 @@ html.admin-console [data-ui-button]:not(:disabled):active,
   animation: v2ViewEnter 220ms var(--v2-ease-spring) both;
 }
 
+/* (1b) Workspace Drill-In Transition (List -> Full Editor / 360° Detail) */
+@keyframes v2DrillEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.v2-drill-enter {
+  animation: v2DrillEnter 280ms var(--v2-ease-spring) both;
+}
+
 /* (2) Staggered Table / List Row Entrance */
 @keyframes v2RowEnter {
   from {
@@ -343,7 +360,7 @@ html.admin-console [data-ui-button]:not(:disabled):active,
 
 /* (4) Inline Spring Slide-Over Inspector (Desktop side-by-side squeeze, no dim backdrop) */
 .v2-inspector {
-  width: 300px;
+  width: 320px;
   margin-right: 0;
   flex-shrink: 0;
   border-left: 1px solid var(--border);
@@ -361,7 +378,7 @@ html.admin-console [data-ui-button]:not(:disabled):active,
 
 .v2-inspector.is-closed {
   transform: translateX(104%);
-  margin-right: -300px;
+  margin-right: -320px;
   opacity: 0;
   pointer-events: none;
 }
@@ -512,6 +529,7 @@ html.admin-console [data-ui-button]:not(:disabled):active,
 /* (10) Reduced Motion Accessibility Override */
 @media (prefers-reduced-motion: reduce) {
   .v2-view-enter,
+  .v2-drill-enter,
   .v2-row-enter,
   .v2-bar-anim,
   .v2-msg-bubble,

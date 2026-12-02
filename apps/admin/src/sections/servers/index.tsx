@@ -105,6 +105,7 @@ export default function Servers({ actionRef }: ServersProps) {
     queryKey: ["serverWorkbenchInventory"],
     queryFn: ({ signal }) => readServerInventory({ refresh: true, signal }),
     staleTime: 15_000,
+    refetchInterval: inspectorOpen ? 15_000 : false,
   });
 
   const servers = inventoryQuery.data ?? [];
@@ -265,7 +266,7 @@ export default function Servers({ actionRef }: ServersProps) {
   const hasFilter = statusFilter !== "all" || Boolean(searchText.trim());
 
   return (
-    <div className="v2-workspace v2-view-enter">
+    <div className="v2-workspace v2-view-enter md:h-[calc(100svh-1rem)] md:overflow-hidden">
       {/* Prototype 4-in-1 Network ViewBar */}
       <NetworkViewBar
         actions={

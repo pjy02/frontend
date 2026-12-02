@@ -1288,8 +1288,11 @@ export default function Statistics() {
       />
 
       {/* Flush Middle Split: Left Traffic Ranking (1.48fr) + Right Alerts & Action Queue (1fr) */}
-      <div className="grid flex-1 grid-cols-1 divide-y divide-border border-border border-b xl:grid-cols-[1.48fr_1fr] xl:divide-x xl:divide-y-0">
-        <div className="min-w-0" data-dashboard-module="trafficRanking">
+      <div className="grid flex-1 grid-cols-1 divide-y divide-border xl:grid-cols-[1.48fr_1fr] xl:divide-x xl:divide-y-0">
+        <div
+          className="flex min-w-0 flex-col"
+          data-dashboard-module="trafficRanking"
+        >
           {modules.trafficRanking}
         </div>
         <AlertsQueuePanel
@@ -1299,8 +1302,8 @@ export default function Statistics() {
         />
       </div>
 
-      {/* Low-Profile Commercial & System Footer Strip (Prototype .v2-rev-popover) */}
-      <footer className="flex min-h-9 flex-wrap items-center justify-between gap-3 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-1.5 text-[11.5px]">
+      {/* Low-Profile Commercial & System Footer Strip (Pinned flush to bottom of canvas) */}
+      <footer className="mt-auto flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-3 border-border border-t bg-[var(--admin-surface-subtle)] px-4 py-1.5 text-[11.5px]">
         <div className="flex flex-wrap items-center gap-4">
           <div className="v2-rev-wrap inline-flex items-center">
             <button
@@ -2569,7 +2572,7 @@ function TrafficRanking({
                     aria-hidden="true"
                     className="hidden grid-cols-[minmax(0,1fr)_28px] items-center gap-2 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-1.5 font-medium text-[10.5px] text-muted-foreground md:grid"
                   >
-                    <div className="grid grid-cols-[22px_minmax(0,1fr)_84px_76px_44px_128px] items-center gap-x-2.5 px-1">
+                    <div className="grid grid-cols-[22px_minmax(0,1fr)_76px_96px_42px_132px] items-center gap-x-3 px-1">
                       <span>#</span>
                       <span>
                         {trafficType === "users"
@@ -2650,12 +2653,27 @@ function GrowthChip({
   // More/less traffic is a trend, not a service success/failure signal.
   const tone: StatusChipTone = value > 0 ? "info" : "neutral";
   const TrendIcon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : null;
-  const label = `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+  const sign = value > 0 ? "+" : "";
+  const abs = Math.abs(value);
+  const fullLabel = `${sign}${value.toFixed(1)}%`;
+  const compactLabel =
+    abs >= 10_000
+      ? `${sign}${(value / 1000).toFixed(0)}k%`
+      : abs >= 1000
+        ? `${sign}${(value / 1000).toFixed(1)}k%`
+        : fullLabel;
   return (
-    <StatusChip dot={false} tone={tone}>
+    <StatusChip
+      className="max-w-full truncate px-1.5 text-[10.5px]"
+      dot={false}
+      title={fullLabel}
+      tone={tone}
+    >
       <span className="sr-only">{t("overview.growth", "Growth")}: </span>
-      {TrendIcon ? <TrendIcon aria-hidden="true" className="size-3" /> : null}
-      {label}
+      {TrendIcon ? (
+        <TrendIcon aria-hidden="true" className="size-2.5 shrink-0" />
+      ) : null}
+      <span className="truncate">{compactLabel}</span>
     </StatusChip>
   );
 }
@@ -2880,7 +2898,7 @@ export function TrafficRankingRow({
             ref={detailTrigger}
             type="button"
           >
-            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_84px_76px_44px_128px]">
+            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_76px_96px_42px_132px] md:gap-x-3">
               <span
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",

@@ -100,43 +100,48 @@ export default function ServerInstall({ server, trigger }: Props) {
         )}
       </WorkspaceDialogTrigger>
 
-      <WorkspaceDialogContent size="md">
+      <WorkspaceDialogContent size="sm">
         <WorkspaceDialogHeader>
-          <WorkspaceDialogTitle>
+          <WorkspaceDialogTitle className="truncate">
             {t("oneClickInstall", "One-click Install")}
           </WorkspaceDialogTitle>
-          <WorkspaceDialogDescription>
-            {server.name} · {server.address}
+          <WorkspaceDialogDescription className="truncate font-mono text-xs">
+            #{server.id} · {server.name}
+            {server.address ? ` · ${server.address}` : ""}
           </WorkspaceDialogDescription>
         </WorkspaceDialogHeader>
 
         <WorkspaceDialogBody className="space-y-4">
           <ReadBoundary query={readQuery}>
-            {!cfgResp?.node_secret && (
-              <p className="text-muted-foreground text-sm" role="status">
-                {t(
-                  "installConfigurationMissing",
-                  "Set the global node secret in Node configuration before copying an installation command."
-                )}
-              </p>
-            )}
-            <div className="space-y-2">
-              <Label>{t("apiHost", "API Host")}</Label>
-              <div className="flex items-center gap-2">
+            <div className="space-y-4">
+              {!cfgResp?.node_secret && (
+                <p
+                  className="rounded-md border border-amber-500/30 bg-[var(--admin-amber-soft)] px-3 py-2 text-[12px] text-[var(--admin-warning)]"
+                  role="status"
+                >
+                  {t(
+                    "installConfigurationMissing",
+                    "Set the global node secret in Node configuration before copying an installation command."
+                  )}
+                </p>
+              )}
+              <div className="space-y-1.5">
+                <Label className="text-xs">{t("apiHost", "API Host")}</Label>
                 <Input
+                  className="h-8 font-mono text-xs"
                   onChange={onDomainChange}
                   placeholder={t("apiHostPlaceholder", "http(s)://example.com")}
                   value={domain}
                 />
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label>{t("installCommand", "Install command")}</Label>
-              <div className="flex flex-col gap-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">
+                  {t("installCommand", "Install command")}
+                </Label>
                 <textarea
                   aria-label={t("installCommand", "Install command")}
-                  className="min-h-32 w-full resize-none rounded-xl border bg-muted/35 p-4 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
+                  className="min-h-28 w-full resize-none break-all rounded-lg border border-border bg-[var(--admin-term-bg)] p-3 font-mono text-[11.5px] text-[var(--admin-term-fg)] leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
                   readOnly
                   value={installCommand}
                 />

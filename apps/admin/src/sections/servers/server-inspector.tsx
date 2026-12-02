@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@workspace/ui/lib/utils";
 import { getSystemNodeConfig } from "@workspace/ui/services/admin/admin";
-import { Check, Copy, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Terminal, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { RadialGauge } from "@/ui/radial-gauge";
@@ -15,13 +16,29 @@ export interface ServerInspectorProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// Real per-server CPU sample ring buffer accumulated across live telemetry refreshes
+const MAX_TELEMETRY_SAMPLES = 12;
+const serverCpuSamples = new Map<number, number[]>();
+
+function recordServerSample(serverId: number, cpu: number): number[] {
+  const prev = serverCpuSamples.get(serverId) ?? [];
+  const rounded = Number(cpu.toFixed(1));
+  if (prev.length === 0 || prev.at(-1) !== rounded) {
+    const next = [...prev, rounded].slice(-MAX_TELEMETRY_SAMPLES);
+    serverCpuSamples.set(serverId, next);
+    return next;
+  }
+  return prev;
+}
+
 export function ServerInspector({
   server,
   open,
   onOpenChange,
 }: ServerInspectorProps) {
   const { t } = useTranslation("servers");
-  const [copied, setCopied] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedAddr, setCopiedAddr] = useState(false);
 
   const { data: nodeConfig } = useQuery({
     queryKey: ["getSystemNodeConfig"],
@@ -53,18 +70,7 @@ export function ServerInspector({
   const isHighLoad = isOnline && (cpu >= 85 || mem >= 90);
   const enabledProtocols = (server?.protocols || []).filter((p) => p.enable);
 
-  const loadPulsePoints = useMemo(() => {
-    if (!isOnline) return [0, 0, 0, 0, 0, 0];
-    const base = Math.max(8, cpu);
-    return [
-      Math.max(4, base * 0.68),
-      Math.max(4, base * 0.82),
-      Math.max(4, base * 0.75),
-      Math.max(4, base * 0.94),
-      Math.max(4, base * 0.86),
-      base,
-    ];
-  }, [cpu, isOnline]);
+  const liveSamples = server ? recordServerSample(server.id, cpu) : [];
 
   const origin =
     typeof window !== "undefined" ? window.location.origin : "https://panel";
@@ -77,9 +83,21 @@ export function ServerInspector({
     if (!installCmd) return;
     try {
       await navigator.clipboard.writeText(installCmd);
-      setCopied(true);
+      setCopiedCmd(true);
       toast.success(t("copySuccess", "Copied successfully"));
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopiedCmd(false), 1800);
+    } catch {
+      toast.error(t("copyFailed", "Copy failed"));
+    }
+  };
+
+  const handleCopyAddress = async () => {
+    if (!server?.address) return;
+    try {
+      await navigator.clipboard.writeText(server.address);
+      setCopiedAddr(true);
+      toast.success(t("copySuccess", "Copied successfully"));
+      setTimeout(() => setCopiedAddr(false), 1500);
     } catch {
       toast.error(t("copyFailed", "Copy failed"));
     }
@@ -101,7 +119,7 @@ export function ServerInspector({
           label: t("online", "Online"),
           softBg: "bg-[var(--admin-green-soft)]",
           text: "text-[var(--admin-success)]",
-          dot: "bg-[var(--admin-status-success-fg)]",
+          dot: "v2-sonar-dot",
         }
       : {
           label: t("offline", "Offline"),
@@ -110,10 +128,46 @@ export function ServerInspector({
           dot: "v2-offline-pulse bg-[var(--admin-status-danger-fg)]",
         };
 
+  const resourceBars = [
+    {
+      key: "cpu",
+      label: t("cpu", "CPU"),
+      value: cpu,
+      color:
+        cpu >= 85
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : cpu >= 65
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-brand)]",
+    },
+    {
+      key: "mem",
+      label: t("memory", "Memory"),
+      value: mem,
+      color:
+        mem >= 90
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : mem >= 75
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-brand)]",
+    },
+    {
+      key: "disk",
+      label: t("disk", "Disk"),
+      value: disk,
+      color:
+        disk >= 90
+          ? "bg-[var(--admin-status-danger-fg)]"
+          : disk >= 80
+            ? "bg-[var(--admin-status-warning-fg)]"
+            : "bg-[var(--admin-status-success-fg)]",
+    },
+  ];
+
   const bodyContent = server ? (
     <>
-      {/* Header */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-border border-b px-3.5">
+      {/* Sticky Header */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-border border-b px-3.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
             #{server.id}
@@ -124,7 +178,7 @@ export function ServerInspector({
         </div>
         <button
           aria-label={t("close", "Close")}
-          className="v2-btn-ghost size-6 justify-center p-0"
+          className="v2-btn-ghost size-6 shrink-0 justify-center p-0"
           onClick={() => onOpenChange(false)}
           type="button"
         >
@@ -132,7 +186,7 @@ export function ServerInspector({
         </button>
       </div>
 
-      {/* Scrollable Telemetry Body */}
+      {/* Scrollable Rich Body */}
       <div className="v2-scroll flex-1 space-y-3 p-3.5">
         {/* Status & Online Users */}
         <div className="flex items-center justify-between text-[11.5px]">
@@ -158,119 +212,212 @@ export function ServerInspector({
         <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-border bg-[var(--admin-surface-subtle)] p-2">
           <RadialGauge
             label={t("cpu", "CPU")}
-            size={46}
+            size={48}
             strokeWidth={3.5}
             tone={cpu >= 85 ? "danger" : cpu >= 65 ? "warning" : "brand"}
             value={cpu}
           />
           <RadialGauge
             label={t("memory", "Memory")}
-            size={46}
+            size={48}
             strokeWidth={3.5}
             tone={mem >= 90 ? "danger" : mem >= 75 ? "warning" : "brand"}
             value={mem}
           />
           <RadialGauge
             label={t("disk", "Disk")}
-            size={46}
+            size={48}
             strokeWidth={3.5}
             tone={disk >= 90 ? "danger" : disk >= 80 ? "warning" : "success"}
             value={disk}
           />
         </div>
 
-        {/* Load Pulse Sparkline */}
-        <div className="rounded-lg border border-border bg-[var(--admin-surface-subtle)] p-2.5">
-          <div className="mb-1 flex items-center justify-between text-[10.5px]">
-            <span className="text-muted-foreground">
-              {t("inspector.loadPulse", "Resource Load Pulse")}
+        {/* Real Per-Server Resource Breakdown & Live Sampled Trend */}
+        <div className="space-y-2 rounded-lg border border-border bg-[var(--admin-surface-subtle)] p-2.5">
+          <div className="flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-foreground">
+              {t("inspector.resourceBreakdown", "Resource Breakdown")}
             </span>
-            <span className="font-medium font-mono text-foreground tabular-nums">
-              CPU {cpu.toFixed(1)}% · MEM {mem.toFixed(1)}%
+            <span className="font-mono text-[10px] text-muted-foreground">
+              {liveSamples.length >= 2
+                ? `${t("inspector.loadPulse", "Live Load Samples")} (${liveSamples.length})`
+                : t("inspector.samplingHint", "Live polling")}
             </span>
           </div>
-          <Sparkline
-            height={28}
-            points={loadPulsePoints}
-            tone={isHighLoad ? "warning" : isOnline ? "brand" : "danger"}
-            width={244}
-          />
+          <div className="space-y-1.5">
+            {resourceBars.map((bar) => (
+              <div
+                className="grid grid-cols-[36px_minmax(0,1fr)_40px] items-center gap-2 text-[10.5px]"
+                key={bar.key}
+              >
+                <span className="text-muted-foreground">{bar.label}</span>
+                <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-500",
+                      bar.color
+                    )}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, bar.value))}%`,
+                    }}
+                  />
+                </div>
+                <span className="text-right font-mono text-foreground tabular-nums">
+                  {bar.value.toFixed(1)}%
+                </span>
+              </div>
+            ))}
+          </div>
+          {liveSamples.length >= 2 ? (
+            <div className="border-border/80 border-t pt-2">
+              <Sparkline
+                height={24}
+                points={liveSamples}
+                tone={isHighLoad ? "warning" : isOnline ? "brand" : "danger"}
+                width={260}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Enabled Protocols Pills (Zero Clipping) */}
+        <div className="space-y-1.5 rounded-lg border border-border bg-[var(--admin-surface-subtle)] p-2.5">
+          <div className="flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-foreground">
+              {t("inspector.enabledProtocols", "Enabled Protocols")}
+            </span>
+            <span className="font-mono text-muted-foreground tabular-nums">
+              {enabledProtocols.length}
+            </span>
+          </div>
+          {enabledProtocols.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {enabledProtocols.map((p, idx) => (
+                <span
+                  className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10.5px] text-foreground"
+                  key={`${p.type}-${p.port}-${idx}`}
+                >
+                  <span>{p.type}</span>
+                  <span className="text-muted-foreground">:{p.port}</span>
+                  {p.ratio !== undefined && p.ratio !== 1 ? (
+                    <span className="text-[9.5px] text-[var(--admin-brand-fg)]">
+                      {p.ratio}x
+                    </span>
+                  ) : null}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[11px] text-muted-foreground">—</div>
+          )}
         </div>
 
         {/* Hairline Properties */}
-        <dl className="divide-y divide-border border-border border-t text-[11px]">
-          <div className="flex items-center justify-between gap-2 py-1.5">
+        <dl className="divide-y divide-border rounded-lg border border-border bg-card px-2.5 text-[11px]">
+          <div className="flex items-center justify-between gap-2 py-2">
             <dt className="shrink-0 text-muted-foreground">
               {t("address", "Address")}
             </dt>
-            <dd className="truncate font-mono text-foreground">
-              {server.address || "—"}
+            <dd className="flex min-w-0 items-center gap-1">
+              <span
+                className="truncate font-mono text-foreground"
+                title={server.address || ""}
+              >
+                {server.address || "—"}
+              </span>
+              {server.address ? (
+                <button
+                  aria-label={t("inspector.copyAddress", "Copy address")}
+                  className="v2-btn-ghost size-5 shrink-0 justify-center p-0"
+                  onClick={handleCopyAddress}
+                  title={t("inspector.copyAddress", "Copy address")}
+                  type="button"
+                >
+                  {copiedAddr ? (
+                    <Check className="size-3 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                </button>
+              ) : null}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-1.5">
+          <div className="flex items-center justify-between gap-2 py-2">
             <dt className="shrink-0 text-muted-foreground">
               {t("region", "Region")}
             </dt>
             <dd className="truncate text-foreground">{regionText}</dd>
           </div>
-          <div className="flex items-start justify-between gap-2 py-1.5">
-            <dt className="shrink-0 text-muted-foreground">
-              {t("protocols", "Protocols")}
-            </dt>
-            <dd className="truncate text-right font-mono text-[10.5px] text-foreground">
-              {enabledProtocols.length
-                ? enabledProtocols
-                    .map((p) => `${p.type} :${p.port}`)
-                    .join(" · ")
-                : "—"}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2 py-1.5">
+          <div className="flex items-center justify-between gap-2 py-2">
             <dt className="shrink-0 text-muted-foreground">
               {t("lastReported", "Last Reported")}
             </dt>
             <dd className="truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
               {server.last_reported_at
-                ? new Date(server.last_reported_at).toLocaleTimeString()
+                ? new Date(server.last_reported_at).toLocaleString()
                 : "—"}
             </dd>
           </div>
         </dl>
 
-        {/* Terminal Deploy Command Block */}
-        <div className="rounded-md bg-[var(--admin-term-bg)] px-2.5 py-2 font-mono text-[10px] text-[var(--admin-term-fg)]">
-          <div className="truncate" title={installCmd}>
-            {installCmd}
+        {/* Multi-line Terminal Deploy Command Block (Zero Truncation) */}
+        <div className="overflow-hidden rounded-lg border border-border">
+          <div className="flex items-center justify-between border-border border-b bg-[var(--admin-surface-subtle)] px-2.5 py-1.5 text-[10.5px]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+              <Terminal className="size-3 text-muted-foreground" />
+              <span>{t("inspector.deployCommand", "Deploy Command")}</span>
+            </span>
+            <button
+              className="v2-btn-ghost h-5 px-1.5 text-[10.5px]"
+              onClick={handleCopyInstall}
+              type="button"
+            >
+              {copiedCmd ? (
+                <>
+                  <Check className="size-3 text-emerald-500" />
+                  <span>{t("copied", "Copied")}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3" />
+                  <span>{t("copy", "Copy")}</span>
+                </>
+              )}
+            </button>
+          </div>
+          <div className="max-h-24 overflow-y-auto bg-[var(--admin-term-bg)] p-2.5 font-mono text-[10px] text-[var(--admin-term-fg)] leading-relaxed">
+            <code className="break-all">{installCmd}</code>
           </div>
         </div>
+      </div>
 
-        {/* 2-Col Prototype Action Buttons */}
-        <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-          <button
-            className="v2-btn-outline h-7 justify-center text-[11.5px]"
-            onClick={handleCopyInstall}
-            type="button"
-          >
-            {copied ? (
-              <>
-                <Check className="size-3 text-emerald-500" />
-                <span>{t("copied", "Copied")}</span>
-              </>
-            ) : (
-              <>
-                <Copy className="size-3" />
-                <span>{t("inspector.copyDeploy", "Copy Deploy Cmd")}</span>
-              </>
-            )}
-          </button>
-          <Link
-            className="v2-cta h-7 justify-center text-[11.5px]"
-            params={{ serverId: String(server.id) }}
-            to="/dashboard/servers/$serverId"
-          >
-            {t("inspector.fullEdit", "Full Edit →")}
-          </Link>
-        </div>
+      {/* Pinned Sticky Footer Action Bar (Zero Bottom Dead Space) */}
+      <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 border-border border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button
+          className="v2-btn-outline h-8 justify-center text-[11.5px]"
+          onClick={handleCopyInstall}
+          type="button"
+        >
+          {copiedCmd ? (
+            <>
+              <Check className="size-3 text-emerald-500" />
+              <span>{t("copied", "Copied")}</span>
+            </>
+          ) : (
+            <>
+              <Copy className="size-3" />
+              <span>{t("inspector.copyDeploy", "Copy Deploy Cmd")}</span>
+            </>
+          )}
+        </button>
+        <Link
+          className="v2-cta h-8 justify-center text-[11.5px]"
+          params={{ serverId: String(server.id) }}
+          to="/dashboard/servers/$serverId"
+        >
+          {t("inspector.fullEdit", "Full Edit →")}
+        </Link>
       </div>
     </>
   ) : null;
@@ -280,7 +427,7 @@ export function ServerInspector({
       {/* Desktop: Non-blocking Inline Spring Slide-Over Aside (Zero Dim Backdrop) */}
       <aside
         aria-hidden={!(open && server)}
-        aria-label={t("inspector.title", "Server Inspector")}
+        aria-label={t("inspector.title", "Node Details")}
         className={cn(
           "v2-inspector hidden lg:flex",
           !(open && server) && "is-closed"
@@ -289,21 +436,24 @@ export function ServerInspector({
         {bodyContent}
       </aside>
 
-      {/* Mobile: Responsive Bottom Sheet */}
-      {open && server ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            aria-label={t("close", "Close")}
-            className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-            onClick={() => onOpenChange(false)}
-            type="button"
-          />
-          <div className="v2-view-enter fixed inset-x-0 bottom-0 z-50 flex max-h-[82svh] flex-col overflow-hidden rounded-t-2xl border-border border-t bg-popover shadow-2xl">
-            <div className="mx-auto mt-2 mb-0.5 h-1 w-8 rounded-full bg-[var(--admin-border-strong)]" />
-            {bodyContent}
-          </div>
-        </div>
-      ) : null}
+      {/* Mobile: Portaled Responsive Bottom Sheet (escapes ancestor stacking contexts above MobileTabBar) */}
+      {open && server && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-50 lg:hidden">
+              <button
+                aria-label={t("close", "Close")}
+                className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+                onClick={() => onOpenChange(false)}
+                type="button"
+              />
+              <div className="v2-view-enter fixed inset-x-0 bottom-0 z-50 flex max-h-[85svh] flex-col overflow-hidden rounded-t-2xl border-border border-t bg-popover shadow-2xl">
+                <div className="mx-auto mt-2 mb-0.5 h-1 w-8 rounded-full bg-[var(--admin-border-strong)]" />
+                {bodyContent}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

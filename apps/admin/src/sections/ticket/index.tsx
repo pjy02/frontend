@@ -294,7 +294,7 @@ export default function Ticket() {
     (activeUserId ? `User #${activeUserId}` : "—");
 
   return (
-    <div className="v2-workspace v2-view-enter h-[calc(100svh-3.5rem)] overflow-hidden md:h-[calc(100svh-1rem)]">
+    <div className="v2-workspace v2-view-enter md:h-[calc(100svh-1rem)] md:overflow-hidden">
       {/* Prototype Sticky Glass ViewBar */}
       <header className="v2-viewbar">
         <div className="flex min-w-0 items-center gap-2 text-[12px]">

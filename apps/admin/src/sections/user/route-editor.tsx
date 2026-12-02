@@ -299,7 +299,7 @@ export function UserRouteEditor({ userId }: UserRouteEditorProps) {
   ];
 
   return (
-    <div className="v2-workspace v2-view-enter">
+    <div className="v2-workspace v2-drill-enter">
       <FormNavigationGuard confirm={confirmLeave} dirty />
 
       {/* Prototype Sticky Glass ViewBar */}

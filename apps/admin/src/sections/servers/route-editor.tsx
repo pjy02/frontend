@@ -115,54 +115,56 @@ export function ServerRouteEditor({ serverId }: ServerRouteEditorProps) {
   const isEditing = Boolean(server);
 
   return (
-    <ServerForm
-      backLabel={backTitle}
-      initialValues={server}
-      loading={saving}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) return close();
-      }}
-      onSubmit={async (values) => {
-        if (server && (loadFailed || loading)) return false;
-        setSaving(true);
-        try {
-          if (server) {
-            await updateServer({
-              id: server.id,
-              ...(values as unknown as Omit<API.UpdateServerRequest, "id">),
-            });
-            toast.success(t("updated", "Updated"));
-          } else {
-            await createServer(values as unknown as API.CreateServerRequest);
-            toast.success(t("created", "Created"));
+    <div className="v2-drill-enter flex min-w-0 flex-1 flex-col">
+      <ServerForm
+        backLabel={backTitle}
+        initialValues={server}
+        loading={saving}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) return close();
+        }}
+        onSubmit={async (values) => {
+          if (server && (loadFailed || loading)) return false;
+          setSaving(true);
+          try {
+            if (server) {
+              await updateServer({
+                id: server.id,
+                ...(values as unknown as Omit<API.UpdateServerRequest, "id">),
+              });
+              toast.success(t("updated", "Updated"));
+            } else {
+              await createServer(values as unknown as API.CreateServerRequest);
+              toast.success(t("created", "Created"));
+            }
+            await refreshServerInventory();
+            return true;
+          } finally {
+            setSaving(false);
           }
-          await refreshServerInventory();
-          return true;
-        } finally {
-          setSaving(false);
+        }}
+        open
+        presentation="page"
+        readWarning={
+          isEditing && loadFailed ? (
+            <ErrorState
+              description={t(
+                "serverReadStale",
+                "You are viewing the last loaded server settings. Refresh before saving."
+              )}
+              onRetry={fetchServers}
+              retryLabel={t("components:read.retry", "Retry")}
+              title={t("serverReadFailed", "Could not load the server")}
+            />
+          ) : undefined
         }
-      }}
-      open
-      presentation="page"
-      readWarning={
-        isEditing && loadFailed ? (
-          <ErrorState
-            description={t(
-              "serverReadStale",
-              "You are viewing the last loaded server settings. Refresh before saving."
-            )}
-            onRetry={fetchServers}
-            retryLabel={t("components:read.retry", "Retry")}
-            title={t("serverReadFailed", "Could not load the server")}
-          />
-        ) : undefined
-      }
-      saveDisabled={isEditing && (loadFailed || loading)}
-      title={
-        isEditing
-          ? t("drawerEditTitle", "Edit Server")
-          : t("drawerCreateTitle", "Create Server")
-      }
-    />
+        saveDisabled={isEditing && (loadFailed || loading)}
+        title={
+          isEditing
+            ? t("drawerEditTitle", "Edit Server")
+            : t("drawerCreateTitle", "Create Server")
+        }
+      />
+    </div>
   );
 }

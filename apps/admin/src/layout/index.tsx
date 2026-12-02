@@ -108,7 +108,7 @@ export default function DashboardLayout() {
         </button>
         <SidebarLeft />
         <SidebarInset className="admin-main relative flex-grow overflow-x-clip">
-          <div className="admin-mobile-bar flex h-11 items-center justify-between gap-2 border-border border-b bg-card px-3 md:hidden">
+          <div className="admin-mobile-bar sticky top-0 z-30 flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b bg-[var(--admin-glass)] px-3 backdrop-blur-md md:hidden">
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger
                 aria-label={t("accessibility.toggleSidebar", "Toggle sidebar")}

@@ -13,12 +13,13 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import type * as React from "react";
 
-type WorkspaceDialogSize = "md" | "lg" | "xl";
+type WorkspaceDialogSize = "sm" | "md" | "lg" | "xl";
 
 const sizeClassName: Record<WorkspaceDialogSize, string> = {
-  md: "sm:max-w-3xl",
-  lg: "sm:max-w-5xl",
-  xl: "sm:max-w-7xl",
+  sm: "sm:max-w-xl",
+  md: "sm:max-w-2xl",
+  lg: "sm:max-w-4xl",
+  xl: "sm:max-w-6xl",
 };
 
 export const WorkspaceDialog = Dialog;
@@ -37,7 +38,7 @@ export function WorkspaceDialogContent({
   return (
     <DialogContent
       className={cn(
-        "admin-workspace-dialog flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none grid-rows-none flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:h-[min(92dvh,960px)]",
+        "admin-workspace-dialog flex h-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1rem)] max-w-none grid-rows-none flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[min(90dvh,860px)]",
         sizeClassName[size],
         className
       )}
@@ -53,7 +54,7 @@ export function WorkspaceDialogHeader({
   return (
     <DialogHeader
       className={cn(
-        "admin-workspace-dialog__header shrink-0 border-b px-5 py-4 pr-14 sm:px-7 sm:py-5 sm:pr-16",
+        "admin-workspace-dialog__header shrink-0 border-b px-5 py-3.5 pr-12 text-left sm:px-6 sm:py-4 sm:pr-14",
         className
       )}
       {...props}
@@ -68,7 +69,7 @@ export function WorkspaceDialogBody({
   return (
     <div
       className={cn(
-        "admin-workspace-dialog__body min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6",
+        "admin-workspace-dialog__body min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5",
         className
       )}
       {...props}
@@ -83,7 +84,7 @@ export function WorkspaceDialogFooter({
   return (
     <DialogFooter
       className={cn(
-        "admin-workspace-dialog__footer shrink-0 border-t px-5 py-4 sm:px-7",
+        "admin-workspace-dialog__footer shrink-0 border-t px-5 py-3.5 sm:px-6",
         className
       )}
       {...props}
