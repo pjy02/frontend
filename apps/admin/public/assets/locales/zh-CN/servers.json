@@ -258,9 +258,7 @@
   "inspect": "排查详情",
   "statusFilter": "按状态筛选",
   "lastReported": "最后上报",
-  "close": "关闭",
   "region": "地域",
-  "copyFailed": "复制失败",
   "timeline24h": "24 小时全局动态倍率时间轴",
   "inspector": {
     "title": "节点实时检查器",
