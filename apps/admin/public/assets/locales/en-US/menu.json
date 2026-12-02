@@ -57,5 +57,10 @@
   "Mobile Overview": "Overview",
   "Mobile Network": "Network",
   "Mobile Tickets": "Tickets",
-  "Mobile Users": "Users"
+  "Mobile Users": "Users",
+  "Cluster Online": "Fleet Online",
+  "Online Users": "Online",
+  "Today Traffic": "Today",
+  "Offline Alert": "{{count}} offline · inspect",
+  "All Nodes Healthy": "All nodes online"
 }

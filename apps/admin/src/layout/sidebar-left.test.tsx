@@ -112,7 +112,7 @@ it("immediately removes collapsed group links from interactive navigation", asyn
   expect(screen.queryByRole("link", { name: "Nodes" })).toBeNull();
 });
 
-it("renders the prototype 2-group flat ops workbench with collapsed secondary hubs and settings entry", async () => {
+it("renders the prototype 2-group flat ops workbench with expanded collapsible secondary hubs and settings entry", async () => {
   mockUseNavs.mockReturnValue([
     { title: "Dashboard", url: "/dashboard" },
     {
@@ -151,18 +151,19 @@ it("renders the prototype 2-group flat ops workbench with collapsed secondary hu
   expect(screen.getByRole("link", { name: "Ticket Inbox" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Users 360°" })).toBeTruthy();
 
-  // Group 2: 2 collapsed-by-default hub buttons
+  // Group 2: 2 default-expanded collapsible hub buttons for 1-click access & vertical balance
   const commerceHub = screen.getByRole("button", {
     name: "Products & Orders",
   });
   const auditHub = screen.getByRole("button", { name: "Ops & Audit" });
-  expect(commerceHub.getAttribute("aria-expanded")).toBe("false");
-  expect(auditHub.getAttribute("aria-expanded")).toBe("false");
-
-  // Expanding commerce hub reveals sub-route links
-  fireEvent.click(commerceHub);
   expect(commerceHub.getAttribute("aria-expanded")).toBe("true");
+  expect(auditHub.getAttribute("aria-expanded")).toBe("true");
   expect(screen.getByRole("link", { name: "Products" })).toBeTruthy();
+
+  // Collapsing commerce hub hides sub-route links cleanly
+  fireEvent.click(commerceHub);
+  expect(commerceHub.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("link", { name: "Products" })).toBeNull();
 
   // Pinned Settings Center entry
   expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();

@@ -57,5 +57,10 @@
   "Mobile Overview": "总览",
   "Mobile Network": "网络",
   "Mobile Tickets": "工单",
-  "Mobile Users": "用户"
+  "Mobile Users": "用户",
+  "Cluster Online": "集群在线",
+  "Online Users": "在线",
+  "Today Traffic": "今日",
+  "Offline Alert": "{{count}} 台节点离线 · 去排查",
+  "All Nodes Healthy": "节点全部在线"
 }

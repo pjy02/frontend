@@ -9,6 +9,8 @@ export interface SidebarTelemetry {
   onlineServers: number;
   offlineServers: number;
   totalServers: number;
+  onlineUsers: number;
+  todayTraffic: number;
   pendingTickets: number;
   ready: boolean;
 }
@@ -17,6 +19,8 @@ const EMPTY_TELEMETRY: SidebarTelemetry = {
   onlineServers: 0,
   offlineServers: 0,
   totalServers: 0,
+  onlineUsers: 0,
+  todayTraffic: 0,
   pendingTickets: 0,
   ready: false,
 };
@@ -52,6 +56,9 @@ export function useSidebarTelemetry(): SidebarTelemetry {
       const online = serverData?.online_servers ?? 0;
       const offline = serverData?.offline_servers ?? 0;
       const total = online + offline;
+      const onlineUsers = serverData?.online_users ?? 0;
+      const todayTraffic =
+        (serverData?.today_upload ?? 0) + (serverData?.today_download ?? 0);
       const pending = typeof ticketCount === "number" ? ticketCount : 0;
       const ready = Boolean(serverData) || ticketCount !== undefined;
 
@@ -60,6 +67,8 @@ export function useSidebarTelemetry(): SidebarTelemetry {
           current.onlineServers === online &&
           current.offlineServers === offline &&
           current.totalServers === total &&
+          current.onlineUsers === onlineUsers &&
+          current.todayTraffic === todayTraffic &&
           current.pendingTickets === pending &&
           current.ready === ready
         ) {
@@ -69,6 +78,8 @@ export function useSidebarTelemetry(): SidebarTelemetry {
           onlineServers: online,
           offlineServers: offline,
           totalServers: total,
+          onlineUsers,
+          todayTraffic,
           pendingTickets: pending,
           ready,
         };

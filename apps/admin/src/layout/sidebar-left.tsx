@@ -24,6 +24,7 @@ import {
 import { LanguageSwitch } from "@workspace/ui/composed/language-switch";
 import { useTheme } from "@workspace/ui/integrations/theme";
 import { cn } from "@workspace/ui/lib/utils";
+import { formatBytes } from "@workspace/ui/utils/formatting";
 import {
   Activity,
   ArrowLeft,
@@ -196,7 +197,7 @@ export function SidebarLeft({
     [tMenu, telemetry.pendingTickets, telemetry.totalServers]
   );
 
-  // Prototype Section 2: 2 Collapsed-by-Default Focused Hub Groups (keeps all sub-routes reachable)
+  // Prototype Section 2: 2 Focused Hub Groups (expanded by default on desktop for 1-click access & balanced vertical density, collapsible on demand)
   const secondaryHubGroups = useMemo<NavItem[]>(() => {
     const byUrl = flattenRawUrls(rawNavs);
     const pick = (url: string, fallbackTitle: string) => {
@@ -213,7 +214,7 @@ export function SidebarLeft({
       {
         title: tMenu("Products & Orders", "Products & Orders"),
         icon: PackageOpen,
-        defaultOpen: false,
+        defaultOpen: true,
         items: [
           pick("/dashboard/product", tMenu("Product Management", "Products")),
           pick("/dashboard/order", tMenu("Order Management", "Orders")),
@@ -228,7 +229,7 @@ export function SidebarLeft({
       {
         title: tMenu("Ops & Audit", "Ops & Audit"),
         icon: Activity,
-        defaultOpen: false,
+        defaultOpen: true,
         items: [
           {
             title: tMenu("Logs & Analytics", "Logs & Analytics"),
@@ -896,7 +897,7 @@ export function SidebarLeft({
                           aria-hidden={!isOpen}
                           inert={!isOpen}
                         >
-                          <div className="mt-0.5 flex flex-col gap-0.5 pl-4">
+                          <div className="mt-0.5 ml-3.5 flex flex-col gap-0.5 border-sidebar-border/80 border-l pl-2">
                             {group.items?.map((item) => {
                               const ItemIcon = item.icon;
                               return (
@@ -1040,6 +1041,83 @@ export function SidebarLeft({
       </SidebarContent>
 
       <SidebarFooter className="border-sidebar-border/80 border-t px-2 py-2">
+        {/* Live Fleet Telemetry Mini-Card (reuses shared QueryCache, zero extra requests) */}
+        {!(settingsMode || isCollapsedDesktop) &&
+        telemetry.ready &&
+        telemetry.totalServers > 0 ? (
+          <Link
+            className="v2-press group mb-2 block rounded-[8px] border border-sidebar-border/90 bg-card/85 p-2.5 shadow-[var(--admin-nav-shadow)] transition-colors hover:border-[var(--admin-border-strong)] hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={handleNavigate}
+            to="/dashboard/servers"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="flex min-w-0 items-center gap-1.5 font-medium text-sidebar-foreground/85">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    telemetry.offlineServers > 0
+                      ? "bg-[var(--admin-danger)]"
+                      : "v2-sonar bg-[var(--admin-success)]"
+                  )}
+                />
+                <span className="truncate">
+                  {tMenu("Cluster Online", "Fleet Online")}
+                </span>
+              </span>
+              <span className="shrink-0 font-medium font-mono text-[11px] text-sidebar-foreground tabular-nums">
+                {telemetry.onlineServers} / {telemetry.totalServers}
+              </span>
+            </div>
+
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width] duration-500 ease-out",
+                  telemetry.offlineServers === 0
+                    ? "bg-[var(--admin-success)]"
+                    : telemetry.onlineServers / telemetry.totalServers >= 0.5
+                      ? "bg-[var(--admin-warn)]"
+                      : "bg-[var(--admin-danger)]"
+                )}
+                style={{
+                  width: `${Math.round(
+                    (telemetry.onlineServers / telemetry.totalServers) * 100
+                  )}%`,
+                }}
+              />
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2 text-[10.5px] text-sidebar-foreground/60">
+              <span className="truncate font-mono tabular-nums">
+                {tMenu("Online Users", "Online")} {telemetry.onlineUsers}
+              </span>
+              <span className="shrink-0 font-mono tabular-nums">
+                {tMenu("Today Traffic", "Today")}{" "}
+                {formatBytes(telemetry.todayTraffic)}
+              </span>
+            </div>
+
+            <div
+              className={cn(
+                "mt-2 flex items-center justify-between gap-1.5 border-sidebar-border/60 border-t pt-1.5 text-[10.5px]",
+                telemetry.offlineServers > 0
+                  ? "font-medium text-[var(--admin-danger-fg)]"
+                  : "text-[var(--admin-success-fg)]"
+              )}
+            >
+              <span className="truncate">
+                {telemetry.offlineServers > 0
+                  ? tMenu("Offline Alert", "{{count}} offline · inspect", {
+                      count: telemetry.offlineServers,
+                    })
+                  : tMenu("All Nodes Healthy", "All nodes online")}
+              </span>
+              <ArrowRight className="size-3 shrink-0 opacity-70 transition-transform group-hover:translate-x-0.5" />
+            </div>
+          </Link>
+        ) : null}
+
         {/* Pinned Settings Center Mode Switcher (Prototype bottom entry) */}
         {settingsMode ? null : (
           <div className="mb-1.5 border-sidebar-border/60 border-b pb-1.5">
