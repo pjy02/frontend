@@ -4097,7 +4097,7 @@ html.admin-console
     [data-slot="form-item"]:has(> [data-slot="form-label"])
     > :not([data-slot="form-label"]):not([data-slot="form-description"]):not(
       [data-slot="form-message"]
-    ) {
+    ):not([role="switch"]) {
     grid-column: 2;
     grid-row: 1 / span 2;
     width: 100%;
@@ -4116,7 +4116,9 @@ html.admin-console
     .admin-settings-pane
     [data-slot="form-item"]:has(> [role="switch"])
     > [role="switch"] {
-    width: auto;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 2rem;
     align-self: center;
     justify-self: end;
   }
