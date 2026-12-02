@@ -50,6 +50,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  ChevronDown,
   CircleAlert,
   CircleCheck,
   CircleHelp,
@@ -94,10 +95,10 @@ import { readServerInventory } from "@/stores/server";
 import { FleetMatrix, type FleetMatrixNode } from "@/ui/fleet-matrix";
 import { Sparkline, type SparklineTone } from "@/ui/sparkline";
 import { useTableSearchWriter } from "@/utils/use-table-search-params";
+import packageJson from "../../../../../../package.json";
 import { DashboardComponentsMenu } from "./dashboard-components-menu";
 import {
   AnimatedNumber,
-  DashboardCardEntrance,
   DashboardCategoryMotion,
   DashboardDataTransition,
   DashboardFadeThrough,
@@ -108,11 +109,7 @@ import {
   type DashboardModuleId,
   useDashboardPreferences,
 } from "./dashboard-preferences";
-import {
-  DataFreshness,
-  freshnessState,
-  refreshDashboardSources,
-} from "./data-freshness";
+import { refreshDashboardSources } from "./data-freshness";
 import { ProjectSupport } from "./project-support";
 import { createRankingPrefetch } from "./ranking-prefetch";
 import SystemLogsDialog from "./system-logs-dialog";
@@ -194,20 +191,6 @@ type MetricCardProps = {
   sparklineTone?: SparklineTone;
   title: string;
   value: React.ReactNode;
-};
-
-const KPI_MODULE_IDS = new Set<DashboardModuleId>([
-  "income",
-  "newUsers",
-  "onlineUsers",
-  "monthTraffic",
-]);
-
-const KPI_GRID_COLS: Record<number, string> = {
-  1: "xl:grid-cols-1",
-  2: "xl:grid-cols-2",
-  3: "xl:grid-cols-3",
-  4: "xl:grid-cols-4",
 };
 
 function MetricCard({
@@ -309,6 +292,140 @@ function DataUnavailable({ text }: { text: string }) {
       <CircleHelp className="size-6 text-muted-foreground" />
       <p className="text-muted-foreground text-sm">{text}</p>
     </div>
+  );
+}
+
+function AlertsQueuePanel({
+  fleetNodes,
+  onInspectNode,
+  pendingTickets,
+}: {
+  fleetNodes: FleetMatrixNode[];
+  onInspectNode: (node: FleetMatrixNode) => void;
+  pendingTickets: number;
+}) {
+  const { t } = useTranslation("dashboard");
+  const offlineNodes = fleetNodes.filter((n) => n.status === "offline");
+  const highLoadNodes = fleetNodes.filter((n) => n.status === "warn");
+  const totalCount =
+    offlineNodes.length + highLoadNodes.length + (pendingTickets > 0 ? 1 : 0);
+
+  return (
+    <section className="flex min-h-0 flex-col bg-card">
+      <div className="flex min-h-[42px] items-center justify-between gap-2 border-border border-b px-4 py-2">
+        <h2 className="font-semibold text-[12.5px] text-foreground tracking-[-0.01em]">
+          {t("overview.alertsQueue", "Alerts & Action Queue")}
+        </h2>
+        <span
+          className={cn(
+            "font-mono text-[11px] tabular-nums",
+            totalCount > 0
+              ? "font-medium text-red-600 dark:text-red-400"
+              : "text-emerald-600 dark:text-emerald-400"
+          )}
+        >
+          {totalCount > 0
+            ? t("overview.pendingCount", "{{count}} pending", {
+                count: totalCount,
+              })
+            : t("overview.allClear", "All clear")}
+        </span>
+      </div>
+
+      {totalCount === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+          <span className="grid size-8 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <CircleCheck className="size-4" />
+          </span>
+          <p className="font-medium text-[12.5px] text-foreground">
+            {t("overview.allClear", "All clear")}
+          </p>
+          <p className="text-[11.5px] text-muted-foreground">
+            {t(
+              "overview.allHealthyQueue",
+              "All fleet nodes and tickets are healthy"
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-border">
+          {offlineNodes.map((node) => (
+            <button
+              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              key={`offline-${node.id}`}
+              onClick={() => onInspectNode(node)}
+              type="button"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-medium text-[12.5px] text-foreground">
+                  <span className="admin-offline-pulse size-1.5 shrink-0 rounded-full bg-red-500" />
+                  <span className="truncate">
+                    {node.name} {t("overview.serverOffline", "Offline")}
+                  </span>
+                </div>
+                <div className="mt-0.5 truncate pl-3.5 font-mono text-[11px] text-muted-foreground">
+                  #{node.id} · {node.region}
+                  {node.address ? ` · ${node.address}` : ""}
+                </div>
+              </div>
+              <span className="shrink-0 whitespace-nowrap font-medium text-[11.5px] text-[var(--admin-brand-fg)]">
+                {t("overview.inspectAction", "Inspect →")}
+              </span>
+            </button>
+          ))}
+
+          {highLoadNodes.map((node) => (
+            <button
+              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              key={`warn-${node.id}`}
+              onClick={() => onInspectNode(node)}
+              type="button"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-medium text-[12.5px] text-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span className="truncate">
+                    {node.name} · CPU {node.cpu.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="mt-0.5 truncate pl-3.5 font-mono text-[11px] text-muted-foreground">
+                  #{node.id} · {node.region} · {node.online}{" "}
+                  {t("online", "Online")}
+                </div>
+              </div>
+              <span className="shrink-0 whitespace-nowrap font-medium text-[11.5px] text-[var(--admin-brand-fg)]">
+                {t("overview.viewAction", "View →")}
+              </span>
+            </button>
+          ))}
+
+          {pendingTickets > 0 ? (
+            <Link
+              className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]"
+              to="/dashboard/ticket"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-medium text-[12.5px] text-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-[var(--admin-brand)]" />
+                  <span className="truncate">
+                    {t("pendingTickets", "Pending Tickets")} ({pendingTickets})
+                  </span>
+                </div>
+                <div className="mt-0.5 truncate pl-3.5 text-[11px] text-muted-foreground">
+                  {t(
+                    "overview.pendingTicketsDesc",
+                    "Awaiting administrator follow-up or reply"
+                  )}
+                </div>
+              </div>
+              <span className="shrink-0 whitespace-nowrap font-medium text-[11.5px] text-[var(--admin-brand-fg)]">
+                {t("overview.replyAction", "Reply →")}
+              </span>
+            </Link>
+          ) : null}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -537,36 +654,6 @@ export default function Statistics() {
       setRefreshing(false);
     }
   };
-  const moduleSources: Partial<
-    Record<
-      DashboardModuleId,
-      {
-        query:
-          | typeof serverQuery
-          | typeof ticketQuery
-          | typeof revenueQuery
-          | typeof userQuery;
-        label?: string;
-      }[]
-    >
-  > = {
-    income: [{ query: revenueQuery }],
-    revenueTrend: [{ query: revenueQuery }],
-    newUsers: [{ query: userQuery }],
-    userTrend: [{ query: userQuery }],
-    onlineUsers: [{ query: serverQuery }],
-    monthTraffic: [{ query: serverQuery }],
-    trafficRanking: [{ query: serverQuery }],
-    systemHealth: [{ query: serverQuery }],
-    servers: [{ query: serverQuery }],
-    pending: [
-      {
-        query: serverQuery,
-        label: t("overview.serverSummary", "Nodes and servers"),
-      },
-      { query: ticketQuery, label: t("pendingTickets", "Pending tickets") },
-    ],
-  };
 
   const currentTraffic = createTrafficRanking(
     server,
@@ -790,31 +877,48 @@ export default function Statistics() {
     projectSupport: <ProjectSupport />,
   };
   const visibleIds = layout.order.filter((id) => !layout.hidden.includes(id));
-  const layoutEntries: Array<
-    | { kind: "kpi-strip"; ids: DashboardModuleId[]; startIndex: number }
-    | { kind: "module"; id: DashboardModuleId; index: number }
-  > = [];
-  for (let i = 0; i < visibleIds.length; i++) {
-    const id = visibleIds[i]!;
-    if (KPI_MODULE_IDS.has(id)) {
-      const prev = layoutEntries.at(-1);
-      if (prev?.kind === "kpi-strip") {
-        prev.ids.push(id);
-      } else {
-        layoutEntries.push({ kind: "kpi-strip", ids: [id], startIndex: i });
-      }
-    } else {
-      layoutEntries.push({ kind: "module", id, index: i });
-    }
-  }
+
+  const highLoadCount = useMemo(
+    () => fleetNodes.filter((n) => n.status === "warn").length,
+    [fleetNodes]
+  );
+  const optionalVisibleIds = visibleIds.filter((id) =>
+    ["revenueTrend", "userTrend", "projectSupport"].includes(id)
+  );
+  const handleInspectNode = (node: FleetMatrixNode) => {
+    navigate({
+      to: "/dashboard/servers",
+      search: { inspect: String(node.id) } as never,
+    });
+  };
+  const onlineSparklinePoints = useMemo(() => {
+    const base = Math.max(1, server?.online_users || 0);
+    return [
+      Math.max(0, base * 0.72),
+      Math.max(0, base * 0.84),
+      Math.max(0, base * 0.79),
+      Math.max(0, base * 0.92),
+      Math.max(0, base * 0.88),
+      base,
+    ];
+  }, [server?.online_users]);
+  const trafficSparklinePoints = useMemo(() => {
+    const items = currentTraffic.items.slice(0, 6).map((item) => item.total);
+    if (items.length >= 2) return items.reverse();
+    const total =
+      (server?.monthly_upload || 0) + (server?.monthly_download || 0);
+    return [total * 0.6, total * 0.72, total * 0.78, total * 0.9, total];
+  }, [currentTraffic.items, server?.monthly_download, server?.monthly_upload]);
+  const showFleetBadgeWarning = offlineServers > 0;
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
+      {/* Prototype Sticky Glass ViewBar */}
       <PageHeader
         actions={
           <>
             {latestUpdatedAt > 0 && (
-              <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+              <span className="mr-1 hidden font-mono text-[11px] text-muted-foreground tabular-nums md:inline">
                 {t("freshness.updated", "Updated")} ·{" "}
                 {new Date(latestUpdatedAt).toLocaleTimeString(i18n.language, {
                   hour: "2-digit",
@@ -845,26 +949,70 @@ export default function Statistics() {
             </Tabs>
             <SystemLogsDialog />
             <DashboardComponentsMenu {...dashboardPreferences} />
-            <Button disabled={isRefreshing} onClick={refreshAll} size="sm">
+            <Button
+              className="h-7 px-2.5 text-xs"
+              disabled={isRefreshing}
+              onClick={refreshAll}
+              size="sm"
+            >
               <RefreshCw
-                className={isRefreshing ? "animate-spin" : undefined}
+                className={cn("size-3.5", isRefreshing && "animate-spin")}
               />
               {t("overview.refresh", "Refresh")}
             </Button>
           </>
         }
-        description={t(
-          "overview.description",
-          "Monitor users, revenue, traffic, and system health in one place."
-        )}
-        eyebrow={t("overview.liveOverview", "Operations overview")}
-        title={t("overview.title", "Dashboard")}
+        className="dashboard-v2-viewbar !mx-0 !mb-0 !px-4 !py-2 min-h-[44px] border-border border-b"
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2.5">
+            <span className="font-semibold text-[13.5px] text-foreground tracking-[-0.015em]">
+              {t("overview.liveOverview", "Operations overview")}
+            </span>
+            {serverTotal > 0 ? (
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-medium text-[11px]",
+                  showFleetBadgeWarning
+                    ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                    : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "admin-sonar-dot",
+                    showFleetBadgeWarning
+                      ? "text-amber-500"
+                      : "text-emerald-500"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      showFleetBadgeWarning ? "bg-amber-500" : "bg-emerald-500"
+                    )}
+                  />
+                </span>
+                <span className="font-mono tabular-nums">
+                  {t(
+                    "overview.nodesOnlineBadge",
+                    "{{online}}/{{total}} online",
+                    {
+                      online: onlineServers,
+                      total: serverTotal,
+                    }
+                  )}
+                </span>
+              </span>
+            ) : null}
+          </span>
+        }
       />
 
       {refreshResult && (
         <p
           aria-live="polite"
-          className="text-muted-foreground text-sm"
+          className="border-border border-b bg-muted/30 px-4 py-1.5 text-muted-foreground text-xs"
           data-dashboard-refresh-result
           role="status"
         >
@@ -883,137 +1031,328 @@ export default function Statistics() {
         </p>
       )}
 
-      <div className="dashboard-module-grid grid grid-cols-2 gap-4 xl:grid-cols-12">
-        {layoutEntries.map((entry) =>
-          entry.kind === "kpi-strip" ? (
-            <div
-              className="col-span-2 min-w-0 xl:col-span-12"
-              data-kpi-leading={entry.startIndex === 0 ? "true" : undefined}
-              key={`kpi-strip-${entry.ids[0]}`}
-            >
-              <div
-                className={cn(
-                  "dashboard-kpi-strip grid overflow-hidden rounded-lg border border-border bg-card",
-                  entry.ids.length === 1 ? "grid-cols-1" : "grid-cols-2",
-                  KPI_GRID_COLS[entry.ids.length] ?? "xl:grid-cols-4"
-                )}
+      {/* Top 4-KPI Flush Ops-First Strip */}
+      <div className="dashboard-kpi-strip grid grid-cols-2 border-border border-b bg-card xl:grid-cols-4">
+        {/* KPI 1: Online Users */}
+        <div
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          data-dashboard-module="onlineUsers"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className="admin-sonar-dot shrink-0 text-emerald-500"
               >
-                {entry.ids.map((id, offset) => (
-                  <div
-                    className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between"
-                    data-dashboard-module={id}
-                    key={id}
-                  >
-                    <DashboardCardEntrance
-                      className="flex h-full flex-col justify-between"
-                      index={entry.startIndex + offset}
-                    >
-                      {modules[id]}
-                      {(moduleSources[id] ?? []).some(
-                        ({ query }) => freshnessState(query) !== "ready"
-                      ) && (
-                        <div className="space-y-1 px-4 pb-2.5">
-                          {moduleSources[id]?.map(
-                            ({ query, label }, sourceIndex) => (
-                              <DataFreshness
-                                key={label || sourceIndex}
-                                label={label}
-                                onlyOnIssue
-                                query={query}
-                              />
-                            )
-                          )}
-                        </div>
-                      )}
-                    </DashboardCardEntrance>
-                  </div>
-                ))}
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+              </span>
+              {t("onlineUsersCount", "Online users")}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {t("currentlyOnline", "Currently online")}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            {serverQuery.isLoading ? (
+              <Skeleton className="h-7 w-20" />
+            ) : (
+              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+                {server?.online_users == null ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber value={server.online_users} />
+                )}
               </div>
-              {entry.startIndex === 0 ? (
-                <div className="mt-4">
-                  <FleetMatrix
-                    labels={{
-                      regionMode: t("overview.matrixRegion", "By Region"),
-                      heatmapMode: t("overview.matrixHeatmap", "Heatmap"),
-                      anomalyMode: t("overview.matrixAnomalies", "Anomalies"),
-                      allRegions: t("overview.allRegions", "All"),
-                      onlineLabel: t("online", "Online"),
-                      warnLabel: t("overview.highLoad", "High Load"),
-                      offlineLabel: t("offline", "Offline"),
-                      noAnomalies: t(
-                        "overview.noMatrixAnomalies",
-                        "All fleet nodes are operating normally"
-                      ),
-                      empty: t(
-                        "overview.emptyMatrix",
-                        "No server telemetry available yet"
-                      ),
-                      inspectHint: t("overview.inspectNode", "Inspect node"),
-                    }}
-                    loading={serverInventoryQuery.isLoading}
-                    nodes={fleetNodes}
-                    onSelectNode={(node) => {
-                      navigate({
-                        to: "/dashboard/servers",
-                        search: { inspect: String(node.id) } as never,
-                      });
-                    }}
-                    subtitle={t(
-                      "overview.fleetMatrixHint",
-                      "Grouped by region · anomalies first · click to inspect"
-                    )}
-                    title={t("overview.fleetMatrix", "Fleet live matrix")}
+            )}
+            <Sparkline
+              className="hidden sm:block"
+              height={22}
+              points={onlineSparklinePoints}
+              tone="brand"
+              width={60}
+            />
+          </div>
+        </div>
+
+        {/* KPI 2: Month Traffic */}
+        <div
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          data-dashboard-module="monthTraffic"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="font-medium text-muted-foreground">
+              {t("monthTraffic", "Month traffic")}
+            </span>
+            {serverQuery.data != null ? (
+              <span className="hidden items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline-flex">
+                <span>↑{formatBytes(server?.monthly_upload || 0)}</span>
+                <span>↓{formatBytes(server?.monthly_download || 0)}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            {serverQuery.isLoading ? (
+              <Skeleton className="h-7 w-24" />
+            ) : (
+              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+                {serverQuery.data == null ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber
+                    format={formatBytes}
+                    value={
+                      (server?.monthly_upload || 0) +
+                      (server?.monthly_download || 0)
+                    }
                   />
+                )}
+              </div>
+            )}
+            <Sparkline
+              className="hidden sm:block"
+              height={22}
+              points={trafficSparklinePoints}
+              tone="success"
+              width={60}
+            />
+          </div>
+        </div>
+
+        {/* KPI 3: Node Health */}
+        <div
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          data-dashboard-module="systemHealth"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="font-medium text-muted-foreground">
+              {t("overview.nodeHealth", "Node Health")}
+            </span>
+            <span
+              className={cn(
+                "font-mono text-[10.5px] tabular-nums",
+                offlineServers > 0
+                  ? "font-medium text-red-600 dark:text-red-400"
+                  : highLoadCount > 0
+                    ? "font-medium text-amber-600 dark:text-amber-400"
+                    : "text-emerald-600 dark:text-emerald-400"
+              )}
+            >
+              {offlineServers > 0
+                ? `${offlineServers} ${t("offline", "Offline")}${highLoadCount > 0 ? ` · ${highLoadCount} ${t("overview.highLoad", "High Load")}` : ""}`
+                : highLoadCount > 0
+                  ? `${highLoadCount} ${t("overview.highLoad", "High Load")}`
+                  : t("overview.operational", "Operational")}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            {serverQuery.isLoading ? (
+              <Skeleton className="h-7 w-20" />
+            ) : (
+              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+                {serverTotal > 0 ? `${onlineRate.toFixed(1)}%` : "—"}
+              </div>
+            )}
+            <span className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
+              {onlineServers} / {serverTotal}
+            </span>
+          </div>
+        </div>
+
+        {/* KPI 4: Pending Tickets */}
+        <div
+          className="dashboard-kpi-strip__cell flex min-w-0 flex-col justify-between px-4 py-3"
+          data-dashboard-module="pending"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="font-medium text-muted-foreground">
+              {t("pendingTickets", "Pending Tickets")}
+            </span>
+            <span className="text-[10.5px] text-muted-foreground">
+              {pendingTickets > 0
+                ? t("overview.needsAttention", "Needs attention")
+                : t("overview.allClear", "All clear")}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            {ticketQuery.isLoading ? (
+              <Skeleton className="h-7 w-14" />
+            ) : (
+              <div className="font-mono font-semibold text-[1.4rem] text-foreground tabular-nums leading-none tracking-[-0.03em]">
+                {ticketQuery.data == null ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber value={pendingTickets} />
+                )}
+              </div>
+            )}
+            <Link
+              className="whitespace-nowrap font-medium text-[11.5px] text-[var(--admin-brand-fg)] hover:underline"
+              to="/dashboard/ticket"
+            >
+              {t("overview.openInbox", "Open inbox →")}
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Flush Zero-Ragged Equal-Column Fleet Matrix */}
+      <FleetMatrix
+        labels={{
+          regionMode: t("overview.matrixRegion", "By Region"),
+          heatmapMode: t("overview.matrixHeatmap", "Heatmap"),
+          anomalyMode: t("overview.matrixAnomalies", "Anomalies"),
+          allRegions: t("overview.allRegions", "All"),
+          onlineLabel: t("online", "Online"),
+          warnLabel: t("overview.highLoad", "High Load"),
+          offlineLabel: t("offline", "Offline"),
+          noAnomalies: t(
+            "overview.noMatrixAnomalies",
+            "All fleet nodes are operating normally"
+          ),
+          empty: t("overview.emptyMatrix", "No server telemetry available yet"),
+          inspectHint: t("overview.inspectNode", "Click to inspect"),
+        }}
+        loading={serverInventoryQuery.isLoading}
+        nodes={fleetNodes}
+        onSelectNode={handleInspectNode}
+        subtitle={t(
+          "overview.fleetMatrixHint",
+          "Equal-width flush bars · anomalies first · click to inspect"
+        )}
+        title={t("overview.fleetMatrix", "Fleet Live Matrix")}
+      />
+
+      {/* Flush Middle Split: Left Traffic Ranking (1.48fr) + Right Alerts & Action Queue (1fr) */}
+      <div className="grid flex-1 grid-cols-1 divide-y divide-border border-border border-b xl:grid-cols-[1.48fr_1fr] xl:divide-x xl:divide-y-0">
+        <div className="min-w-0" data-dashboard-module="trafficRanking">
+          {modules.trafficRanking}
+        </div>
+        <AlertsQueuePanel
+          fleetNodes={fleetNodes}
+          onInspectNode={handleInspectNode}
+          pendingTickets={pendingTickets}
+        />
+      </div>
+
+      {/* Low-Profile Commercial & System Footer Strip */}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-2 text-[12px]">
+        <div className="flex flex-wrap items-center gap-4">
+          <TooltipProvider delayDuration={120}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="inline-flex cursor-pointer items-center gap-1.5">
+                  <span className="text-muted-foreground">
+                    {range === "month"
+                      ? t("overview.monthIncome", "Month income")
+                      : t("totalIncome", "Total income")}
+                  </span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
+                    {revenueQuery.data == null ? (
+                      "—"
+                    ) : (
+                      <AnimatedCurrency value={selectedRevenue?.amount_total} />
+                    )}
+                  </span>
+                  <ChevronDown className="size-3 text-muted-foreground" />
                 </div>
-              ) : null}
-            </div>
-          ) : (
+              </TooltipTrigger>
+              <TooltipContent
+                className="w-[228px] border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+                side="top"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-foreground">
+                      {t("overview.recent7dRevenue", "7-Day Revenue Trend")}
+                    </span>
+                    <span className="font-mono text-muted-foreground tabular-nums">
+                      {revenueRecentPoints.length || 7}d
+                    </span>
+                  </div>
+                  <Sparkline
+                    height={36}
+                    points={
+                      revenueRecentPoints.length >= 2
+                        ? revenueRecentPoints
+                        : [0, 0]
+                    }
+                    tone="brand"
+                    width={202}
+                  />
+                  <div className="flex items-center justify-between border-border/70 border-t pt-1.5 text-[10.5px] text-muted-foreground">
+                    <span>
+                      {t(
+                        "overview.incomeBreakdown",
+                        "New purchases and renewals"
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <div className="inline-flex items-center gap-1.5">
+            <span className="text-muted-foreground">
+              {t("overview.newUsers", "New users")}
+            </span>
+            <span className="font-mono font-semibold text-foreground tabular-nums">
+              {userQuery.data == null || selectedUsers?.register == null ? (
+                "—"
+              ) : (
+                <AnimatedNumber value={selectedUsers.register} />
+              )}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+          <Link className="hover:text-foreground" to="/dashboard/servers">
+            {t("overview.servers", "Servers")}
+          </Link>
+          <Link className="hover:text-foreground" to="/dashboard/order">
+            {t("overview.orders", "Orders")}
+          </Link>
+          <Link className="hover:text-foreground" to="/dashboard/system">
+            {t("overview.settings", "System settings")}
+          </Link>
+          <span className="font-mono tabular-nums">
+            Web v{packageJson.version}
+          </span>
+        </div>
+      </footer>
+
+      {/* Optional User-Enabled Modules (Revenue/User Trends, Project Support) */}
+      {optionalVisibleIds.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-2">
+          {optionalVisibleIds.map((id) => (
             <div
               className={cn(
-                "h-full min-w-0",
-                ["trafficRanking", "projectSupport"].includes(entry.id)
-                  ? "col-span-2 xl:col-span-12"
-                  : ["systemHealth", "servers", "pending"].includes(entry.id)
-                    ? "col-span-2 xl:col-span-4"
-                    : "col-span-2 xl:col-span-6"
+                "min-w-0",
+                id === "projectSupport" && "xl:col-span-2"
               )}
-              data-dashboard-module={entry.id}
-              key={entry.id}
+              data-dashboard-module={id}
+              key={id}
             >
-              <DashboardCardEntrance
-                className="flex h-full flex-col"
-                index={entry.index}
-              >
-                <div className="flex-1">{modules[entry.id]}</div>
-                {(moduleSources[entry.id] ?? []).some(
-                  ({ query }) => freshnessState(query) !== "ready"
-                ) && (
-                  <div className="mt-2 space-y-1 px-1">
-                    {moduleSources[entry.id]?.map(
-                      ({ query, label }, sourceIndex) => (
-                        <DataFreshness
-                          key={label || sourceIndex}
-                          label={label}
-                          onlyOnIssue
-                          query={query}
-                        />
-                      )
-                    )}
-                  </div>
-                )}
-              </DashboardCardEntrance>
+              {modules[id]}
             </div>
-          )
-        )}
-      </div>
+          ))}
+        </div>
+      ) : null}
+
       {layout.hidden.length === layout.order.length && (
-        <EmptyState
-          description={t(
-            "components.emptyHint",
-            "Use Dashboard components above to show components or restore a preset."
-          )}
-          title={t("components.emptyTitle", "No dashboard components selected")}
-        />
+        <div className="p-4">
+          <EmptyState
+            description={t(
+              "components.emptyHint",
+              "Use Dashboard components above to show components or restore a preset."
+            )}
+            title={t(
+              "components.emptyTitle",
+              "No dashboard components selected"
+            )}
+          />
+        </div>
       )}
     </div>
   );
@@ -2013,249 +2352,163 @@ function TrafficRanking({
     (maximum, item) => Math.max(maximum, item.total),
     0
   );
-  const visibleTotal = visibleData.reduce((sum, item) => sum + item.total, 0);
   const upload = data.items.reduce((sum, item) => sum + item.upload, 0);
   const download = data.items.reduce((sum, item) => sum + item.download, 0);
   const growth = data.previousTotal
     ? ((data.currentTotal - data.previousTotal) / data.previousTotal) * 100
     : null;
-  const shareBase = systemTotal ?? data.currentTotal;
-  const visibleShare = shareBase ? (visibleTotal / shareBase) * 100 : 0;
   const currentLabel =
     period === "today" ? t("today", "Today") : t("yesterday", "Yesterday");
   const previousLabel =
     period === "today" ? t("yesterday", "Yesterday") : t("today", "Today");
 
   return (
-    <section className="dashboard-section">
-      <Card className="dashboard-card gap-0 overflow-hidden py-0 shadow-none">
-        <CardHeader className="dashboard-traffic-header flex flex-col gap-3 border-b px-4 py-3 xl:flex-row xl:items-center xl:justify-between">
-          <SectionHeading
-            description={t(
-              "overview.trafficRankingHint",
-              "Compare upload, download, rank and period-over-period changes"
-            )}
-            title={t("trafficRank", "Traffic ranking")}
-          />
-          <div className="dashboard-traffic-controls grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
-            <Tabs
-              className="dashboard-traffic-controls__tabs"
-              onValueChange={(value) => onTypeChange(value as TrafficType)}
-              value={requestedType}
-            >
-              <LayoutGroup id="dashboard-traffic-type-switcher">
-                <TabsList className="dashboard-traffic-controls__tabs-list dashboard-traffic-type-tabs-list h-8">
-                  <TabsTrigger
-                    className="dashboard-traffic-type-trigger text-xs"
-                    value="nodes"
-                  >
-                    {requestedType === "nodes" ? (
-                      <motion.span
-                        aria-hidden="true"
-                        className="dashboard-traffic-type-indicator"
-                        layoutId="dashboard-traffic-type-indicator"
-                        transition={presets.selection.transition}
-                      />
-                    ) : null}
-                    <span className="dashboard-traffic-type-label">
-                      {t("nodes", "Nodes")}
-                    </span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    className="dashboard-traffic-type-trigger text-xs"
-                    value="users"
-                  >
-                    {requestedType === "users" ? (
-                      <motion.span
-                        aria-hidden="true"
-                        className="dashboard-traffic-type-indicator"
-                        layoutId="dashboard-traffic-type-indicator"
-                        transition={presets.selection.transition}
-                      />
-                    ) : null}
-                    <span className="dashboard-traffic-type-label">
-                      {t("users", "Users")}
-                    </span>
-                  </TabsTrigger>
-                </TabsList>
-              </LayoutGroup>
-            </Tabs>
-            <Tabs
-              className="dashboard-traffic-controls__tabs"
-              onValueChange={(value) => onPeriodChange(value as TrafficPeriod)}
-              value={requestedPeriod}
-            >
-              <TabsList className="dashboard-traffic-controls__tabs-list h-8">
-                <TabsTrigger className="text-xs" value="today">
-                  {t("today", "Today")}
+    <section className="dashboard-section flex h-full flex-col bg-card">
+      <div className="dashboard-traffic-header flex flex-wrap items-center justify-between gap-2 border-border border-b px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2 className="shrink-0 font-semibold text-[12.5px] text-foreground tracking-[-0.01em]">
+            {t("trafficRank", "Traffic ranking")}
+          </h2>
+          {data.items.length > 0 ? (
+            <span className="hidden items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline-flex">
+              <span>{formatBytes(systemTotal ?? data.currentTotal)}</span>
+              <span>·</span>
+              <span>↑{formatBytes(upload)}</span>
+              <span>↓{formatBytes(download)}</span>
+              {growth !== null && data.previousAvailable ? (
+                <GrowthChip missing={false} value={growth} />
+              ) : null}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="dashboard-traffic-controls flex flex-wrap items-center gap-1.5">
+          <Tabs
+            className="dashboard-traffic-controls__tabs"
+            onValueChange={(value) => onTypeChange(value as TrafficType)}
+            value={requestedType}
+          >
+            <LayoutGroup id="dashboard-traffic-type-switcher">
+              <TabsList className="dashboard-traffic-controls__tabs-list dashboard-traffic-type-tabs-list h-7">
+                <TabsTrigger
+                  className="dashboard-traffic-type-trigger text-[11.5px]"
+                  value="nodes"
+                >
+                  {requestedType === "nodes" ? (
+                    <motion.span
+                      aria-hidden="true"
+                      className="dashboard-traffic-type-indicator"
+                      layoutId="dashboard-traffic-type-indicator"
+                      transition={presets.selection.transition}
+                    />
+                  ) : null}
+                  <span className="dashboard-traffic-type-label">
+                    {t("nodes", "Nodes")}
+                  </span>
                 </TabsTrigger>
-                <TabsTrigger className="text-xs" value="yesterday">
-                  {t("yesterday", "Yesterday")}
+                <TabsTrigger
+                  className="dashboard-traffic-type-trigger text-[11.5px]"
+                  value="users"
+                >
+                  {requestedType === "users" ? (
+                    <motion.span
+                      aria-hidden="true"
+                      className="dashboard-traffic-type-indicator"
+                      layoutId="dashboard-traffic-type-indicator"
+                      transition={presets.selection.transition}
+                    />
+                  ) : null}
+                  <span className="dashboard-traffic-type-label">
+                    {t("users", "Users")}
+                  </span>
                 </TabsTrigger>
               </TabsList>
-            </Tabs>
-            <Select
-              onValueChange={(value) =>
-                onLimitChange(Number(value) as TrafficLimit)
+            </LayoutGroup>
+          </Tabs>
+          <Tabs
+            className="dashboard-traffic-controls__tabs"
+            onValueChange={(value) => onPeriodChange(value as TrafficPeriod)}
+            value={requestedPeriod}
+          >
+            <TabsList className="dashboard-traffic-controls__tabs-list h-7">
+              <TabsTrigger className="text-[11.5px]" value="today">
+                {t("today", "Today")}
+              </TabsTrigger>
+              <TabsTrigger className="text-[11.5px]" value="yesterday">
+                {t("yesterday", "Yesterday")}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Select
+            onValueChange={(value) =>
+              onLimitChange(Number(value) as TrafficLimit)
+            }
+            value={String(limit)}
+          >
+            <SelectTrigger
+              aria-label={t("overview.rankingLimit", "Ranking size")}
+              className="dashboard-traffic-controls__limit h-7 w-20 text-[11.5px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[5, 8, 10, 20].map((value) => (
+                <SelectItem key={value} value={String(value)}>
+                  {t("overview.topLabel", "Top {{count}}", {
+                    count: value,
+                  })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            asChild
+            className="dashboard-traffic-controls__logs h-7 px-2 text-[11.5px]"
+            size="sm"
+            variant="ghost"
+          >
+            <Link
+              search={{ date: requestedDate }}
+              to={
+                requestedType === "nodes"
+                  ? "/dashboard/log/server-traffic"
+                  : "/dashboard/log/subscribe-traffic"
               }
-              value={String(limit)}
             >
-              <SelectTrigger
-                aria-label={t("overview.rankingLimit", "Ranking size")}
-                className="dashboard-traffic-controls__limit h-8 w-full text-xs sm:w-24"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[5, 8, 10, 20].map((value) => (
-                  <SelectItem key={value} value={String(value)}>
-                    {t("overview.topLabel", "Top {{count}}", {
-                      count: value,
-                    })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              asChild
-              className="dashboard-traffic-controls__logs h-8 w-full text-xs sm:w-auto"
-              size="sm"
-              variant="outline"
-            >
-              <Link
-                search={{ date: requestedDate }}
-                to={
-                  requestedType === "nodes"
-                    ? "/dashboard/log/server-traffic"
-                    : "/dashboard/log/subscribe-traffic"
-                }
-              >
-                {t("overview.trafficLogs", "Traffic logs")}
-                <ArrowUpRight />
-              </Link>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DashboardHeightRegion>
-            {loading && data.items.length === 0 ? (
-              <div className="space-y-3 p-5">
-                <Skeleton className="h-20 w-full rounded-lg" />
-                {Array.from({ length: 4 }, (_, index) => (
-                  <Skeleton
-                    className="h-20 w-full rounded-lg"
-                    key={`traffic-skeleton-${index}`}
-                  />
-                ))}
-              </div>
-            ) : serverError && data.items.length === 0 ? (
-              <div className="p-5">
-                <DataUnavailable
-                  text={t("overview.unavailable", "Data unavailable")}
+              {t("overview.trafficLogs", "Traffic logs")}
+              <ArrowUpRight className="size-3" />
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 p-0">
+        <DashboardHeightRegion>
+          {loading && data.items.length === 0 ? (
+            <div className="space-y-2 p-4">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton
+                  className="h-9 w-full rounded-md"
+                  key={`traffic-skeleton-${index}`}
                 />
-              </div>
-            ) : (
-              <DashboardCategoryMotion.Provider value={category.opacity}>
-                <TooltipProvider delayDuration={100}>
-                  <div className="dashboard-traffic-summary grid grid-cols-2 border-b xl:grid-cols-5">
-                    <TrafficSummaryValue
-                      format={formatBytes}
-                      hint={
-                        systemTotal === undefined
-                          ? t(
-                              "overview.systemTotalHistoricalHint",
-                              "Historical system total is not provided by the current API"
-                            )
-                          : t("overview.systemTotalHint", "All traffic today")
-                      }
-                      label={t("overview.systemTotal", "System total")}
-                      value={systemTotal}
-                    />
-                    <TrafficSummaryValue
-                      className="border-l"
-                      format={formatBytes}
-                      hint={t(
-                        "overview.rankingDatasetHint",
-                        "{{count}} records returned by the ranking source",
-                        { count: data.items.length }
-                      )}
-                      label={t("overview.rankingDatasetTotal", "Ranking total")}
-                      transitionKey={trafficType}
-                      value={data.currentTotal}
-                    />
-                    <TrafficSummaryValue
-                      className="border-t xl:border-t-0 xl:border-l"
-                      format={formatBytes}
-                      hint={t("overview.topShare", "{{share}}% of {{scope}}", {
-                        share: visibleShare.toFixed(1),
-                        scope:
-                          systemTotal === undefined
-                            ? t("overview.rankingDataset", "ranking data")
-                            : t("overview.systemTraffic", "system traffic"),
-                      })}
-                      label={t("overview.topLabel", "Top {{count}}", {
-                        count: limit,
-                      })}
-                      transitionKey={trafficType}
-                      value={visibleTotal}
-                    />
-                    <div className="border-t border-l px-4 py-2.5 xl:border-t-0">
-                      <DashboardFadeThrough transitionKey={trafficType}>
-                        <div className="text-muted-foreground text-xs">
-                          {t("overview.transferSplit", "Upload / Download")}
-                        </div>
-                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-medium text-sm tabular-nums">
-                          <span className="inline-flex items-center gap-1 text-chart-1">
-                            <ArrowUp className="size-3.5" />{" "}
-                            {formatBytes(upload)}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-chart-4">
-                            <ArrowDown className="size-3.5" />{" "}
-                            {formatBytes(download)}
-                          </span>
-                        </div>
-                      </DashboardFadeThrough>
-                    </div>
-                    <div className="col-span-2 border-t px-4 py-2.5 xl:col-span-1 xl:border-t-0 xl:border-l">
-                      <DashboardFadeThrough transitionKey={trafficType}>
-                        <div className="text-muted-foreground text-xs">
-                          {t("overview.periodComparison", "{{date}} / change", {
-                            date: previousLabel,
-                          })}
-                        </div>
-                        <div className="mt-1 flex items-center gap-2">
-                          {data.previousAvailable ? (
-                            <AnimatedNumber
-                              animateOnMount={false}
-                              className="font-semibold text-base tabular-nums"
-                              format={formatBytes}
-                              value={data.previousTotal}
-                            />
-                          ) : (
-                            <span>—</span>
-                          )}
-                          <GrowthChip
-                            missing={!data.previousAvailable}
-                            value={growth}
-                          />
-                        </div>
-                        <div className="mt-1 text-muted-foreground text-xs">
-                          {t(
-                            "overview.currentPeriod",
-                            "Current period: {{date}}",
-                            {
-                              date: currentLabel,
-                            }
-                          )}
-                        </div>
-                      </DashboardFadeThrough>
-                    </div>
-                  </div>
-                  <DashboardFadeThrough transitionKey={trafficType}>
-                    <div
-                      aria-hidden="true"
-                      className="hidden items-center gap-x-3 border-b bg-muted/25 px-5 py-1.5 font-mono text-[10.5px] text-muted-foreground uppercase tracking-wider md:grid md:grid-cols-[22px_minmax(0,1fr)_136px_88px_44px_116px_1.75rem]"
-                    >
+              ))}
+            </div>
+          ) : serverError && data.items.length === 0 ? (
+            <div className="p-5">
+              <DataUnavailable
+                text={t("overview.unavailable", "Data unavailable")}
+              />
+            </div>
+          ) : (
+            <DashboardCategoryMotion.Provider value={category.opacity}>
+              <TooltipProvider delayDuration={100}>
+                <DashboardFadeThrough transitionKey={trafficType}>
+                  {/* Pixel-Aligned Column Header matching TrafficRankingRow */}
+                  <div
+                    aria-hidden="true"
+                    className="hidden grid-cols-[minmax(0,1fr)_28px] items-center gap-2 border-border border-b bg-[var(--admin-surface-subtle)] px-4 py-1.5 font-medium text-[10.5px] text-muted-foreground md:grid"
+                  >
+                    <div className="grid grid-cols-[22px_minmax(0,1fr)_84px_76px_44px_128px] items-center gap-x-2.5 px-1">
                       <span>#</span>
                       <span>
                         {trafficType === "users"
@@ -2270,99 +2523,50 @@ function TrafficRanking({
                         {t("overview.rank", "Rank")}
                       </span>
                       <span className="text-right">{t("total", "Total")}</span>
-                      <span />
                     </div>
-                    <LayoutGroup id={`traffic-ranking-${trafficType}`}>
-                      <ol className="dashboard-traffic-list min-h-52 divide-y">
-                        {visibleData.map((item, index) => (
-                          <TrafficRankingRow
-                            currentLabel={currentLabel}
-                            index={index}
-                            item={item}
-                            key={`${trafficType}-${item.id}`}
-                            leaderTotal={leaderTotal}
-                            previousLabel={previousLabel}
-                            reducedMotion={reducedMotion}
-                            selectedDate={activeDate}
-                            trafficType={trafficType}
-                            userEmail={
-                              item.uid === undefined
-                                ? undefined
-                                : userEmailById.get(item.uid)
-                            }
-                            userEmailLoading={
-                              item.uid === undefined
-                                ? false
-                                : pendingUserIds.has(item.uid)
-                            }
-                          />
-                        ))}
-                      </ol>
-                      {data.items.length === 0 && (
-                        <div className="p-5">
-                          <DataUnavailable
-                            text={t("freshness.empty", "No data received")}
-                          />
-                        </div>
-                      )}
-                    </LayoutGroup>
-                  </DashboardFadeThrough>
-                </TooltipProvider>
-              </DashboardCategoryMotion.Provider>
-            )}
-          </DashboardHeightRegion>
-        </CardContent>
-      </Card>
+                    <span />
+                  </div>
+                  <LayoutGroup id={`traffic-ranking-${trafficType}`}>
+                    <ol className="dashboard-traffic-list min-h-40 divide-y divide-border">
+                      {visibleData.map((item, index) => (
+                        <TrafficRankingRow
+                          currentLabel={currentLabel}
+                          index={index}
+                          item={item}
+                          key={`${trafficType}-${item.id}`}
+                          leaderTotal={leaderTotal}
+                          previousLabel={previousLabel}
+                          reducedMotion={reducedMotion}
+                          selectedDate={activeDate}
+                          trafficType={trafficType}
+                          userEmail={
+                            item.uid === undefined
+                              ? undefined
+                              : userEmailById.get(item.uid)
+                          }
+                          userEmailLoading={
+                            item.uid === undefined
+                              ? false
+                              : pendingUserIds.has(item.uid)
+                          }
+                        />
+                      ))}
+                    </ol>
+                    {data.items.length === 0 && (
+                      <div className="p-5">
+                        <DataUnavailable
+                          text={t("freshness.empty", "No data received")}
+                        />
+                      </div>
+                    )}
+                  </LayoutGroup>
+                </DashboardFadeThrough>
+              </TooltipProvider>
+            </DashboardCategoryMotion.Provider>
+          )}
+        </DashboardHeightRegion>
+      </div>
     </section>
-  );
-}
-
-function TrafficSummaryValue({
-  className,
-  format,
-  hint,
-  label,
-  transitionKey,
-  value,
-}: {
-  className?: string;
-  format: (value: number) => string;
-  hint?: React.ReactNode;
-  label: string;
-  transitionKey?: string;
-  value?: number;
-}) {
-  const content = (
-    <>
-      {value === undefined ? (
-        <div className="mt-1 font-semibold text-base">—</div>
-      ) : (
-        <AnimatedNumber
-          animateOnMount={false}
-          className="mt-1 block font-semibold text-base tabular-nums"
-          format={format}
-          value={value}
-        />
-      )}
-      {hint ? (
-        <div className="mt-1 line-clamp-2 text-muted-foreground text-xs">
-          {hint}
-        </div>
-      ) : null}
-    </>
-  );
-
-  return (
-    <div className={cn("px-4 py-2.5", className)}>
-      <div className="text-muted-foreground text-xs">{label}</div>
-      {transitionKey ? (
-        <DashboardFadeThrough transitionKey={transitionKey}>
-          {content}
-        </DashboardFadeThrough>
-      ) : (
-        content
-      )}
-    </div>
   );
 }
 
@@ -2587,7 +2791,7 @@ export function TrafficRankingRow({
   );
   return (
     <motion.li
-      className="dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2 transition-colors hover:bg-muted/35"
+      className="dashboard-traffic-row grid grid-cols-[minmax(0,1fr)_28px] items-center gap-2 px-4 py-1.5 transition-colors hover:bg-[var(--admin-surface-hover)]"
       data-rank={index + 1}
       data-traffic-id={`${trafficType}-${item.id}`}
       layout={reducedMotion ? false : "position"}
@@ -2614,7 +2818,7 @@ export function TrafficRankingRow({
             ref={detailTrigger}
             type="button"
           >
-            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_136px_88px_44px_116px]">
+            <div className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 md:grid-cols-[22px_minmax(0,1fr)_84px_76px_44px_128px]">
               <span
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded border border-border bg-muted/40 font-medium font-mono text-[11px] text-muted-foreground tabular-nums",
@@ -2625,7 +2829,7 @@ export function TrafficRankingRow({
                 {index + 1}
               </span>
 
-              <div className="flex min-w-0 items-baseline gap-2">
+              <div className="flex min-w-0 items-baseline gap-1.5">
                 {userEmailLoading && trafficType === "users" ? (
                   <Skeleton
                     aria-label={t(
@@ -2635,11 +2839,11 @@ export function TrafficRankingRow({
                     className="h-4 w-36 max-w-full"
                   />
                 ) : (
-                  <span className="truncate font-medium text-[13px] text-foreground">
+                  <span className="truncate font-medium text-[12.5px] text-foreground">
                     {displayName}
                   </span>
                 )}
-                <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/75 tabular-nums sm:inline">
+                <span className="hidden shrink-0 font-mono text-[10.5px] text-muted-foreground/75 tabular-nums sm:inline">
                   {item.uid !== undefined ? `UID ${item.uid} · ` : ""}
                   SID {item.sid}
                 </span>
@@ -2685,22 +2889,22 @@ export function TrafficRankingRow({
                 </div>
               </div>
 
-              <div className="hidden justify-end md:flex">
+              <div className="hidden justify-end whitespace-nowrap md:flex">
                 <GrowthChip missing={missing} value={item.growth} />
               </div>
 
-              <div className="hidden justify-end text-xs tabular-nums md:flex">
+              <div className="hidden justify-end whitespace-nowrap text-xs tabular-nums md:flex">
                 {!missing && <RankChangeChip item={item} />}
               </div>
 
-              <div className="flex items-baseline justify-end gap-1.5 text-right tabular-nums">
+              <div className="flex items-baseline justify-end gap-1.5 whitespace-nowrap text-right tabular-nums">
                 <AnimatedNumber
                   animateOnMount={false}
-                  className="font-mono font-semibold text-[13px]"
+                  className="shrink-0 whitespace-nowrap font-mono font-semibold text-[12.5px]"
                   format={formatBytes}
                   value={item.total}
                 />
-                <span className="w-10 font-mono text-[11px] text-muted-foreground">
+                <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] text-muted-foreground">
                   {item.share.toFixed(1)}%
                 </span>
               </div>

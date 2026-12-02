@@ -25,5 +25,35 @@
   "title": "标题",
   "updatedAt": "更新时间",
   "user": "用户",
-  "newMessages": "有新消息 · 查看最新"
+  "newMessages": "有新消息 · 查看最新",
+  "supportInbox": "工单收件箱",
+  "ticketManagement": "工单管理",
+  "pageDescription": "左选单、中对话、右上下文的三栏客服工作台。",
+  "refresh": "刷新",
+  "searchTickets": "搜索工单",
+  "searchPlaceholder": "搜索主题或工单 ID...",
+  "filter": {
+    "all": "全部",
+    "open": "待处理",
+    "closed": "已关闭"
+  },
+  "emptyInbox": "暂无匹配的工单",
+  "selectTicketTitle": "选择一个工单对话",
+  "selectTicketHint": "从左侧队列选择任意工单查看客户上下文并快速回复。",
+  "backToInbox": "返回列表",
+  "loading": "加载中...",
+  "staffLabel": "客服",
+  "uploadImage": "上传图片",
+  "quickReply": {
+    "updated": "订阅已刷新",
+    "updatedText": "您的订阅节点配置已更新，请在客户端重新拉取订阅后重连。",
+    "logs": "索取排查日志",
+    "logsText": "请提供您使用的客户端版本、所选节点以及报错截图，我们立即为您排查。",
+    "resolved": "问题已解决",
+    "resolvedText": "该问题已为您处理完成，如有其他需要欢迎随时联系。"
+  },
+  "customerContext": "客户上下文",
+  "selectTicketContextHint": "选择工单后在此实时查看用户账户与订阅流量。",
+  "openUser360": "进入用户 360°",
+  "noSubscriptions": "暂无有效订阅"
 }

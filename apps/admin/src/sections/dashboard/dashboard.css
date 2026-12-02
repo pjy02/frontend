@@ -1,3 +1,25 @@
+.dashboard-page {
+  margin: calc(-1 * var(--admin-canvas-py, 1.25rem))
+    calc(-1 * var(--admin-canvas-px, 1.5rem)) 0;
+  width: auto;
+  padding-bottom: 0;
+}
+
+.dashboard-v2-viewbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (max-width: 767px) {
+  .dashboard-v2-viewbar {
+    top: 2.75rem;
+  }
+}
+
 .dashboard-card {
   transition:
     border-color var(--admin-motion-fast) var(--admin-motion-easing),

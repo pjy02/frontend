@@ -25,5 +25,35 @@
   "title": "Title",
   "updatedAt": "Updated At",
   "user": "User",
-  "newMessages": "New messages · jump to latest"
+  "newMessages": "New messages · jump to latest",
+  "supportInbox": "Support Inbox",
+  "ticketManagement": "Ticket Management",
+  "pageDescription": "Triage customer requests in a unified 3-column inbox with live account context.",
+  "refresh": "Refresh",
+  "searchTickets": "Search tickets",
+  "searchPlaceholder": "Search subject or ID...",
+  "filter": {
+    "all": "All",
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "emptyInbox": "No matching tickets found",
+  "selectTicketTitle": "Select a conversation",
+  "selectTicketHint": "Choose any ticket from the queue to inspect user context and respond.",
+  "backToInbox": "Back to list",
+  "loading": "Loading...",
+  "staffLabel": "Support",
+  "uploadImage": "Upload image",
+  "quickReply": {
+    "updated": "Subscription synced",
+    "updatedText": "Your subscription nodes have been refreshed. Please update your client subscription and reconnect.",
+    "logs": "Request diagnostic logs",
+    "logsText": "Could you share your client version, selected node, and a screenshot of the connection error?",
+    "resolved": "Issue resolved",
+    "resolvedText": "This issue has been resolved on our end. Let us know if you need any further assistance."
+  },
+  "customerContext": "Customer Context",
+  "selectTicketContextHint": "Customer account & active subscriptions appear here.",
+  "openUser360": "Open User 360°",
+  "noSubscriptions": "No active subscriptions"
 }

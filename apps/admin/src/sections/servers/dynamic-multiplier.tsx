@@ -65,7 +65,7 @@ function MultiplierTimeline24h({ periods }: { periods: API.TimePeriod[] }) {
     <div className="rounded-lg border border-border bg-muted/25 p-3">
       <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px]">
         <span className="font-medium text-foreground">
-          {t("server_config.timeline24h", "24-Hour Multiplier Timeline")}
+          {t("timeline24h", "24-Hour Dynamic Multiplier Timeline")}
         </span>
         <div className="flex items-center gap-2.5 text-[10.5px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">

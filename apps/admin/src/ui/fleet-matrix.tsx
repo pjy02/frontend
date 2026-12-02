@@ -1,5 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils";
-import { AlertTriangle, Grid3X3, Layers, Server } from "lucide-react";
+import { Server } from "lucide-react";
+import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 export type FleetNodeStatus = "online" | "warn" | "offline";
@@ -94,20 +95,27 @@ function sortNodesForRegion(nodes: FleetMatrixNode[]) {
 
 function getStatusBarClass(status: FleetNodeStatus) {
   if (status === "offline") {
-    return "admin-offline-pulse bg-red-500 hover:bg-red-600 dark:bg-red-500/90";
+    return "admin-offline-pulse bg-red-500 hover:bg-red-600 dark:bg-red-400";
   }
   if (status === "warn") {
-    return "bg-amber-500 hover:bg-amber-600 dark:bg-amber-500/90";
+    return "bg-amber-500 hover:bg-amber-600 dark:bg-amber-400";
   }
   return "bg-emerald-500/90 hover:bg-emerald-500 dark:bg-emerald-500/85";
 }
 
+function getBalancedColumnCount(count: number) {
+  if (count <= 1) return 1;
+  if (count <= 7) return count;
+  const rows = Math.ceil(count / 6);
+  return Math.ceil(count / rows);
+}
+
 /**
- * Zero-ragged Equal-Column Fleet Matrix for 50-500+ nodes:
- * - Region mode: Equal-width columns, anomaly regions prioritized first, flex-1 Statuspage vertical bars inside each card
- * - Heatmap mode: Dense 28-column status strip for instant macro density scanning
- * - Anomaly mode: Isolated degraded/offline nodes with quick-inspect badges
- * - Mobile: Tappable region summary chips + focused active region bars
+ * Prototype-faithful Zero-Ragged Equal-Column Fleet Matrix:
+ * - Edge-to-edge subtle sub-surface (no nested rounded boxes)
+ * - Balanced equal-width region columns separated by 1px hairline dividers
+ * - Sleek 14px Statuspage flex-1 bars so regions with 1 or 20 nodes align 100% flush
+ * - Heatmap & Anomaly focus modes + clamped glass hover telemetry tooltip
  */
 export function FleetMatrix({
   nodes,
@@ -179,8 +187,8 @@ export function FleetMatrix({
       const tRect = target.getBoundingClientRect();
       const rawX = tRect.left - cRect.left + tRect.width / 2;
       const rawY = tRect.top - cRect.top;
-      const clampedX = Math.max(108, Math.min(cRect.width - 108, rawX));
-      const clampedY = Math.max(16, rawY);
+      const clampedX = Math.max(114, Math.min(cRect.width - 114, rawX));
+      const clampedY = Math.max(12, rawY);
       setTooltip({ node, x: clampedX, y: clampedY });
     },
     []
@@ -195,122 +203,122 @@ export function FleetMatrix({
     return regionGroups.filter((g) => g.region === mobileRegion);
   }, [regionGroups, mobileRegion]);
 
+  const desktopCols = getBalancedColumnCount(visibleRegions.length);
+
   return (
     <section
       className={cn(
-        "relative rounded-lg border border-border bg-card p-3.5 shadow-[var(--shadow-card)] sm:p-4",
+        "relative border-border border-b bg-[var(--admin-surface-subtle)]",
         className
       )}
       ref={containerRef}
     >
-      {/* Header row */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="font-semibold text-[13.5px] text-foreground tracking-[-0.01em]">
+      {/* Compact Flush Header Bar */}
+      <div className="flex min-h-[34px] flex-wrap items-center justify-between gap-2 border-border border-b px-4 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="shrink-0 font-semibold text-[12px] text-foreground tracking-[-0.01em]">
             {title}
           </h2>
           {subtitle ? (
-            <span className="hidden text-[12px] text-muted-foreground md:inline">
+            <span className="hidden truncate text-[11px] text-muted-foreground md:inline">
               {subtitle}
             </span>
           ) : null}
-          <span className="hidden items-center gap-1.5 rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline-flex">
-            <span className="inline-block size-1.5 rounded-full bg-emerald-500" />
-            {summary.online}/{summary.total}
-          </span>
         </div>
 
-        {/* Mode Switcher */}
+        {/* Prototype-style Pill Mode Switcher */}
         <div
           aria-label="Matrix view mode"
-          className="inline-flex items-center rounded-[5px] border border-border bg-muted/45 p-0.5 text-[11.5px]"
+          className="flex shrink-0 items-center gap-1"
           role="tablist"
         >
           <button
             aria-selected={mode === "region"}
             className={cn(
-              "inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors",
+              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
               mode === "region"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-border bg-card text-foreground shadow-2xs"
+                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
             )}
             onClick={() => setMode("region")}
             role="tab"
             type="button"
           >
-            <Layers className="size-3" strokeWidth={1.6} />
             <span>{labels.regionMode}</span>
-            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-              {summary.total}
-            </span>
           </button>
           <button
             aria-selected={mode === "heatmap"}
             className={cn(
-              "inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors",
+              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
               mode === "heatmap"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-border bg-card text-foreground shadow-2xs"
+                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
             )}
             onClick={() => setMode("heatmap")}
             role="tab"
             type="button"
           >
-            <Grid3X3 className="size-3" strokeWidth={1.6} />
             <span>{labels.heatmapMode}</span>
+            <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+              {summary.total}
+            </span>
           </button>
           <button
             aria-selected={mode === "anomaly"}
             className={cn(
-              "inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors",
+              "inline-flex h-[24px] items-center gap-1 rounded-[5px] border px-2 font-medium text-[11px] transition-colors",
               mode === "anomaly"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-border bg-card text-foreground shadow-2xs"
+                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
             )}
             onClick={() => setMode("anomaly")}
             role="tab"
             type="button"
           >
-            <AlertTriangle className="size-3" strokeWidth={1.6} />
             <span>{labels.anomalyMode}</span>
-            {summary.anomalyCount > 0 ? (
-              <span className="rounded bg-red-500/12 px-1 font-mono font-semibold text-[10px] text-red-600 tabular-nums dark:text-red-400">
-                {summary.anomalyCount}
-              </span>
-            ) : null}
+            <span
+              className={cn(
+                "font-mono font-semibold text-[10.5px] tabular-nums",
+                summary.anomalyCount > 0
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              {summary.anomalyCount}
+            </span>
           </button>
         </div>
       </div>
 
       {/* Loading skeleton */}
       {loading && nodes.length === 0 ? (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {["s1", "s2", "s3", "s4"].map((key) => (
-            <div
-              className="h-[58px] animate-pulse rounded-[6px] border border-border bg-muted/40"
-              key={key}
-            />
+        <div className="grid grid-cols-2 divide-x divide-border lg:grid-cols-5">
+          {["s1", "s2", "s3", "s4", "s5"].map((key) => (
+            <div className="px-3.5 py-2.5" key={key}>
+              <div className="mb-2 h-3 w-16 animate-pulse rounded bg-muted" />
+              <div className="h-[14px] w-full animate-pulse rounded-[2px] bg-muted" />
+            </div>
           ))}
         </div>
       ) : nodes.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-[6px] border border-border/70 border-dashed py-6 text-[12.5px] text-muted-foreground">
-          <Server className="size-4 opacity-60" strokeWidth={1.5} />
+        <div className="flex items-center justify-center gap-2 px-4 py-5 text-[12px] text-muted-foreground">
+          <Server className="size-3.5 opacity-60" strokeWidth={1.5} />
           <span>{labels.empty}</span>
         </div>
       ) : null}
 
-      {/* Mode 1: Equal-width Region Grid */}
+      {/* Mode 1: Equal-Width Flush Region Columns (Zero Ragged Rows) */}
       {nodes.length > 0 && mode === "region" ? (
-        <div className="space-y-2.5">
-          {/* Mobile quick region filter chips */}
+        <div>
+          {/* Mobile tappable region chips */}
           {regionGroups.length > 1 ? (
-            <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 pb-1 sm:hidden">
+            <div className="flex items-center gap-1.5 overflow-x-auto border-border border-b px-3 py-2 sm:hidden">
               <button
                 className={cn(
-                  "shrink-0 rounded-[5px] border px-2 py-1 font-medium text-[11px] transition-colors",
+                  "shrink-0 rounded-[5px] border px-2 py-0.5 font-medium text-[11px] transition-colors",
                   mobileRegion === "__all__"
                     ? "border-[var(--admin-brand)] bg-[var(--admin-brand-soft)] text-[var(--admin-brand-fg)]"
-                    : "border-border bg-background text-muted-foreground"
+                    : "border-border bg-card text-muted-foreground"
                 )}
                 onClick={() => setMobileRegion("__all__")}
                 type="button"
@@ -320,10 +328,10 @@ export function FleetMatrix({
               {regionGroups.map((group) => (
                 <button
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2 py-1 font-mono text-[11px] tabular-nums transition-colors",
+                    "inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-colors",
                     mobileRegion === group.region
                       ? "border-[var(--admin-brand)] bg-[var(--admin-brand-soft)] text-[var(--admin-brand-fg)]"
-                      : "border-border bg-background text-muted-foreground"
+                      : "border-border bg-card text-muted-foreground"
                   )}
                   key={group.region}
                   onClick={() =>
@@ -353,25 +361,23 @@ export function FleetMatrix({
           ) : null}
 
           <div
-            className="grid gap-2"
-            style={{
-              gridTemplateColumns:
-                "repeat(auto-fill, minmax(min(100%, 248px), 1fr))",
-            }}
+            className="fleet-equal-matrix grid grid-cols-2 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--fleet-cols),minmax(0,1fr))]"
+            style={
+              {
+                "--fleet-cols": desktopCols,
+              } as React.CSSProperties
+            }
           >
-            {visibleRegions.map((group) => (
+            {visibleRegions.map((group, idx) => (
               <div
                 className={cn(
-                  "rounded-[6px] border px-2.5 py-2 transition-colors",
-                  group.hasOffline
-                    ? "border-red-500/35 bg-red-500/[0.03]"
-                    : group.hasWarn
-                      ? "border-amber-500/35 bg-amber-500/[0.03]"
-                      : "border-border bg-background/60"
+                  "px-3.5 py-2.5 transition-colors hover:bg-[var(--admin-surface-hover)]",
+                  idx > 0 && "border-border border-l",
+                  idx >= desktopCols && "border-border border-t"
                 )}
                 key={group.region}
               >
-                <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px]">
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span
                       className={cn(
@@ -389,11 +395,11 @@ export function FleetMatrix({
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 font-mono text-[11px] tabular-nums",
+                      "shrink-0 font-mono text-[10.5px] tabular-nums",
                       group.hasOffline
-                        ? "font-medium text-red-600 dark:text-red-400"
+                        ? "font-semibold text-red-600 dark:text-red-400"
                         : group.hasWarn
-                          ? "font-medium text-amber-600 dark:text-amber-400"
+                          ? "font-semibold text-amber-600 dark:text-amber-400"
                           : "text-muted-foreground"
                     )}
                   >
@@ -401,16 +407,16 @@ export function FleetMatrix({
                   </span>
                 </div>
 
-                {/* Statuspage equal-width flex bars */}
+                {/* Statuspage equal-width 14px sleek flex bars */}
                 <div
-                  className="flex h-[20px] items-stretch gap-[2px]"
+                  className="flex h-[14px] w-full items-stretch gap-[2px]"
                   onMouseLeave={clearTooltip}
                 >
                   {group.nodes.map((node) => (
                     <button
                       aria-label={`${node.name} (${node.region}) - ${node.status}`}
                       className={cn(
-                        "min-w-[5px] flex-1 cursor-pointer rounded-[2px] transition-[transform,filter] duration-150 hover:scale-y-110 focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
+                        "min-w-[3px] flex-1 cursor-pointer rounded-[2px] transition-[transform,filter] duration-150 hover:z-10 hover:scale-y-125 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
                         getStatusBarClass(node.status)
                       )}
                       key={node.id}
@@ -430,20 +436,20 @@ export function FleetMatrix({
         </div>
       ) : null}
 
-      {/* Mode 2: Compact Heatmap Matrix */}
+      {/* Mode 2: Full-Bleed Compact 14px Heatmap */}
       {nodes.length > 0 && mode === "heatmap" ? (
         <div
-          className="grid gap-[3px]"
+          className="grid gap-[3px] px-4 py-2.5"
           onMouseLeave={clearTooltip}
           style={{
-            gridTemplateColumns: "repeat(auto-fill, minmax(18px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(22px, 1fr))",
           }}
         >
           {heatmapNodes.map((node) => (
             <button
               aria-label={`${node.name} (${node.region}) - ${node.status}`}
               className={cn(
-                "h-5 cursor-pointer rounded-[3px] transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
+                "h-[14px] cursor-pointer rounded-[2.5px] transition-[transform,filter] duration-150 hover:z-10 hover:scale-125 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[var(--admin-brand)]",
                 getStatusBarClass(node.status)
               )}
               key={node.id}
@@ -460,19 +466,17 @@ export function FleetMatrix({
       {/* Mode 3: Anomaly Focus */}
       {nodes.length > 0 && mode === "anomaly" ? (
         anomalyNodes.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 rounded-[6px] border border-emerald-500/25 bg-emerald-500/[0.04] py-5 font-medium text-[12.5px] text-emerald-700 dark:text-emerald-300">
-            <span className="size-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center justify-center gap-2 px-4 py-4 font-medium text-[12px] text-emerald-700 dark:text-emerald-300">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
             <span>{labels.noAnomalies}</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {anomalyNodes.map((node) => (
+          <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+            {anomalyNodes.map((node, index) => (
               <button
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-[6px] border px-3 py-2 text-left transition-colors hover:bg-accent/50",
-                  node.status === "offline"
-                    ? "border-red-500/35 bg-red-500/[0.04]"
-                    : "border-amber-500/35 bg-amber-500/[0.04]"
+                  "flex items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-[var(--admin-surface-hover)]",
+                  index > 0 && "sm:border-border sm:border-l"
                 )}
                 key={node.id}
                 onClick={() => onSelectNode?.(node)}
@@ -488,16 +492,16 @@ export function FleetMatrix({
                     )}
                   />
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-[12.5px] text-foreground">
+                    <div className="truncate font-medium text-[12px] text-foreground">
                       {node.name}
                     </div>
-                    <div className="truncate font-mono text-[11px] text-muted-foreground">
-                      {node.region}
+                    <div className="truncate font-mono text-[10.5px] text-muted-foreground">
+                      #{node.id} · {node.region}
                       {node.address ? ` · ${node.address}` : ""}
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 text-right font-mono text-[11px] tabular-nums">
+                <div className="shrink-0 text-right font-mono text-[10.5px] tabular-nums">
                   <div
                     className={
                       node.status === "offline"
@@ -519,17 +523,17 @@ export function FleetMatrix({
         )
       ) : null}
 
-      {/* Floating instant telemetry tooltip (viewport-clamped within container) */}
+      {/* Floating Frosted Glass Telemetry Tooltip */}
       {tooltip ? (
         <div
-          className="-translate-x-1/2 -translate-y-full pointer-events-none absolute z-30 w-[212px] rounded-md border border-border bg-popover px-2.5 py-2 text-popover-foreground shadow-lg"
+          className="-translate-x-1/2 -translate-y-full pointer-events-none absolute z-30 w-[216px] rounded-md border border-border bg-popover/95 px-2.5 py-2 text-popover-foreground shadow-lg backdrop-blur-md"
           style={{
             left: tooltip.x,
             top: Math.max(8, tooltip.y - 8),
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-semibold text-[12px]">
+            <span className="truncate font-semibold text-[11.5px]">
               {tooltip.node.name}
             </span>
             <span
@@ -549,8 +553,8 @@ export function FleetMatrix({
                   : labels.onlineLabel}
             </span>
           </div>
-          <div className="mt-0.5 truncate font-mono text-[10.5px] text-muted-foreground">
-            {tooltip.node.region}
+          <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+            #{tooltip.node.id} · {tooltip.node.region}
             {tooltip.node.address ? ` · ${tooltip.node.address}` : ""}
           </div>
           <div className="mt-1.5 grid grid-cols-3 gap-1 border-border/70 border-t pt-1.5 font-mono text-[10.5px] tabular-nums">
@@ -579,7 +583,7 @@ export function FleetMatrix({
               </div>
             </div>
           </div>
-          <div className="mt-1 text-[10px] text-[var(--admin-brand-fg)]">
+          <div className="mt-1 font-medium text-[10px] text-[var(--admin-brand-fg)]">
             {labels.inspectHint} →
           </div>
         </div>

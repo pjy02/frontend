@@ -252,5 +252,19 @@
   "serverReadFailed": "无法加载服务器",
   "serverReadFailedDescription": "请重试加载服务器详情。",
   "serverReadStale": "当前显示上次读取的服务器设置。刷新后再保存。",
-  "statusUnknown": "未知"
+  "statusUnknown": "未知",
+  "all": "全部",
+  "highLoad": "高负载",
+  "inspect": "排查详情",
+  "statusFilter": "按状态筛选",
+  "lastReported": "最后上报",
+  "close": "关闭",
+  "region": "地域",
+  "copyFailed": "复制失败",
+  "timeline24h": "24 小时全局动态倍率时间轴",
+  "inspector": {
+    "title": "节点实时检查器",
+    "telemetry": "实时资源遥测",
+    "properties": "接入与协议详情"
+  }
 }

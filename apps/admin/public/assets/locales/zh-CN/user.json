@@ -173,5 +173,7 @@
   "userListDescription": "管理用户访问、余额、认证方式和订阅。",
   "userManagement": "用户管理",
   "userProfileDescription": "查看身份、权限和账户设置。",
-  "searchUsers": "搜索邮箱或账户"
+  "searchUsers": "搜索邮箱或账户",
+  "accountStatus": "账户状态",
+  "user360": "进入用户 360°"
 }

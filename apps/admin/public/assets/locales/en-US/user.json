@@ -173,5 +173,7 @@
   "userListDescription": "Manage user access, balances, authentication methods and subscriptions.",
   "userManagement": "User management",
   "userProfileDescription": "Review identity, permissions and account settings.",
-  "searchUsers": "Search email or account"
+  "searchUsers": "Search email or account",
+  "accountStatus": "Account Status",
+  "user360": "Open User 360°"
 }

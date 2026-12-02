@@ -252,5 +252,19 @@
   "serverReadFailed": "Could not load the server",
   "serverReadFailedDescription": "Retry to load the server details.",
   "serverReadStale": "You are viewing the last loaded server settings. Refresh before saving.",
-  "statusUnknown": "Unknown"
+  "statusUnknown": "Unknown",
+  "all": "All",
+  "highLoad": "High Load",
+  "inspect": "Inspect",
+  "statusFilter": "Filter by status",
+  "lastReported": "Last Reported",
+  "close": "Close",
+  "region": "Region",
+  "copyFailed": "Copy failed",
+  "timeline24h": "24-Hour Dynamic Multiplier Timeline",
+  "inspector": {
+    "title": "Server Inspector",
+    "telemetry": "Live Telemetry",
+    "properties": "Server Details"
+  }
 }
