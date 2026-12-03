@@ -10,6 +10,8 @@
   "address_placeholder": "服务器地址",
   "apiHost": "API 主机",
   "apiHostPlaceholder": "http(s)://example.com",
+  "apiHostReset": "恢复默认",
+  "apiHostPersistHint": "优先级：本地修改 > 环境变量 VITE_NODE_API_HOST / VITE_API_BASE_URL > 站点配置「自定义数据」中的 api_host > 当前域名。",
   "auth": "认证",
   "bandwidth_placeholder": "输入带宽，留空使用 BBR",
   "basic": "基本配置",

@@ -30,6 +30,13 @@ import {
   WorkspaceDialogTitle,
   WorkspaceDialogTrigger,
 } from "@/components/workspace-dialog";
+import { useGlobalStore } from "@/stores/global";
+import {
+  resetApiHostOverride,
+  resolveDefaultApiHost,
+  resolveEffectiveApiHost,
+  saveApiHostOverride,
+} from "./api-host";
 
 type Props = {
   server: API.Server;
@@ -42,8 +49,13 @@ function shellQuote(value: string) {
 
 export default function ServerInstall({ server, trigger }: Props) {
   const { t } = useTranslation("servers");
+  const { common } = useGlobalStore();
   const [open, setOpen] = useState(false);
   const [domain, setDomain] = useState("");
+  const defaultHost = useMemo(
+    () => resolveDefaultApiHost({ customData: common.site.custom_data }),
+    [common.site.custom_data]
+  );
 
   const readQuery = useQuery({
     queryKey: ["getNodeConfig"],
@@ -57,15 +69,17 @@ export default function ServerInstall({ server, trigger }: Props) {
 
   useEffect(() => {
     if (open) {
-      const host = localStorage.getItem("API_HOST") ?? window.location.origin;
-      setDomain(host);
+      setDomain(
+        resolveEffectiveApiHost({ customData: common.site.custom_data })
+      );
     }
-  }, [open]);
+  }, [open, common.site.custom_data]);
 
   const installCommand = useMemo(() => {
     const secret = cfgResp?.node_secret ?? "";
-    return `wget -N https://raw.githubusercontent.com/perfect-panel/ppanel-node/master/scripts/install.sh && bash install.sh --api-host ${shellQuote(domain)} --server-id ${Number(server.id)} --secret-key ${shellQuote(secret)}`;
-  }, [domain, server.id, cfgResp?.node_secret]);
+    const effectiveDomain = domain.trim() || defaultHost;
+    return `wget -N https://raw.githubusercontent.com/perfect-panel/ppanel-node/master/scripts/install.sh && bash install.sh --api-host ${shellQuote(effectiveDomain)} --server-id ${Number(server.id)} --secret-key ${shellQuote(secret)}`;
+  }, [domain, defaultHost, server.id, cfgResp?.node_secret]);
 
   async function handleCopy() {
     if (!(readReady(readQuery) && cfgResp?.node_secret)) return;
@@ -90,8 +104,16 @@ export default function ServerInstall({ server, trigger }: Props) {
 
   const onDomainChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setDomain(e.target.value);
-    localStorage.setItem("API_HOST", e.target.value);
+    saveApiHostOverride(e.target.value);
   }, []);
+
+  const handleResetDomain = useCallback(() => {
+    resetApiHostOverride();
+    setDomain(defaultHost);
+  }, [defaultHost]);
+
+  const hasCustomOverride =
+    domain.trim().replace(/\/+$/, "") !== defaultHost && Boolean(defaultHost);
   return (
     <WorkspaceDialog onOpenChange={setOpen} open={open}>
       <WorkspaceDialogTrigger asChild>
@@ -126,13 +148,33 @@ export default function ServerInstall({ server, trigger }: Props) {
                 </p>
               )}
               <div className="space-y-1.5">
-                <Label className="text-xs">{t("apiHost", "API Host")}</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs">{t("apiHost", "API Host")}</Label>
+                  {hasCustomOverride ? (
+                    <button
+                      className="text-[11px] text-[var(--admin-brand-fg)] hover:underline"
+                      onClick={handleResetDomain}
+                      type="button"
+                    >
+                      {t("apiHostReset", "Reset default")}
+                    </button>
+                  ) : null}
+                </div>
                 <Input
                   className="h-8 font-mono text-xs"
                   onChange={onDomainChange}
-                  placeholder={t("apiHostPlaceholder", "http(s)://example.com")}
+                  placeholder={
+                    defaultHost ||
+                    t("apiHostPlaceholder", "http(s)://example.com")
+                  }
                   value={domain}
                 />
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  {t(
+                    "apiHostPersistHint",
+                    'Set VITE_API_BASE_URL / VITE_NODE_API_HOST or {"api_host": "..."} in Site Configuration → Custom Data to persist across rebuilds.'
+                  )}
+                </p>
               </div>
 
               <div className="space-y-1.5">

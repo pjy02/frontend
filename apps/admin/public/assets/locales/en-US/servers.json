@@ -10,6 +10,8 @@
   "address_placeholder": "Server address",
   "apiHost": "API Host",
   "apiHostPlaceholder": "http(s)://example.com",
+  "apiHostReset": "Reset default",
+  "apiHostPersistHint": "Priority: local override > VITE_NODE_API_HOST / VITE_API_BASE_URL > Site Configuration Custom Data api_host > current origin.",
   "auth": "Authentication",
   "bandwidth_placeholder": "Enter bandwidth, leave empty for BBR",
   "basic": "Basic Configuration",

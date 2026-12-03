@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useGlobalStore } from "@/stores/global";
 import { RadialGauge } from "@/ui/radial-gauge";
 import { Sparkline } from "@/ui/sparkline";
+import { useInstallApiHost } from "./api-host";
 
 export interface ServerInspectorProps {
   server: API.Server | null;
@@ -37,8 +39,10 @@ export function ServerInspector({
   onOpenChange,
 }: ServerInspectorProps) {
   const { t } = useTranslation("servers");
+  const { common } = useGlobalStore();
   const [copiedCmd, setCopiedCmd] = useState(false);
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const apiHost = useInstallApiHost(common.site.custom_data);
 
   const { data: nodeConfig } = useQuery({
     queryKey: ["getSystemNodeConfig"],
@@ -72,11 +76,9 @@ export function ServerInspector({
 
   const liveSamples = server ? recordServerSample(server.id, cpu) : [];
 
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://panel";
   const secretKey = nodeConfig?.node_secret || "<NODE_SECRET>";
   const installCmd = server
-    ? `wget -N https://raw.githubusercontent.com/perfect-panel/ppanel-node/master/scripts/install.sh && bash install.sh --api-host ${origin} --server-id ${server.id} --secret-key ${secretKey}`
+    ? `wget -N https://raw.githubusercontent.com/perfect-panel/ppanel-node/master/scripts/install.sh && bash install.sh --api-host '${apiHost.replaceAll("'", "'\\''")}' --server-id ${server.id} --secret-key '${secretKey.replaceAll("'", "'\\''")}'`
     : "";
 
   const handleCopyInstall = async () => {
