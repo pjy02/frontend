@@ -482,12 +482,16 @@ sudo systemctl enable caddy
 
 | 变量名 | 说明 | 必需 | 默认值 | 示例 |
 |--------|------|------|--------|------|
-| `VITE_API_BASE_URL` | 后端 API 地址 | ✅ | - | `https://api.your-domain.com` |
+| `VITE_API_BASE_URL` | 后端 API 地址（管理端同时将其作为节点一键安装命令的默认 `--api-host`） | ✅ | - | `https://api.your-domain.com` |
+| `VITE_NODE_API_HOST` | 节点一键安装命令专用 API 主机（仅管理端使用，可选；不影响浏览器请求，优先级高于 `VITE_API_BASE_URL`） | ❌ | 回退至 `VITE_API_BASE_URL` | `https://node-api.your-domain.com` |
+| `VITE_API_PREFIX` | 反向代理路径前缀（代理转发时需剥离该前缀） | ❌ | 空 | `/api` |
 | `VITE_CDN_URL` | CDN 地址 | ❌ | `https://cdn.jsdmirror.com` | `https://cdn.your-domain.com` |
 | `VITE_TUTORIAL_DOCUMENT` | 启用教程文档 | ❌ | `true` | `true` / `false` |
 | `VITE_SHOW_LANDING_PAGE` | 显示落地页 | ❌ | `true` | `true` / `false` |
 | `VITE_USER_EMAIL` | 默认登录邮箱（仅开发） | ❌ | - | - |
 | `VITE_USER_PASSWORD` | 默认登录密码（仅开发） | ❌ | - | - |
+
+> **前后端分离下的一键安装 API 主机说明**：管理端「一键安装」与「节点详情」按以下优先级自动解析 `--api-host`：浏览器本地手动修改（`localStorage.API_HOST`） > `VITE_NODE_API_HOST` > `VITE_API_BASE_URL` > 后台「设置中心 → 站点配置 → 自定义数据」中的 `{"api_host": "https://api.your-domain.com"}` > 当前管理端域名。已配置 `VITE_API_BASE_URL` 时无需再配置 `VITE_NODE_API_HOST`；仅在管理端走同源反代（`VITE_API_BASE_URL` 为空）或希望节点使用独立通信域名时才需设置 `VITE_NODE_API_HOST`。
 
 ## 验证部署
 

@@ -179,10 +179,15 @@ Some fields support auto-generation with a key icon:
 
 ## One-Click Installation
 
-Click the "Connect" button to display the server node installation script.
+Click the "Connect" button (or open the right-hand "Node Details" inspector) to view the server node installation script.
 
 **Configuration:**
-- **API Host**: API address of the management panel (automatically obtained from current domain, can be manually modified)
+- **API Host**: Backend API address used by nodes. Supports manual editing with one-click "Reset default", resolved automatically in the following priority order so it persists across rebuilds and devices:
+  1. Local browser override (`localStorage.API_HOST`, saved when manually edited in the modal and synced live to the Node Details panel)
+  2. Environment variable `VITE_NODE_API_HOST` (optional; only affects node install commands, useful when the admin UI uses a same-origin reverse proxy or nodes use a dedicated API domain)
+  3. Environment variable `VITE_API_BASE_URL` (automatically reused when already configured for separated frontend/backend deployment)
+  4. `{"api_host": "https://api.your-domain.com"}` (or `node_api_host`) in **Settings Center → Site Configuration → Custom Data** (persisted in the backend database across rebuilds and browsers)
+  5. Fallback to the current page origin `window.location.origin`
 - **Server ID**: Unique ID of the current server (auto-filled)
 - **Secret Key**: Automatically obtained from node configuration
 

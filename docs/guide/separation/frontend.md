@@ -482,12 +482,16 @@ sudo systemctl enable caddy
 
 | Variable | Description | Required | Default | Example |
 |----------|-------------|----------|---------|---------|
-| `VITE_API_BASE_URL` | Backend API address | ✅ | - | `https://api.your-domain.com` |
+| `VITE_API_BASE_URL` | Backend API address (also used by Admin as the default `--api-host` for node one-click install commands) | ✅ | - | `https://api.your-domain.com` |
+| `VITE_NODE_API_HOST` | Dedicated API host for node one-click install commands (Admin only, optional; does not affect browser requests; takes precedence over `VITE_API_BASE_URL`) | ❌ | Falls back to `VITE_API_BASE_URL` | `https://node-api.your-domain.com` |
+| `VITE_API_PREFIX` | Optional reverse-proxy path prefix (must be stripped by proxy before forwarding to backend) | ❌ | Empty | `/api` |
 | `VITE_CDN_URL` | CDN address | ❌ | `https://cdn.jsdmirror.com` | `https://cdn.your-domain.com` |
 | `VITE_TUTORIAL_DOCUMENT` | Enable tutorial docs | ❌ | `true` | `true` / `false` |
 | `VITE_SHOW_LANDING_PAGE` | Show landing page | ❌ | `true` | `true` / `false` |
 | `VITE_USER_EMAIL` | Default login email (dev only) | ❌ | - | - |
 | `VITE_USER_PASSWORD` | Default login password (dev only) | ❌ | - | - |
+
+> **One-click install API host in separated deployments**: Admin "One-click Install" and "Node Details" resolve `--api-host` in this priority order: local browser override (`localStorage.API_HOST`) > `VITE_NODE_API_HOST` > `VITE_API_BASE_URL` > `{"api_host": "https://api.your-domain.com"}` in **Settings Center → Site Configuration → Custom Data** > current page origin. If `VITE_API_BASE_URL` is already set, `VITE_NODE_API_HOST` is not needed unless the admin UI uses a same-origin reverse proxy (empty `VITE_API_BASE_URL`) or nodes should connect to a different dedicated API domain.
 
 ## Verify Deployment
 
