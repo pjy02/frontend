@@ -298,9 +298,26 @@ export function ServerInspector({
               {enabledProtocols.map((p, idx) => (
                 <span
                   className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10.5px] text-foreground"
-                  key={`${p.type}-${p.port}-${idx}`}
+                  key={p.listener_id || `${p.type}-${p.port}-${idx}`}
+                  title={
+                    p.listener_id
+                      ? [
+                          p.type,
+                          p.transport,
+                          p.path || p.service_name,
+                          p.listener_id,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : undefined
+                  }
                 >
                   <span>{p.type}</span>
+                  {p.listener_id && p.transport ? (
+                    <span className="text-[9.5px] text-muted-foreground uppercase">
+                      {p.transport}
+                    </span>
+                  ) : null}
                   <span className="text-muted-foreground">:{p.port}</span>
                   {p.ratio !== undefined && p.ratio !== 1 ? (
                     <span className="text-[9.5px] text-[var(--admin-brand-fg)]">

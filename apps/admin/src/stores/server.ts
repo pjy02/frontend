@@ -1,12 +1,18 @@
 import { getServerList as filterServerList } from "@workspace/ui/services/admin/admin";
 import { useEffect } from "react";
 import { create } from "zustand";
+import {
+  canonicalListenerType,
+  getListenerChoices,
+  type ListenerChoice,
+} from "@/utils/listeners";
 import { createInventoryCache } from "./inventory-cache";
 import { fetchAllPaginated } from "./pagination";
 
 interface ServerState {
   // Data
   servers: API.Server[];
+  listenerIdSupported: boolean;
 
   // Loading states
   loading: boolean;
@@ -21,19 +27,42 @@ interface ServerState {
   getServerName: (serverId?: number) => string;
   getServerAddress: (serverId?: number) => string;
   getServerEnabledProtocols: (serverId: number) => API.Protocol[];
-  getProtocolPort: (serverId?: number, protocol?: string) => string;
+  getProtocolPort: (
+    serverId?: number,
+    protocol?: string,
+    listenerId?: string
+  ) => string;
   getAvailableProtocols: (
-    serverId?: number
-  ) => Array<{ protocol: string; port: number }>;
+    serverId?: number,
+    bound?: string
+  ) => ListenerChoice[];
 }
 
+let detectedListenerIdSupported = false;
+
 export const readServerInventory = createInventoryCache<API.Server>(
-  (signal) => fetchAllPaginated(filterServerList, signal),
+  async (signal) => {
+    detectedListenerIdSupported = false;
+    return fetchAllPaginated(async (params, options) => {
+      const response = await filterServerList(params, options);
+      if (response.data?.data?.listener_id_supported === true) {
+        detectedListenerIdSupported = true;
+      }
+      return response;
+    }, signal);
+  },
   {
     loading: () =>
       useServerStore.setState({ loading: true, loadFailed: false }),
     success: (servers) =>
-      useServerStore.setState({ servers, loaded: true, loading: false }),
+      useServerStore.setState({
+        servers,
+        listenerIdSupported:
+          detectedListenerIdSupported ||
+          servers.some((row) => (row.listener_revision || 0) > 0),
+        loaded: true,
+        loading: false,
+      }),
     failure: () =>
       useServerStore.setState({
         loaded: true,
@@ -52,6 +81,7 @@ export async function refreshServerInventory() {
 export const useServerStore = create<ServerState>((_set, get) => ({
   // Initial state
   servers: [],
+  listenerIdSupported: false,
   loading: false,
   loaded: false,
   loadFailed: false,
@@ -84,22 +114,27 @@ export const useServerStore = create<ServerState>((_set, get) => ({
     return server?.protocols?.filter((p) => p.enable) || [];
   },
 
-  getProtocolPort: (serverId?: number, protocol?: string) => {
+  getProtocolPort: (
+    serverId?: number,
+    protocol?: string,
+    listenerId?: string
+  ) => {
     if (!(serverId && protocol)) return "—";
-    const enabledProtocols = get().getServerEnabledProtocols(serverId);
-    const protocolConfig = enabledProtocols.find((p) => p.type === protocol);
-    return protocolConfig?.port ? String(protocolConfig.port) : "—";
+    const matches = (get().getServerById(serverId)?.protocols || []).filter(
+      (p) =>
+        canonicalListenerType(p.type) === canonicalListenerType(protocol) &&
+        (!listenerId || p.listener_id === listenerId)
+    );
+    return matches.length === 1 && matches[0]?.port
+      ? String(matches[0].port)
+      : "—";
   },
 
-  getAvailableProtocols: (serverId?: number) => {
-    if (!serverId) return [];
-    return get()
-      .getServerEnabledProtocols(serverId)
-      .map((p) => ({
-        protocol: p.type,
-        port: p.port,
-      }));
-  },
+  getAvailableProtocols: (serverId?: number, bound?: string) =>
+    getListenerChoices(
+      get().getServerById(serverId || 0)?.protocols || [],
+      bound
+    ),
 }));
 
 export const useServer = () => {
@@ -114,6 +149,7 @@ export const useServer = () => {
 
   return {
     servers: store.servers,
+    listenerIdSupported: store.listenerIdSupported,
     loading: store.loading,
     loaded: store.loaded,
     loadFailed: store.loadFailed,

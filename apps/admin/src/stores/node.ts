@@ -4,6 +4,7 @@ import {
 } from "@workspace/ui/services/admin/admin";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { canonicalListenerType } from "@/utils/listeners";
 import { createInventoryCache } from "./inventory-cache";
 import { fetchAllPaginated } from "./pagination";
 
@@ -25,7 +26,11 @@ interface NodeState {
 
   // Getters
   getNodeById: (nodeId: number) => API.Node | undefined;
-  isProtocolUsedInNodes: (serverId: number, protocolType: string) => boolean;
+  isProtocolUsedInNodes: (
+    serverId: number,
+    protocolType: string,
+    listenerId?: string
+  ) => boolean;
   isServerReferencedByNodes: (serverId: number) => boolean;
   nodeReferencesReady: () => boolean;
   getNodesByTag: (tag: string) => API.Node[];
@@ -89,12 +94,18 @@ export const useNodeStore = create<NodeState>((set, get) => ({
   // Getters
   getNodeById: (nodeId: number) => get().nodes.find((n) => n.id === nodeId),
 
-  isProtocolUsedInNodes: (serverId: number, protocolType: string) =>
+  isProtocolUsedInNodes: (
+    serverId: number,
+    protocolType: string,
+    listenerId?: string
+  ) =>
     get().nodes.some(
       (node) =>
         node.server_id === serverId &&
-        (node.protocol === protocolType ||
-          (protocolType === "hysteria2" && node.protocol === "hysteria"))
+        (listenerId && node.listener_id
+          ? listenerId === node.listener_id
+          : canonicalListenerType(node.protocol) ===
+            canonicalListenerType(protocolType))
     ),
 
   isServerReferencedByNodes: (serverId: number) =>

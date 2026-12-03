@@ -29,6 +29,7 @@ import { SubscribeDetail } from "@/sections/subscribe/detail";
 import StripePayment from "@/sections/user/payment/stripe";
 import { useGlobalStore } from "@/stores/global";
 import { setAuthorization } from "@/utils/common";
+import { paymentReturnUrl } from "@/utils/payment-return";
 import {
   clearGuestCheckout,
   isCheckoutAccessError,
@@ -66,13 +67,18 @@ export default function Order() {
   const { data } = status;
   const checkout = useQuery({
     enabled: canOpen && status.isSuccess && data?.status === 1,
-    queryKey: ["guestCheckout", orderNo],
+    queryKey: ["guestCheckout", orderNo, "/purchasing/order"],
     queryFn: async ({ signal }) => {
+      if (!orderNo) throw new Error("Order number is missing");
       const { data } = await purchaseCheckout(
         {
           orderNo,
           checkout_token: token,
-          returnUrl: window.location.href,
+          returnUrl: paymentReturnUrl(
+            window.location.href,
+            "/purchasing/order",
+            orderNo
+          ),
         },
         { signal, skipErrorHandler: true }
       );

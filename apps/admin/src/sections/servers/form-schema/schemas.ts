@@ -57,6 +57,7 @@ const pluginOptions = z
   .nullish();
 
 const common = {
+  listener_id: z.string().optional(),
   ratio: nullableRatio,
   enable: nullableBool,
   port: nullablePort,
@@ -504,17 +505,12 @@ export function createServerFormSchema(
   savedProtocols: readonly SavedFingerprint[] = []
 ) {
   const fingerprintFor = (type: string) => {
-    const saved = savedProtocols.find(
-      (protocol) => protocol.type === type
-    )?.fingerprint;
+    const saved = savedProtocols
+      .filter((protocol) => protocol.type === type)
+      .map((protocol) => protocol.fingerprint)
+      .filter((value): value is string => typeof value === "string");
     return {
-      fingerprint: z
-        .enum([
-          ...FINGERPRINTS,
-          "",
-          ...(typeof saved === "string" ? [saved] : []),
-        ])
-        .nullish(),
+      fingerprint: z.enum([...FINGERPRINTS, "", ...saved]).nullish(),
     };
   };
   const editableProtocols = z.discriminatedUnion("type", [
@@ -533,6 +529,7 @@ export function createServerFormSchema(
   ]);
 
   return z.object({
+    listener_mode: z.boolean().optional(),
     name: z.string().min(1),
     address: z.string().min(1),
     country: z.string().optional(),

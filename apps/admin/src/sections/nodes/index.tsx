@@ -124,6 +124,7 @@ export default function Nodes() {
                     const body: API.UpdateNodeRequest = {
                       ...row,
                       ...values,
+                      listener_id: values.listener_id,
                     } as any;
                     await updateNode(body);
                     toast.success(t("updated", "Updated"));
@@ -266,7 +267,8 @@ export default function Nodes() {
                   {row.original.protocol}:
                   {getProtocolPort(
                     row.original.server_id,
-                    row.original.protocol
+                    row.original.protocol,
+                    row.original.listener_id
                   )}
                 </span>
               ),
@@ -302,6 +304,7 @@ export default function Nodes() {
                       name: values.name,
                       server_id: Number(values.server_id!),
                       protocol: values.protocol,
+                      listener_id: values.listener_id,
                       address: values.address,
                       port: Number(values.port!),
                       tags: values.tags || [],
@@ -389,7 +392,11 @@ export default function Nodes() {
                     </span>
                     <span className="text-right font-medium">
                       {row.protocol}:
-                      {getProtocolPort(row.server_id, row.protocol)}
+                      {getProtocolPort(
+                        row.server_id,
+                        row.protocol,
+                        row.listener_id
+                      )}
                     </span>
                   </div>
                 </div>

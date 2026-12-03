@@ -32,6 +32,7 @@ import {
   type BaseSyntheticEvent,
   type ReactNode,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -39,6 +40,7 @@ import {
 } from "react";
 import { type Resolver, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { changedFormFields, useFormSafety } from "@/components/form-safety";
 import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
@@ -51,10 +53,12 @@ import {
   WorkspaceDialogTrigger,
 } from "@/components/workspace-dialog";
 import { useNode } from "@/stores/node";
+import { canonicalListenerType } from "@/utils/listeners";
 import {
   createServerFormSchema,
   type FieldConfig,
   getLabel,
+  getProtocolDefaultConfig,
   getProtocolFormValues,
   getUneditableProtocols,
   protocols as PROTOCOLS,
@@ -62,6 +66,12 @@ import {
   preserveUneditableProtocols,
   useProtocolFields,
 } from "./form-schema";
+import {
+  canReturnToLegacy,
+  copyListener,
+  keepListener,
+  listenerRowKey,
+} from "./form-schema/listeners";
 
 function getFieldLabel(field: FieldConfig) {
   return (
@@ -507,10 +517,22 @@ interface ServerFormProps {
   readWarning?: ReactNode;
   saveDisabled?: boolean;
   initialValues?: Partial<API.Server>;
+  listenerIdSupported?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void | Promise<void>;
   onAfterClose?: () => void | Promise<void>;
   onSubmit: (values: Partial<API.Server>) => Promise<boolean> | boolean;
+}
+
+function getInitialSelectedRowKey(
+  protocols: readonly Record<string, any>[]
+): string {
+  const firstEnabled = protocols.find(
+    (protocol) =>
+      protocol?.enable && PROTOCOLS.includes(protocol.type as ProtocolType)
+  );
+  if (firstEnabled) return listenerRowKey(firstEnabled);
+  return protocols[0] ? listenerRowKey(protocols[0]) : PROTOCOLS[0];
 }
 
 export default function ServerForm(props: ServerFormProps) {
@@ -522,26 +544,28 @@ export default function ServerForm(props: ServerFormProps) {
     loading,
     readWarning,
     saveDisabled,
-    initialValues,
     open: controlledOpen,
     onOpenChange,
     onAfterClose,
     onSubmit,
   } = props;
+  const [initialValues, setEditSnapshot] = useState(props.initialValues);
+  const listenerIdSupported =
+    props.listenerIdSupported ?? !!props.initialValues?.listener_revision;
+  const nextRowKey = useRef(0);
+  const modeId = useId();
   const { t } = useTranslation("servers");
   const [internalOpen, setInternalOpen] = useState(false);
-  const [selectedProtocol, setSelectedProtocol] = useState<ProtocolType>(() => {
-    const firstEnabled = initialValues?.protocols?.find(
-      (protocol) =>
-        protocol?.enable && PROTOCOLS.includes(protocol.type as ProtocolType)
-    )?.type as ProtocolType | undefined;
-    return firstEnabled ?? PROTOCOLS[0];
-  });
+  const [selectedRowKey, setSelectedRowKey] = useState<string>(() =>
+    getInitialSelectedRowKey(
+      getProtocolFormValues(props.initialValues?.protocols)
+    )
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const revealProtocolError = useRef(false);
   const open = controlledOpen ?? internalOpen;
   const previousOpenRef = useRef(open);
-  const previousServerIdRef = useRef(initialValues?.id);
+  const previousServerIdRef = useRef(props.initialValues?.id);
 
   const setOpen = (nextOpen: boolean) => {
     if (controlledOpen === undefined) {
@@ -574,20 +598,6 @@ export default function ServerForm(props: ServerFormProps) {
   const serverId = initialValues?.id;
 
   useEffect(() => {
-    const openedNow = open && !previousOpenRef.current;
-    const serverChanged = previousServerIdRef.current !== serverId;
-    if (openedNow || serverChanged) {
-      const firstEnabled = initialValues?.protocols?.find(
-        (protocol) =>
-          protocol?.enable && PROTOCOLS.includes(protocol.type as ProtocolType)
-      )?.type as ProtocolType | undefined;
-      setSelectedProtocol(firstEnabled ?? PROTOCOLS[0]);
-    }
-    previousOpenRef.current = open;
-    previousServerIdRef.current = serverId;
-  }, [initialValues?.protocols, open, serverId]);
-
-  useEffect(() => {
     if (open && serverId) fetchNodes();
   }, [fetchNodes, open, serverId]);
 
@@ -605,8 +615,9 @@ export default function ServerForm(props: ServerFormProps) {
   });
   const { control } = form;
 
-  const protocolsValues = useWatch({ control, name: "protocols" });
-  const enabledProtocolCount = (protocolsValues || []).filter((protocol: any) =>
+  const listenerMode = useWatch({ control, name: "listener_mode" });
+  const protocolsValues = useWatch({ control, name: "protocols" }) || [];
+  const enabledProtocolCount = protocolsValues.filter((protocol: any) =>
     Boolean(protocol?.enable)
   ).length;
 
@@ -625,14 +636,42 @@ export default function ServerForm(props: ServerFormProps) {
   });
 
   useEffect(() => {
-    if (initialValues && !safety.dirty && !safety.busy) {
-      form.reset(defaultValues);
+    const openedNow = open && !previousOpenRef.current;
+    const incomingId = props.initialValues?.id;
+    const serverChanged = previousServerIdRef.current !== incomingId;
+    previousOpenRef.current = open;
+    previousServerIdRef.current = incomingId;
+
+    if (openedNow || serverChanged) {
+      const snapshot = props.initialValues;
+      setEditSnapshot(snapshot);
+      const nextProtocols = getProtocolFormValues(snapshot?.protocols);
+      setSelectedRowKey(getInitialSelectedRowKey(nextProtocols));
+      if (!(safety.dirty || safety.busy)) {
+        form.reset({
+          name: "",
+          address: "",
+          country: "",
+          city: "",
+          ...snapshot,
+          protocols: nextProtocols,
+        });
+      }
+      return;
+    }
+
+    if (
+      !open &&
+      props.initialValues !== initialValues &&
+      !safety.dirty &&
+      !safety.busy
+    ) {
+      setEditSnapshot(props.initialValues);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultValues]);
-
+  }, [open, props.initialValues]);
   function validateEnabledProtocols(values: Record<string, any>) {
-    let firstInvalidProtocol: ProtocolType | undefined;
+    let firstInvalidProtocol: string | undefined;
 
     for (const [index, protocol] of (values?.protocols || []).entries()) {
       if (!protocol?.enable) continue;
@@ -667,7 +706,7 @@ export default function ServerForm(props: ServerFormProps) {
                 }
               ),
             });
-            firstInvalidProtocol ??= protocolType;
+            firstInvalidProtocol ??= listenerRowKey(protocolsValues[index]);
           }
           continue;
         }
@@ -686,7 +725,7 @@ export default function ServerForm(props: ServerFormProps) {
                 { field: field.label }
               ),
             });
-            firstInvalidProtocol ??= protocolType;
+            firstInvalidProtocol ??= listenerRowKey(protocolsValues[index]);
           }
           continue;
         }
@@ -703,13 +742,13 @@ export default function ServerForm(props: ServerFormProps) {
               field: field.label,
             }),
           });
-          firstInvalidProtocol ??= protocolType;
+          firstInvalidProtocol ??= listenerRowKey(protocolsValues[index]);
         }
       }
     }
 
     if (firstInvalidProtocol) {
-      setSelectedProtocol(firstInvalidProtocol);
+      setSelectedRowKey(firstInvalidProtocol);
       return false;
     }
 
@@ -719,14 +758,37 @@ export default function ServerForm(props: ServerFormProps) {
   async function handleSubmit(values: Record<string, any>) {
     form.clearErrors();
 
-    const protectedProtocolIndex = serverId
-      ? defaultValues.protocols.findIndex(
-          (protocol, index) =>
-            protocol.enable &&
-            !values.protocols?.[index]?.enable &&
-            (!nodeReferencesReady() ||
-              isProtocolUsedInNodes(serverId, protocol.type))
+    if (
+      !listenerIdSupported &&
+      (listenerMode || initialValues?.listener_revision)
+    ) {
+      toast.error(
+        t(
+          "listener_api_changed",
+          "The server no longer advertises listener IDs. Reopen the form with the current configuration."
         )
+      );
+      return;
+    }
+
+    const protectedProtocolIndex = serverId
+      ? defaultValues.protocols.findIndex((protocol) => {
+          if (!protocol.enable) return false;
+          const key = listenerRowKey(protocol);
+          const next = (values.protocols || []).find(
+            (row: Record<string, any>) => listenerRowKey(row) === key
+          );
+          const disabledOrRemoved = !next?.enable;
+          return (
+            disabledOrRemoved &&
+            (!nodeReferencesReady() ||
+              isProtocolUsedInNodes(
+                serverId,
+                protocol.type,
+                protocol.listener_id
+              ))
+          );
+        })
       : -1;
     if (protectedProtocolIndex >= 0) {
       form.setError(`protocols.${protectedProtocolIndex}.enable`, {
@@ -744,7 +806,14 @@ export default function ServerForm(props: ServerFormProps) {
     }
 
     const filteredProtocols = (values?.protocols || [])
-      .filter((protocol: any) => protocol?.enable)
+      .filter((row: Record<string, any>, i: number) =>
+        keepListener(
+          row,
+          protocolsValues[i] || row,
+          !!listenerMode && !initialValues?.listener_mode,
+          initialValues?.protocols || []
+        )
+      )
       .map((protocol: any) => {
         const protocolType = protocol.type as ProtocolType;
         const fields = PROTOCOL_FIELDS[protocolType] || [];
@@ -759,6 +828,7 @@ export default function ServerForm(props: ServerFormProps) {
         );
         const normalized = Object.fromEntries(
           Object.entries(protocol).filter(([key]) => {
+            if (key === "_key") return false;
             if (
               hiddenFieldNames.has(key) &&
               !PRESERVED_HIDDEN_PROTOCOL_FIELDS.has(key)
@@ -779,15 +849,22 @@ export default function ServerForm(props: ServerFormProps) {
         return normalized;
       });
 
+    const protocols = preserveUneditableProtocols(
+      filteredProtocols,
+      initialValues?.protocols
+    ) as API.Protocol[];
+    if (!(listenerMode || validateLegacyRows(protocols))) return;
     const result = {
+      ...(listenerIdSupported && { listener_mode: !!listenerMode }),
+      ...(listenerIdSupported &&
+        initialValues?.id && {
+          listener_revision: initialValues.listener_revision || 0,
+        }),
       name: values.name,
       country: values.country,
       city: values.city,
       address: values.address,
-      protocols: preserveUneditableProtocols(
-        filteredProtocols,
-        initialValues?.protocols
-      ) as API.Protocol[],
+      protocols,
     };
 
     const ok = await onSubmit(result);
@@ -795,6 +872,72 @@ export default function ServerForm(props: ServerFormProps) {
     if (ok) {
       await safety.completeSave();
     }
+  }
+
+  function addListener(row: Record<string, any>) {
+    const key = `draft-${nextRowKey.current++}`;
+    form.setValue(
+      "protocols",
+      [...protocolsValues, { ...row, enable: true, _key: key }],
+      { shouldDirty: true }
+    );
+    setSelectedRowKey(key);
+  }
+
+  function removeListener(index: number, type: ProtocolType, rowKey: string) {
+    const rows = protocolsValues.filter((_: unknown, j: number) => j !== index);
+    if (!rows.some((p: Record<string, any>) => p.type === type)) {
+      rows.splice(index, 0, getProtocolDefaultConfig(type));
+    }
+    form.setValue("protocols", rows, { shouldDirty: true });
+    if (rowKey === selectedRowKey) {
+      const nextRow =
+        rows.find((p: Record<string, any>) => p.type === type) || rows[0];
+      if (nextRow) setSelectedRowKey(listenerRowKey(nextRow));
+    }
+  }
+
+  function validateLegacyRows(rows: Record<string, any>[]) {
+    if (
+      initialValues?.listener_mode &&
+      !canReturnToLegacy(rows, initialValues.protocols || [])
+    ) {
+      toast.error(
+        t(
+          "listener_rollback_unavailable",
+          "Keep only the original listener for each protocol before returning to compatibility mode."
+        )
+      );
+      return false;
+    }
+    if (
+      new Set(rows.map((row) => canonicalListenerType(row.type))).size !==
+      rows.length
+    ) {
+      toast.error(
+        t(
+          "listener_duplicate_types",
+          "Remove duplicate protocol entries before turning off listener IDs."
+        )
+      );
+      return false;
+    }
+    return true;
+  }
+
+  function changeListenerMode(checked: boolean) {
+    if (!checked) {
+      const retained = protocolsValues.filter((row: Record<string, any>) =>
+        keepListener(row, row, false, [])
+      );
+      if (
+        !validateLegacyRows(
+          preserveUneditableProtocols(retained, initialValues?.protocols)
+        )
+      )
+        return;
+    }
+    form.setValue("listener_mode", checked, { shouldDirty: true });
   }
 
   // Expanding a protocol is not enabling it. Never silently discard a draft
@@ -806,11 +949,29 @@ export default function ServerForm(props: ServerFormProps) {
       return;
     }
     const values = form.getValues();
-    const baseline = form.formState.defaultValues?.protocols || [];
+    const baseline = (form.formState.defaultValues?.protocols || []) as Record<
+      string,
+      any
+    >[];
+    const baselineByKey = new Map(
+      baseline.map((row) => [listenerRowKey(row), row])
+    );
     let firstDisabled: string | undefined;
     for (const [index, protocol] of (values.protocols || []).entries()) {
       if (protocol.enable) continue;
-      const changes = changedFormFields(baseline[index], protocol).filter(
+      const editableRow = protocolsValues[index] || protocol;
+      if (
+        keepListener(
+          protocol,
+          editableRow,
+          !!listenerMode && !initialValues?.listener_mode,
+          initialValues?.protocols || []
+        )
+      ) {
+        continue;
+      }
+      const baseRow = baselineByKey.get(listenerRowKey(editableRow));
+      const changes = changedFormFields(baseRow, protocol).filter(
         (path) => path !== "enable"
       );
       if (!changes.length) continue;
@@ -822,12 +983,12 @@ export default function ServerForm(props: ServerFormProps) {
           { protocol: String(protocol.type).toUpperCase() }
         ),
       });
-      firstDisabled ??= protocol.type;
+      firstDisabled ??= listenerRowKey(editableRow);
     }
     if (firstDisabled) {
       event?.preventDefault();
       revealProtocolError.current = true;
-      setSelectedProtocol(firstDisabled as ProtocolType);
+      setSelectedRowKey(firstDisabled);
       return;
     }
     return safety.handleSubmit(handleSubmit)(event);
@@ -835,14 +996,24 @@ export default function ServerForm(props: ServerFormProps) {
 
   const protocolErrors = (form.formState.errors as Record<string, any>)
     ?.protocols;
-  const activeProtocolType = selectedProtocol;
-  const activeIndex = Math.max(0, PROTOCOLS.indexOf(activeProtocolType));
-  const activeData = (protocolsValues?.[activeIndex] || {}) as Record<
+  const matchedActiveIndex = protocolsValues.findIndex(
+    (row: Record<string, any>) => listenerRowKey(row) === selectedRowKey
+  );
+  const activeIndex = matchedActiveIndex >= 0 ? matchedActiveIndex : 0;
+  const activeData = (protocolsValues[activeIndex] || {}) as Record<
     string,
     any
   >;
+  const activeProtocolType =
+    (activeData.type as ProtocolType | undefined) ?? PROTOCOLS[0];
+  const activeRowKey = listenerRowKey(activeData);
   const activeFields = PROTOCOL_FIELDS[activeProtocolType] || [];
   const activeEnabled = Boolean(activeData?.enable);
+  const canManageListenerInstances = Boolean(
+    listenerIdSupported &&
+      listenerMode &&
+      (!initialValues?.id || initialValues.listener_mode)
+  );
 
   const formContent = (
     <Form {...form}>
@@ -962,10 +1133,27 @@ export default function ServerForm(props: ServerFormProps) {
             tone={enabledProtocolCount > 0 ? "success" : "neutral"}
           >
             <span className="font-mono tabular-nums">
-              {enabledProtocolCount} / {PROTOCOLS.length}
+              {enabledProtocolCount} / {protocolsValues.length}
             </span>
           </StatusChip>
         </div>
+
+        {listenerIdSupported && (
+          <label
+            className="mb-3 flex w-fit cursor-pointer items-center gap-2.5 rounded-md border border-border bg-muted/25 px-3 py-2 text-foreground text-xs"
+            htmlFor={modeId}
+          >
+            <Switch
+              checked={!!listenerMode}
+              id={modeId}
+              onCheckedChange={changeListenerMode}
+            />
+            {t(
+              "listener_mode",
+              "Use listener IDs (requires updated node software)"
+            )}
+          </label>
+        )}
 
         {uneditableProtocols.length > 0 && (
           <p className="mb-3 text-muted-foreground text-xs">
@@ -986,14 +1174,26 @@ export default function ServerForm(props: ServerFormProps) {
             className="admin-protocol-rail"
             role="region"
           >
-            {PROTOCOLS.map((type) => {
-              const i = Math.max(0, PROTOCOLS.indexOf(type));
-              const current = (protocolsValues?.[i] || {}) as Record<
-                string,
-                any
-              >;
+            {protocolsValues.map((current: Record<string, any>, i: number) => {
+              const type = current.type as ProtocolType;
+              const rowKey = listenerRowKey(current);
               const isEnabled = Boolean(current?.enable);
-              const isSelected = selectedProtocol === type;
+              const isSelected = activeRowKey === rowKey;
+              const isPersistedRow = Boolean(
+                serverId &&
+                  !current._key &&
+                  (current.listener_id || !initialValues?.listener_revision)
+              );
+              const initialRow = (initialValues?.protocols || []).find((p) =>
+                current.listener_id
+                  ? p.listener_id === current.listener_id
+                  : canonicalListenerType(p.type) ===
+                    canonicalListenerType(type)
+              );
+              const referenced = Boolean(
+                isPersistedRow &&
+                  isProtocolUsedInNodes(serverId!, type, current.listener_id)
+              );
               const hasError = Boolean(
                 Array.isArray(protocolErrors) &&
                   protocolErrors[i] &&
@@ -1004,65 +1204,87 @@ export default function ServerForm(props: ServerFormProps) {
                 : isEnabled
                   ? "enabled"
                   : "disabled";
+              const showRemoveListener = Boolean(
+                listenerIdSupported &&
+                  listenerMode &&
+                  (current.listener_id || current._key)
+              );
               return (
-                <div
-                  className="admin-protocol-rail__row"
-                  data-enabled={isEnabled ? "true" : "false"}
-                  data-selected={isSelected ? "true" : "false"}
-                  key={type}
-                >
-                  <button
-                    aria-current={isSelected ? "true" : undefined}
-                    className="admin-protocol-rail__select"
-                    data-form-path={`protocols.${i}`}
-                    data-state={isSelected ? "active" : "inactive"}
-                    onClick={() => setSelectedProtocol(type)}
-                    type="button"
+                <div className="flex flex-col" key={rowKey}>
+                  <div
+                    className="admin-protocol-rail__row"
+                    data-enabled={isEnabled ? "true" : "false"}
+                    data-selected={isSelected ? "true" : "false"}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="admin-protocol-rail__dot"
-                      data-status={dotStatus}
-                    />
-                    <span className="min-w-0 flex-1 truncate capitalize">
-                      {type}
-                    </span>
-                    {current.port ? (
-                      <span className="admin-protocol-rail__port">
-                        :{current.port}
+                    <button
+                      aria-current={isSelected ? "true" : undefined}
+                      className="admin-protocol-rail__select"
+                      data-form-path={`protocols.${i}`}
+                      data-state={isSelected ? "active" : "inactive"}
+                      onClick={() => setSelectedRowKey(rowKey)}
+                      type="button"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="admin-protocol-rail__dot"
+                        data-status={dotStatus}
+                      />
+                      <span className="min-w-0 flex-1 truncate capitalize">
+                        {type}
                       </span>
-                    ) : null}
-                  </button>
-                  <Switch
-                    aria-invalid={
-                      !!form.getFieldState(`protocols.${i}.enable`).error
-                    }
-                    aria-label={t("protocol_enabled", "Enable {{protocol}}", {
-                      protocol: type,
-                    })}
-                    checked={isEnabled}
-                    data-form-field={`protocols.${i}.enable`}
-                    disabled={Boolean(
-                      serverId &&
-                        isEnabled &&
-                        defaultValues.protocols[i]?.enable &&
-                        (!nodeReferencesReady() ||
-                          isProtocolUsedInNodes(serverId, type))
-                    )}
-                    onCheckedChange={(checked) => {
-                      form.setValue(`protocols.${i}.enable`, checked, {
-                        shouldDirty: true,
-                      });
-                      form.clearErrors(`protocols.${i}` as any);
-                      if (checked) setSelectedProtocol(type);
-                    }}
-                  />
+                      {current.port ? (
+                        <span className="admin-protocol-rail__port">
+                          :{current.port}
+                        </span>
+                      ) : null}
+                    </button>
+                    <Switch
+                      aria-invalid={
+                        !!form.getFieldState(`protocols.${i}.enable`).error
+                      }
+                      aria-label={t("protocol_enabled", "Enable {{protocol}}", {
+                        protocol: type,
+                      })}
+                      checked={isEnabled}
+                      data-form-field={`protocols.${i}.enable`}
+                      disabled={Boolean(
+                        isPersistedRow &&
+                          isEnabled &&
+                          initialRow?.enable &&
+                          (!nodeReferencesReady() || referenced)
+                      )}
+                      onCheckedChange={(checked) => {
+                        form.setValue(`protocols.${i}.enable`, checked, {
+                          shouldDirty: true,
+                        });
+                        form.clearErrors(`protocols.${i}` as any);
+                        if (checked) setSelectedRowKey(rowKey);
+                      }}
+                    />
+                  </div>
+                  {showRemoveListener && (
+                    <div className="flex items-center justify-end px-2 pb-1">
+                      <Button
+                        className="h-5 px-1.5 text-[10.5px] text-muted-foreground hover:text-destructive"
+                        disabled={Boolean(
+                          referenced ||
+                            (isPersistedRow && !nodeReferencesReady())
+                        )}
+                        onClick={() => removeListener(i, type, rowKey)}
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                      >
+                        {t("remove_listener", "Remove listener")}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
 
-          <div className="admin-protocol-canvas" key={activeProtocolType}>
+          <div className="admin-protocol-canvas" key={activeRowKey}>
             <div className="admin-protocol-canvas__header">
               <div className="flex flex-wrap items-center gap-2">
                 <h4 className="font-semibold text-foreground text-sm capitalize tracking-[-0.01em]">
@@ -1078,6 +1300,31 @@ export default function ServerForm(props: ServerFormProps) {
                 </StatusChip>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
+                {canManageListenerInstances && (
+                  <Button
+                    className="h-6 px-2 text-[11px]"
+                    onClick={() =>
+                      addListener(getProtocolDefaultConfig(activeProtocolType))
+                    }
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    {t("add_listener", "Add listener")}
+                  </Button>
+                )}
+                {canManageListenerInstances &&
+                  (activeData.listener_id || activeEnabled) && (
+                    <Button
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => addListener(copyListener(activeData))}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {t("duplicate_listener", "Duplicate listener")}
+                    </Button>
+                  )}
                 {activeData.transport ? (
                   <Badge
                     className="font-mono text-[11px] tabular-nums"
@@ -1231,9 +1478,18 @@ export default function ServerForm(props: ServerFormProps) {
         <WorkspaceDialogTrigger asChild>
           <Button
             onClick={() => {
-              if (!initialValues) {
-                form.reset(defaultValues);
-              }
+              const snapshot = props.initialValues;
+              setEditSnapshot(snapshot);
+              const nextProtocols = getProtocolFormValues(snapshot?.protocols);
+              setSelectedRowKey(getInitialSelectedRowKey(nextProtocols));
+              form.reset({
+                name: "",
+                address: "",
+                country: "",
+                city: "",
+                ...snapshot,
+                protocols: nextProtocols,
+              });
               setOpen(true);
             }}
           >

@@ -41,12 +41,17 @@ import {
 import { requireReadData } from "@/components/read-boundary";
 import { NetworkViewBar } from "@/sections/network/network-workbench-tabs";
 import { useNode } from "@/stores/node";
-import { readServerInventory, refreshServerInventory } from "@/stores/server";
+import {
+  readServerInventory,
+  refreshServerInventory,
+  useServer,
+} from "@/stores/server";
 import {
   inventorySearchTerm,
   matchesInventorySearch,
 } from "@/utils/inventory-search";
 import { DynamicMultiplierPanel } from "./dynamic-multiplier";
+import { copyListener } from "./form-schema/listeners";
 import OnlineUsersCell from "./online-users-cell";
 import ServerConfig from "./server-config";
 import { ServerInspector } from "./server-inspector";
@@ -592,7 +597,10 @@ export default function Servers({ actionRef }: ServersProps) {
                               onClick={(event) => event.stopPropagation()}
                               onKeyDown={(event) => event.stopPropagation()}
                             >
-                              <OnlineUsersCell status={server.status} />
+                              <OnlineUsersCell
+                                protocols={server.protocols || []}
+                                status={server.status}
+                              />
                             </div>
                             <div
                               className="flex justify-end"
@@ -719,6 +727,7 @@ function ServerRowActions({
   server: API.Server;
 }) {
   const { t } = useTranslation("servers");
+  const { listenerIdSupported } = useServer();
   const installRef = useRef<HTMLButtonElement>(null);
   const nodeConfigRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -742,7 +751,10 @@ function ServerRowActions({
         country: others.country as string,
         city: others.city as string,
         address: others.address as string,
-        protocols: (others.protocols as API.Protocol[]) || [],
+        ...((listenerIdSupported || server.listener_revision) && {
+          listener_mode: !!server.listener_mode,
+        }),
+        protocols: (server.protocols || []).map(copyListener),
       };
       const configResp = await getServerNodeConfig(
         { server_id: server.id },
