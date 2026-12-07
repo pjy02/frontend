@@ -12,12 +12,9 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
-import { ScrollArea } from "@workspace/ui/components/scroll-area";
-import { Combobox } from "@workspace/ui/composed/combobox";
-import { EnhancedInput } from "@workspace/ui/composed/enhanced-input";
 import TagInput from "@workspace/ui/composed/tag-input";
 import type { TFunction } from "i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -25,7 +22,9 @@ import { z } from "zod";
 import { useFormSafety } from "@/components/form-safety";
 import {
   WorkspaceDialog,
+  WorkspaceDialogBody,
   WorkspaceDialogContent,
+  WorkspaceDialogDescription,
   WorkspaceDialogFooter,
   WorkspaceDialogHeader,
   WorkspaceDialogTitle,
@@ -35,6 +34,7 @@ import { useNode } from "@/stores/node";
 import { refreshServerInventory, useServer } from "@/stores/server";
 import { canonicalListenerType } from "@/utils/listeners";
 import type { ProtocolType } from "../servers/form-schema/types";
+import { NodeOptionPicker } from "./node-option-picker";
 
 export type ProtocolName = ProtocolType | "hysteria" | "http" | "socks";
 
@@ -89,6 +89,7 @@ export default function NodeForm(props: {
   const { t } = useTranslation("nodes");
   const Scheme = useMemo(() => buildSchema(t), [t]);
   const [open, setOpen] = useState(false);
+  const formId = useId();
 
   const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(
     new Set()
@@ -169,6 +170,7 @@ export default function NodeForm(props: {
 
     const selectedServer = servers.find((s) => s.id === id);
     if (!selectedServer) return;
+    form.clearErrors("server_id");
 
     const currentValues = form.getValues();
     const fieldsToFill: string[] = [];
@@ -200,6 +202,7 @@ export default function NodeForm(props: {
     ) {
       form.setValue("listener_id", firstProtocol.listener_id);
       form.setValue("protocol", firstProtocol.protocol, { shouldDirty: false });
+      form.clearErrors("protocol");
       fieldsToFill.push("protocol");
 
       if (
@@ -216,14 +219,6 @@ export default function NodeForm(props: {
     setAutoFilledFields(new Set(fieldsToFill));
   }
 
-  const handleManualFieldChange = (
-    fieldName: keyof NodeFormValues,
-    value: any
-  ) => {
-    form.setValue(fieldName, value);
-    removeAutoFilledField(fieldName);
-  };
-
   function handleProtocolChange(nextProto?: string | null) {
     const selected = availableProtocols.find(
       (p) => (p.listener_id || p.protocol) === nextProto
@@ -236,6 +231,7 @@ export default function NodeForm(props: {
       removeAutoFilledField("protocol");
       return;
     }
+    form.clearErrors("protocol");
 
     const currentValues = form.getValues();
     const isPortAutoFilled = autoFilledFields.has("port");
@@ -299,6 +295,7 @@ export default function NodeForm(props: {
     >
       <WorkspaceDialogTrigger asChild>
         <Button
+          className="min-h-11 sm:min-h-9"
           onClick={() => {
             form.reset({
               name: "",
@@ -316,148 +313,193 @@ export default function NodeForm(props: {
         </Button>
       </WorkspaceDialogTrigger>
 
-      <WorkspaceDialogContent size="lg">
+      <WorkspaceDialogContent size="md">
         <WorkspaceDialogHeader>
           <WorkspaceDialogTitle>{title}</WorkspaceDialogTitle>
+          <WorkspaceDialogDescription className="sr-only">
+            {t(
+              "editor_description",
+              "Choose a server and protocol, then set the node's public address and port."
+            )}
+          </WorkspaceDialogDescription>
         </WorkspaceDialogHeader>
-        <ScrollArea className="min-h-0 flex-1 px-5 py-5 sm:px-7 sm:py-6">
+        <WorkspaceDialogBody>
           <Form {...form}>
             <form
-              className="grid grid-cols-1 gap-5 md:grid-cols-2"
-              onSubmit={safety.handleSubmit(handleSubmit)}
+              className="grid gap-5"
+              id={formId}
+              noValidate
+              onSubmit={safety.handleSubmit(handleSubmit, (errors) => {
+                const key = Object.keys(errors)[0] as keyof typeof errors;
+                if (key) toast.error(String(errors[key]?.message));
+                return false;
+              })}
             >
               {safety.summary}
-              <FormField
-                control={form.control}
-                name="server_id"
-                render={({ field }) => (
-                  <FormItem className="md:col-span-2">
-                    <FormLabel>{t("server", "Server")}</FormLabel>
-                    <FormControl>
-                      <Combobox<number, false>
-                        onChange={(v) => handleServerChange(v)}
+              <fieldset className="grid min-w-0 gap-4 rounded-xl border p-3 sm:grid-cols-2 sm:p-4">
+                <legend className="px-1 font-medium text-sm">
+                  {t("editor_connection", "Server and protocol")}
+                </legend>
+                <FormField
+                  control={form.control}
+                  name="server_id"
+                  render={({ field }) => (
+                    <FormItem className="min-w-0">
+                      <FormLabel>{t("server", "Server")}</FormLabel>
+                      <NodeOptionPicker
+                        disabled={loadingServers && servers.length === 0}
+                        emptyLabel={t(
+                          "server_no_matches",
+                          "No matching servers."
+                        )}
+                        onBlur={field.onBlur}
+                        onSelect={handleServerChange}
                         options={servers.map((s) => ({
                           value: s.id,
-                          label: s.address
-                            ? `${s.name} (${s.address})`
-                            : s.name,
+                          label: s.name,
+                          detail: s.address,
                         }))}
                         placeholder={
                           loadingServers && servers.length === 0
                             ? t("components:read.loading", "Loading data")
                             : t("select_server", "Select server…")
                         }
+                        registerTrigger={field.ref}
+                        searchLabel={t(
+                          "search_servers",
+                          "Search servers by name or address"
+                        )}
                         value={field.value}
                       />
-                    </FormControl>
-                    <FormDescription className="flex flex-wrap items-center gap-2">
-                      {loadFailed &&
-                        t("components:read.failed", "Unable to load data")}
-                      <Button
-                        disabled={loadingServers}
-                        onClick={refreshServerInventory}
-                        size="sm"
-                        type="button"
-                        variant="link"
-                      >
-                        {loadFailed
-                          ? t("components:read.retry", "Retry")
-                          : t("refreshServers", "Refresh servers")}
-                      </Button>
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="protocol"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("protocol", "Protocol")}</FormLabel>
-                    <FormControl>
-                      <Combobox<string, false>
-                        onChange={(v) => handleProtocolChange(v || null)}
+                      <FormDescription className="flex flex-wrap items-center gap-2">
+                        {loadFailed &&
+                          t("components:read.failed", "Unable to load data")}
+                        <Button
+                          className="min-h-11 px-0 sm:min-h-8"
+                          disabled={loadingServers}
+                          onClick={refreshServerInventory}
+                          size="sm"
+                          type="button"
+                          variant="link"
+                        >
+                          {loadFailed
+                            ? t("components:read.retry", "Retry")
+                            : t("refreshServers", "Refresh servers")}
+                        </Button>
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="protocol"
+                  render={({ field }) => (
+                    <FormItem className="min-w-0 self-start">
+                      <FormLabel>{t("protocol", "Protocol")}</FormLabel>
+                      <NodeOptionPicker
+                        disabled={availableProtocols.length === 0}
+                        key={serverId}
+                        onBlur={field.onBlur}
+                        onSelect={handleProtocolChange}
                         options={availableProtocols.map((p) => ({
                           value: p.listener_id || p.protocol,
                           label: p.label,
                         }))}
-                        placeholder={t("select_protocol", "Select protocol…")}
+                        placeholder={
+                          serverId && availableProtocols.length === 0
+                            ? t("no_enabled_protocols", "No enabled protocols")
+                            : t("select_protocol", "Select protocol…")
+                        }
+                        registerTrigger={field.ref}
                         value={listenerId || field.value}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("name", "Name")}</FormLabel>
-                    <FormControl>
-                      <EnhancedInput
-                        {...field}
-                        onValueChange={(v) =>
-                          handleManualFieldChange("name", v as string)
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </fieldset>
+              <fieldset className="grid min-w-0 gap-4 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_8rem] sm:p-4">
+                <legend className="px-1 font-medium text-sm">
+                  {t("editor_endpoint", "Node endpoint")}
+                </legend>
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem className="min-w-0 sm:col-span-2">
+                      <FormLabel>{t("name", "Name")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          className="max-sm:h-11"
+                          onChange={(event) => {
+                            field.onChange(event);
+                            removeAutoFilledField("name");
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("address", "Address")}</FormLabel>
-                    <FormControl>
-                      <EnhancedInput
-                        {...field}
-                        onValueChange={(v) =>
-                          handleManualFieldChange("address", v as string)
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem className="min-w-0">
+                      <FormLabel>{t("address", "Address")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          autoCapitalize="none"
+                          className="max-sm:h-11"
+                          onChange={(event) => {
+                            field.onChange(event);
+                            removeAutoFilledField("address");
+                          }}
+                          spellCheck={false}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="port"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("port", "Port")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        autoComplete="off"
-                        max={65_535}
-                        min={1}
-                        onChange={(event) => {
-                          field.onChange(Number(event.currentTarget.value));
-                          removeAutoFilledField("port");
-                        }}
-                        placeholder="1-65535"
-                        type="number"
-                        value={field.value || ""}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="port"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("port", "Port")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          autoComplete="off"
+                          className="max-sm:h-11"
+                          inputMode="numeric"
+                          max={65_535}
+                          min={1}
+                          onChange={(event) => {
+                            field.onChange(Number(event.currentTarget.value));
+                            removeAutoFilledField("port");
+                          }}
+                          placeholder="1-65535"
+                          type="number"
+                          value={field.value || ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </fieldset>
               <FormField
                 control={form.control}
                 name="tags"
                 render={({ field }) => (
-                  <FormItem className="md:col-span-2">
+                  <FormItem className="min-w-0">
                     <FormLabel>{t("tags", "Tags")}</FormLabel>
                     <FormControl>
                       <TagInput
@@ -482,23 +524,23 @@ export default function NodeForm(props: {
               />
             </form>
           </Form>
-        </ScrollArea>
+        </WorkspaceDialogBody>
 
         <WorkspaceDialogFooter className="flex-row justify-end gap-2">
           <Button
+            className="min-h-11 sm:min-h-9"
             disabled={loading}
             onClick={() => safety.requestOpenChange(false)}
+            type="button"
             variant="outline"
           >
             {t("cancel", "Cancel")}
           </Button>
           <Button
+            className="min-h-11 sm:min-h-9"
             disabled={loading}
-            onClick={safety.handleSubmit(handleSubmit, (errors) => {
-              const key = Object.keys(errors)[0] as keyof typeof errors;
-              if (key) toast.error(String(errors[key]?.message));
-              return false;
-            })}
+            form={formId}
+            type="submit"
           >
             {t("confirm", "Confirm")}
           </Button>

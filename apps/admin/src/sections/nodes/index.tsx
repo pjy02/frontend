@@ -108,7 +108,7 @@ export default function Nodes() {
   return (
     <div className="v2-workspace v2-view-enter">
       <NetworkViewBar />
-      <div className="flex-1 p-4">
+      <div className="min-w-0 flex-1 px-3 py-4 sm:px-4">
         <ProTable<API.Node, NodeFilters>
           action={ref}
           actions={{
@@ -376,42 +376,42 @@ export default function Nodes() {
                   </div>
                 </div>
 
-                <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-                  <div className="grid grid-cols-[5.5rem_1fr] gap-2">
-                    <span className="text-muted-foreground">
+                <dl className="grid gap-2.5 rounded-lg bg-muted/40 p-3 text-sm">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3">
+                    <dt className="text-muted-foreground">
                       {t("server", "Server")}
-                    </span>
-                    <span className="min-w-0 break-all text-right font-medium">
-                      {getServerName(row.server_id)} ·{" "}
-                      {getServerAddress(row.server_id)}
-                    </span>
+                    </dt>
+                    <dd className="wrap-anywhere text-right font-medium">
+                      {getServerName(row.server_id)}
+                      <span className="block font-mono text-muted-foreground text-xs">
+                        {getServerAddress(row.server_id)}
+                      </span>
+                    </dd>
                   </div>
-                  <div className="grid grid-cols-[5.5rem_1fr] gap-2">
-                    <span className="text-muted-foreground">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3">
+                    <dt className="text-muted-foreground">
                       {t("protocol", "Protocol")}
-                    </span>
-                    <span className="text-right font-medium">
+                    </dt>
+                    <dd className="wrap-anywhere text-right font-mono text-xs">
                       {row.protocol}:
                       {getProtocolPort(
                         row.server_id,
                         row.protocol,
                         row.listener_id
                       )}
-                    </span>
+                    </dd>
                   </div>
-                </div>
+                </dl>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {(row.tags || []).length ? (
-                    row.tags.map((tag) => (
+                {row.tags?.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {row.tags.map((tag) => (
                       <Badge key={tag} variant="outline">
                         {tag}
                       </Badge>
-                    ))
-                  ) : (
-                    <span className="text-muted-foreground text-sm">—</span>
-                  )}
-                </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ),
           }}

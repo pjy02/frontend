@@ -91,11 +91,12 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function fixture(t, app, api) {
+async function fixture(t, app, api, device = {}) {
   const context = await browser.newContext({
     locale: "en-US",
     serviceWorkers: "block",
     viewport: { width: 1440, height: 1000 },
+    ...device,
   });
   t.after(() => context.close());
   if (app === "admin") {
@@ -267,12 +268,16 @@ test("server reads recover and copying reports which changes were actually saved
   await page.getByText("Could not load the server").waitFor();
   failRead = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await page.getByRole("dialog", { name: "Edit Server" }).waitFor();
+  const serverName = page.getByRole("textbox", { name: "Name", exact: true });
+  await serverName.waitFor();
+  assert.equal(await serverName.inputValue(), secondServer.name);
   await page.goto(`${origin}/#/dashboard/servers`);
-  const row = page.getByRole("row").filter({ hasText: secondServer.name });
-  await row.getByText("Unknown", { exact: true }).waitFor();
-  await row.getByRole("button", { name: "More Actions", exact: false }).click();
-  await page.getByText("Copy", { exact: true }).last().click();
+  const serverCard = page.getByRole("button").filter({
+    has: page.getByRole("checkbox", { name: `Select ${secondServer.name}` }),
+  });
+  await serverCard.getByText("Offline", { exact: true }).waitFor();
+  await serverCard.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
   await page
     .getByText("Server created. Node configuration was not copied.")
     .waitFor();
@@ -371,8 +376,8 @@ test("node filters share paginated inventory and never expose filtered sorting",
   failServers = false;
   await retry.click();
   await retry.waitFor({ state: "hidden" });
-  await form.getByText("Select server…", { exact: true }).click();
-  await page.getByText(`HK-isvoro (${ip})`, { exact: true }).last().click();
+  await form.getByLabel("Server", { exact: true }).click();
+  await form.getByRole("button", { name: /HK-isvoro/ }).click();
   const port = form.getByRole("spinbutton", { name: "Port" });
   assert.equal(await port.inputValue(), "443");
   await port.fill("3083");
@@ -392,6 +397,88 @@ test("node filters share paginated inventory and never expose filtered sorting",
   assert.equal(created?.address, ip);
   assert.equal(created?.port, 2083);
   assert.equal(created?.server_id, secondServer.id);
+});
+
+test("phone taps can select an IPv6 server and a specific listener, then create the node", async (t) => {
+  const listenerId = "6681a48f-6d42-4b71-93bf-1d2637db9874";
+  const phoneServer = {
+    ...secondServer,
+    listener_mode: true,
+    protocols: [
+      {
+        ...firstServer.protocols[0],
+        listener_id: "d6c98765-a28b-4708-8d40-d86a1c40d916",
+        transport: "tcp",
+      },
+      {
+        ...firstServer.protocols[0],
+        listener_id: listenerId,
+        transport: "xhttp",
+        path: "/phone",
+      },
+    ],
+  };
+  const creations = [];
+  const page = await fixture(
+    t,
+    "admin",
+    (path, request) => {
+      if (path.endsWith("/admin/server/list")) {
+        return { data: { list: [firstServer, phoneServer], total: 2 } };
+      }
+      if (path.endsWith("/admin/server/node/tags")) return { data: { tags: [] } };
+      if (path.endsWith("/admin/server/node/create")) {
+        creations.push(request.postDataJSON());
+        return { data: { id: 10 } };
+      }
+    },
+    { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } }
+  );
+
+  await page.goto(`${origin}/#/dashboard/nodes`);
+  await page.getByRole("button", { name: "Create", exact: true }).tap();
+  const form = page.getByRole("dialog", { name: "Create Node" });
+  const protocol = form.getByLabel("Protocol", { exact: true });
+  const server = form.getByLabel("Server", { exact: true });
+  assert.equal(await protocol.isDisabled(), true);
+  await server.tap();
+  const search = form.getByRole("searchbox", {
+    name: "Search servers by name or address",
+  });
+  await search.fill("not present");
+  await form.getByText("No matching servers.").waitFor();
+  await search.fill("isvoro");
+  await form.getByRole("button", { name: /HK-isvoro/ }).waitFor();
+  await search.fill("db8::42");
+  await form.getByRole("button", { name: /HK-isvoro/ }).tap();
+  assert.equal(await protocol.innerText(), "Select protocol…");
+  await protocol.tap();
+  await form.getByRole("button", { name: /vless · xhttp/ }).tap();
+  assert.equal(
+    await form.getByLabel("Address", { exact: true }).inputValue(),
+    ip
+  );
+  const port = form.getByRole("spinbutton", { name: "Port" });
+  assert.equal(await port.inputValue(), "443");
+  await port.fill("2083");
+  const save = form.getByRole("button", { name: "Confirm", exact: true });
+  const saveBounds = await save.boundingBox();
+  assert.ok(saveBounds && saveBounds.y + saveBounds.height <= 667);
+  await save.tap();
+  await page.getByRole("button", { name: "Confirm save", exact: true }).tap();
+  await form.waitFor({ state: "hidden" });
+  assert.deepEqual(creations, [
+    {
+      name: phoneServer.name,
+      server_id: phoneServer.id,
+      listener_id: listenerId,
+      protocol: "vless",
+      address: ip,
+      port: 2083,
+      tags: [],
+      enabled: false,
+    },
+  ]);
 });
 
 test("mail history isolates HTML and blocks automatic external media loads", async (t) => {

@@ -39,5 +39,11 @@
   "copyAddress": "Copy node address",
   "addressCopied": "Address copied",
   "addressCopyFailed": "Could not copy the address",
-  "refreshServers": "Refresh servers"
+  "refreshServers": "Refresh servers",
+  "editor_description": "Choose a server and protocol, then set the node's public address and port.",
+  "editor_connection": "Server and protocol",
+  "editor_endpoint": "Node endpoint",
+  "no_enabled_protocols": "No enabled protocols",
+  "search_servers": "Search servers by name or address",
+  "server_no_matches": "No matching servers."
 }

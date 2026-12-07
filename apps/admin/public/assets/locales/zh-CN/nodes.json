@@ -39,5 +39,11 @@
   "copyAddress": "复制节点入口",
   "addressCopied": "已复制入口地址",
   "addressCopyFailed": "无法复制入口地址",
-  "refreshServers": "刷新服务器列表"
+  "refreshServers": "刷新服务器列表",
+  "editor_description": "先选择服务器和协议，再设置节点的入口地址和端口。",
+  "editor_connection": "服务器和协议",
+  "editor_endpoint": "节点入口",
+  "no_enabled_protocols": "没有已启用的协议",
+  "search_servers": "按服务器名称或地址搜索",
+  "server_no_matches": "未找到匹配的服务器。"
 }

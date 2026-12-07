@@ -45,40 +45,6 @@ vi.mock("@/stores/server", () => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
-vi.mock("@workspace/ui/components/scroll-area", () => ({
-  ScrollArea: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
-vi.mock("@workspace/ui/composed/combobox", () => ({
-  Combobox: ({
-    options,
-    onChange,
-    value,
-    placeholder,
-  }: {
-    options: { label: string; value: string | number }[];
-    value: string | number;
-    onChange: (v: string | number) => void;
-    placeholder: string;
-  }) => (
-    <select
-      aria-label={placeholder}
-      onChange={(e) => {
-        const choice = options.find((p) => String(p.value) === e.target.value);
-        if (choice) onChange(choice.value);
-      }}
-      value={value || ""}
-    >
-      <option value="" />
-      {options.map((p) => (
-        <option key={p.value} value={p.value}>
-          {p.label}
-        </option>
-      ))}
-    </select>
-  ),
-}));
 afterEach(cleanup);
 
 async function save() {
@@ -106,11 +72,10 @@ it("binds the second same-port VLESS by ID and keeps a manually configured publi
     />
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit node" }));
-  const choice = screen.getByRole("combobox", {
-    name: "Select protocol…",
-  }) as HTMLSelectElement;
-  expect(choice.value).toBe(first);
-  fireEvent.change(choice, { target: { value: second } });
+  const choice = screen.getByLabelText("Protocol");
+  expect(choice.textContent).toContain("vless · tcp");
+  fireEvent.click(choice);
+  fireEvent.click(screen.getByRole("button", { name: /vless · xhttp/ }));
   await save();
   await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   expect(submit.mock.calls[0]?.[0]).toMatchObject({
@@ -126,14 +91,15 @@ it("requires an explicit choice when the selected server has several instances",
   const submit = vi.fn().mockResolvedValue(true);
   render(<NodeForm onSubmit={submit} title="Node" trigger="New entry" />);
   fireEvent.click(screen.getByText("New entry", { selector: "button" }));
-  fireEvent.change(screen.getByRole("combobox", { name: "Select server…" }), {
-    target: { value: "7" },
-  });
-  const choice = screen.getByRole("combobox", {
-    name: "Select protocol…",
-  }) as HTMLSelectElement;
-  expect(choice.value).toBe("");
-  fireEvent.change(choice, { target: { value: second } });
+  expect(
+    (screen.getByLabelText("Protocol") as HTMLButtonElement).disabled
+  ).toBe(true);
+  fireEvent.click(screen.getByLabelText("Server"));
+  fireEvent.click(screen.getByRole("button", { name: /Shared node.example/ }));
+  const protocol = screen.getByLabelText("Protocol");
+  expect(protocol.textContent).toContain("Select protocol…");
+  fireEvent.click(protocol);
+  fireEvent.click(screen.getByRole("button", { name: /vless · xhttp/ }));
   await save();
   await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   expect(submit.mock.calls[0]?.[0]).toMatchObject({
