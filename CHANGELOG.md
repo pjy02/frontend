@@ -19,6 +19,12 @@ This document records all notable changes to ShadCN Admin.
 ---
 
 
+## [1.25.1](https://github.com/pjy02/frontend/compare/v1.25.0...v1.25.1) (2026-12-07)
+
+### 🐛 Bug Fixes / 问题修复
+
+* **admin:** improve node routes on narrow screens ([fb9c33f](https://github.com/pjy02/frontend/commit/fb9c33f0d63649116b2e4f7ca724bf33431c614a))
+
 ## [1.25.0](https://github.com/pjy02/frontend/compare/v1.24.2...v1.25.0) (2026-12-07)
 
 ### ✨ Features / 新功能
