@@ -19,6 +19,12 @@ This document records all notable changes to ShadCN Admin.
 ---
 
 
+## [1.25.2](https://github.com/pjy02/frontend/compare/v1.25.1...v1.25.2) (2026-12-07)
+
+### 🐛 Bug Fixes / 问题修复
+
+* **admin:** align network workspace layouts with servers ([0710bc8](https://github.com/pjy02/frontend/commit/0710bc828eda0f12cb46e116b15c3688f2da4ce7))
+
 ## [1.25.1](https://github.com/pjy02/frontend/compare/v1.25.0...v1.25.1) (2026-12-07)
 
 ### 🐛 Bug Fixes / 问题修复
