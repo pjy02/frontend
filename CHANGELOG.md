@@ -19,6 +19,71 @@ This document records all notable changes to ShadCN Admin.
 ---
 
 
+## [1.25.0](https://github.com/pjy02/frontend/compare/v1.24.2...v1.25.0) (2026-12-07)
+
+### ✨ Features / 新功能
+
+* **admin:** 1:1 PPanel Admin V2 prototype redesign across all 5 modules ([252e9e8](https://github.com/pjy02/frontend/commit/252e9e8769cfee6e8cf4b7d42f690ca540e7a51d))
+* **admin:** balance left sidebar density with expanded hubs and live fleet telemetry card ([c9c1f5a](https://github.com/pjy02/frontend/commit/c9c1f5a8e77e0c8ade37aa4a91d1d5a7c0889a60))
+* **admin:** balance Overview 1080p density with cluster load, transfer summary, and flush business trends ([f68a402](https://github.com/pjy02/frontend/commit/f68a4025bf11e8ad6c1c81983776b14c2dce1578))
+* **admin:** implement PPanel Admin 2.0 redesign (milestones 1-4) ([416f1e9](https://github.com/pjy02/frontend/commit/416f1e967cacda98373c082417a42f859e83ad88))
+* **admin:** manage and bind listener instances ([37d7759](https://github.com/pjy02/frontend/commit/37d7759129b9629752b6dafafc898b6c546bd68d))
+* **admin:** rebuild Dashboard Insights, full-bleed ProTable, and flat Log Explorer ([df5ddbf](https://github.com/pjy02/frontend/commit/df5ddbf749137d4a59af4ca6ddfc4087d6aebff4))
+* **admin:** rebuild Linear foundation, inset canvas shell, 44px header, and command menu ([dbc755e](https://github.com/pjy02/frontend/commit/dbc755e90243d749e6179d778c14b381884ca71b))
+* **admin:** resolve one-click install API host from env and site custom_data across rebuilds ([c5ac215](https://github.com/pjy02/frontend/commit/c5ac215ab678eb162f48fce27dfcf5949fe86d73))
+* **admin:** upgrade UI and motion with Linear x Tremor x Catalyst ([4e914a2](https://github.com/pjy02/frontend/commit/4e914a21f5a1deb5a3613b4c55faebb95681bd23))
+
+### 🐛 Bug Fixes / 问题修复
+
+* **admin,ci:** resolve ultracite lint issues and run ultracite fix in sync workflow ([a914679](https://github.com/pjy02/frontend/commit/a914679225087b50950353ec50736a8baac9bd72))
+* **admin,ui:** fix traffic ranking grid, dashboard card parity, servers toolbar, and light contrast ([d0a3fc3](https://github.com/pjy02/frontend/commit/d0a3fc30faa68c8a42a25dc55d548f8e87e20d78))
+* **admin:** align overview workbench, fleet matrix, i18n and ranking grid with v2 prototype ([1cb9cb6](https://github.com/pjy02/frontend/commit/1cb9cb65ecd556226842ed7f87ba1140dc3527bd))
+* **admin:** eliminate overlaps/bottom voids, real per-server telemetry, and spring drill-in transitions ([4e82ff6](https://github.com/pjy02/frontend/commit/4e82ff6902b3c6c615412bbf687554bd5630a760))
+* **admin:** eliminate ViewBar/KPI overlap, center segmented Tabs pills, and polish mobile layout ([645dd66](https://github.com/pjy02/frontend/commit/645dd662b0c7d9bde1ea09346751b00a10516470))
+* **admin:** harden auth, crypto generators, tables, and forms ([e126008](https://github.com/pjy02/frontend/commit/e126008f4727748182af9b9d2efca222e5bacc51))
+* **admin:** isolate AlertDialog z-index above blurred overlays and unify User Edit leave guard ([43226c1](https://github.com/pjy02/frontend/commit/43226c1e48d812a3ae65a43890add49cbe356c31))
+* **admin:** prevent server protocol cross-contamination and polish UI regressions ([19ff20e](https://github.com/pjy02/frontend/commit/19ff20e95ec5fee05a7b1379d2180b815ea256d7))
+* **admin:** rebuild mobile node creation controls ([31989b7](https://github.com/pjy02/frontend/commit/31989b72c66ef65c4a9ddeb93a11b60a7b4e41ad))
+* **admin:** remove confusing union void and void operator for Biome check ([0bb7f3a](https://github.com/pjy02/frontend/commit/0bb7f3af060a348cf3cb3eb23cf3aeff43b57e0d))
+* **admin:** remove duplicate close and copyFailed keys in servers locale json ([a53c4a4](https://github.com/pjy02/frontend/commit/a53c4a4ce625dd4b69effc0371b73a4d27f395df))
+* **admin:** resolve Biome CSS descending specificity errors ([084c3e4](https://github.com/pjy02/frontend/commit/084c3e433d9dbfb3c7418bdec46466914e249f4e))
+* **admin:** resolve TypeScript check and Biome formatting across milestones ([e7ead3d](https://github.com/pjy02/frontend/commit/e7ead3dcf2297f0d277bfc35cd175b3096e75755))
+* **admin:** restore Switch pill width in Settings Center instead of width: auto collapse ([ede2654](https://github.com/pjy02/frontend/commit/ede265443e52d174d637bdb469c8e78de864efe1))
+* **admin:** restore test-locked motion durations and support shorthand object properties ([33a23a9](https://github.com/pjy02/frontend/commit/33a23a98bdc37b2ee6136c0e2a7e56aad2ff7fb7))
+* **admin:** support hash-router URLs in Settings Center tab switching and localize back-to-app ([64f2d8e](https://github.com/pjy02/frontend/commit/64f2d8e1c65eade8a1d5a93db31e92d0126d1445))
+* **ci:** exclude standalone scripts from Biome check and handle empty amend in sync-upstream ([b05584c](https://github.com/pjy02/frontend/commit/b05584c9d36ead38a0d59daedecee4d254d9bfba))
+* **release:** rebuild web archives when the version changes ([5a3bb7c](https://github.com/pjy02/frontend/commit/5a3bb7c10b66aa6911685354a487a05ce3b0f968))
+* **user:** preserve pending orders across payment gateway returns ([9883202](https://github.com/pjy02/frontend/commit/988320246ccc9804d9f6f8728f2a5f3b288bee55))
+
+### 📚 Documentation / 文档更新
+
+* **api:** sync Swagger from backend ([2d78066](https://github.com/pjy02/frontend/commit/2d78066f4a165a8784bd7a8cb251efc6dd1b13d2))
+* document VITE_NODE_API_HOST and one-click install API host resolution ([d23dffd](https://github.com/pjy02/frontend/commit/d23dffde895467d79b6b6f7876bca7fb677b7616))
+* update README repository links and Vercel deploy targets to pjy02/frontend ([d035b88](https://github.com/pjy02/frontend/commit/d035b883420704cc55cdfd3e77e79e236af407ea))
+
+### ♻️ Code Refactoring / 代码重构
+
+* **admin:** add Linear Settings sidebar mode and horizontal setting rows (phase 4) ([acc9a2b](https://github.com/pjy02/frontend/commit/acc9a2b15433b33b63152ad8cb5d0ee9a4dd04ce))
+* **admin:** apply Linear ultra-refined visual polish and compact dashboard ([393a6c8](https://github.com/pjy02/frontend/commit/393a6c846b99ec024bdeef4c43da89ddb0cccc34))
+* **admin:** convert server, product, and user editors to full-page Linear workspaces (phase 3) ([3605a1d](https://github.com/pjy02/frontend/commit/3605a1d62dd89121984a5dab579d74b9f4bef3b9))
+* **admin:** implement Linear 12-protocol split-pane studio (milestone 4) ([14ef909](https://github.com/pjy02/frontend/commit/14ef909dc809d80ebfd460365a9e38ca187202a1))
+* **admin:** implement Linear dual-column settings workspace (milestone 3) ([dca80d9](https://github.com/pjy02/frontend/commit/dca80d9c51f14698a3b780a3d0f3db7f899ab3cd))
+* **admin:** implement ProTable linear full-bleed list engine (phase 2) ([30cd3a7](https://github.com/pjy02/frontend/commit/30cd3a75bdc5595faf0b1703ce6d2844398808a1))
+* **admin:** polish Linear Insights dashboard and pass full 5-gate verification (phase 5) ([6321f12](https://github.com/pjy02/frontend/commit/6321f129096ab945446ffa732d40b97ea5d3b11d))
+* **admin:** rebuild Linear App Shell, flat sidebar, and 39px view bar (phase 1) ([0815017](https://github.com/pjy02/frontend/commit/0815017983f51eeb9396f6fb07c7516e32932e4c))
+
+### 👷 Continuous Integration / CI/CD
+
+* **sync:** add safe biome auto-fix before strict check ([86877fa](https://github.com/pjy02/frontend/commit/86877fa323f6ff3247519aa969828421b266e04a))
+* **sync:** translate workflow_dispatch labels to Chinese ([3625437](https://github.com/pjy02/frontend/commit/36254378bb69cb9f0e660854f92ce233064138cd))
+
+### 🔧 Chores / 其他变更
+
+* **release:** Release 1.25.0 / 发布版本 1.25.0 [skip ci] ([2a79b29](https://github.com/pjy02/frontend/commit/2a79b299d3e367ee2cd85ba6bf922889860c3c3b))
+* **release:** Release 1.25.0-dev.1 / 发布版本 1.25.0-dev.1 [skip ci] ([6b69458](https://github.com/pjy02/frontend/commit/6b6945859d3a1fdcb4f2b4939ca75fae27294086))
+* **release:** Release 1.25.0-dev.2 / 发布版本 1.25.0-dev.2 [skip ci] ([c3b076f](https://github.com/pjy02/frontend/commit/c3b076f48eebd153d62e6a2b6862649144af9078))
+* **release:** Release 1.25.1 / 发布版本 1.25.1 [skip ci] ([ce4cdc2](https://github.com/pjy02/frontend/commit/ce4cdc22828615b3b728ff5c062787357e44f112))
+
 ## [1.25.1](https://github.com/perfect-panel/frontend/compare/v1.25.0...v1.25.1) (2026-12-01)
 
 ### 🐛 Bug Fixes / 问题修复
