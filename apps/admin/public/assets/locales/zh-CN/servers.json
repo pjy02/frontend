@@ -301,6 +301,11 @@
     "colStatus": "状态",
     "colOnline": "在线",
     "newServer": "+ 新建服务器",
-    "multiplierSubtitle": "不同高峰时段按策略自动缩放用户流量计费比例"
+    "multiplierSubtitle": "不同高峰时段按策略自动缩放用户流量计费比例",
+    "addPeriod": "添加时段",
+    "periodNumber": "时段 {{number}}",
+    "removePeriod": "删除时段 {{number}}",
+    "periodRequired": "请输入有效值",
+    "noPeriods": "尚未设置时段，全天使用 1 倍倍率。"
   }
 }

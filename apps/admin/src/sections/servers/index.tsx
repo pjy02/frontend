@@ -39,7 +39,10 @@ import {
   AdminActionMenuItem,
 } from "@/components/admin-action-menu";
 import { requireReadData } from "@/components/read-boundary";
-import { NetworkViewBar } from "@/sections/network/network-workbench-tabs";
+import {
+  NetworkViewBar,
+  NetworkWorkspace,
+} from "@/sections/network/network-workbench-tabs";
 import { useNode } from "@/stores/node";
 import {
   readServerInventory,
@@ -271,29 +274,29 @@ export default function Servers({ actionRef }: ServersProps) {
   const hasFilter = statusFilter !== "all" || Boolean(searchText.trim());
 
   return (
-    <div className="v2-workspace v2-view-enter md:h-[calc(100svh-1rem)] md:overflow-hidden">
-      {/* Prototype 4-in-1 Network ViewBar */}
-      <NetworkViewBar
-        actions={
-          <>
-            <ServerConfig />
-            <Link
-              className="v2-cta"
-              resetScroll={false}
-              search={routeSearch}
-              to="/dashboard/servers/new"
-            >
-              {t("workbench.newServer", "+ New Server")}
-            </Link>
-          </>
-        }
-        serverCount={counts.total}
-      />
-
+    <NetworkWorkspace>
       {isMultiplierTab ? (
-        <DynamicMultiplierPanel />
+        <DynamicMultiplierPanel serverCount={counts.total} />
       ) : (
         <>
+          {/* Prototype 4-in-1 Network ViewBar */}
+          <NetworkViewBar
+            actions={
+              <>
+                <ServerConfig />
+                <Link
+                  className="v2-cta"
+                  resetScroll={false}
+                  search={routeSearch}
+                  to="/dashboard/servers/new"
+                >
+                  {t("workbench.newServer", "+ New Server")}
+                </Link>
+              </>
+            }
+            serverCount={counts.total}
+          />
+
           {/* Single-Row Prototype Filter & Search Toolbar */}
           <div className="v2-toolbar">
             <div
@@ -711,7 +714,7 @@ export default function Servers({ actionRef }: ServersProps) {
           </div>
         </>
       )}
-    </div>
+    </NetworkWorkspace>
   );
 }
 

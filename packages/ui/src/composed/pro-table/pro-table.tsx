@@ -110,6 +110,7 @@ export interface ProTableProps<TData, TValue> {
   params?: IParams[];
   header?: {
     title?: React.ReactNode;
+    showTitle?: boolean;
     toolbar?: React.ReactNode | React.ReactNode[];
     hidden?: boolean;
   };
@@ -1005,6 +1006,7 @@ export function ProTable<
           onReset={preferenceKey ? resetFiltersOnly : reset}
           params={params}
           refreshSucceeded={refreshSucceeded}
+          showTitle={header?.showTitle}
           table={table}
           title={header?.title}
           toolbar={header?.toolbar}

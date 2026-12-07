@@ -2,15 +2,24 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@workspace/ui/components/form";
+import { Input } from "@workspace/ui/components/input";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { ArrayInput } from "@workspace/ui/composed/dynamic-Inputs";
 import {
   getSystemGetNodeMultiplier as getNodeMultiplier,
   postSystemSetNodeMultiplier as setNodeMultiplier,
 } from "@workspace/ui/services/admin/admin";
-import { Clock } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Clock, Plus, Trash2 } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useFormSafety } from "@/components/form-safety";
@@ -28,6 +37,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/settings-workspace";
+import { NetworkViewBar } from "@/sections/network/network-workbench-tabs";
 
 function parseTimeMinutes(value?: string): number | null {
   if (!value) return null;
@@ -63,7 +73,7 @@ function MultiplierTimeline24h({ periods }: { periods: API.TimePeriod[] }) {
 
   return (
     <div className="rounded-lg border border-border bg-muted/25 p-3">
-      <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
         <span className="font-medium text-foreground">
           {t("timeline24h", "24-Hour Dynamic Multiplier Timeline")}
         </span>
@@ -114,19 +124,40 @@ function MultiplierTimeline24h({ periods }: { periods: API.TimePeriod[] }) {
   );
 }
 
-/**
- * Prototype-faithful Inline 24-Hour Dynamic Multiplier Workbench Panel
- * Used by the 4th sub-tab ("动态倍率") inside the 4-in-1 Network Workbench.
- */
-export function DynamicMultiplierPanel() {
+export function DynamicMultiplierPanel({
+  serverCount,
+}: {
+  serverCount: number;
+}) {
   const { t } = useTranslation("servers");
-  const [saving, setSaving] = useState(false);
+  const formId = useId();
   const form = useForm<{ periods: API.TimePeriod[] }>({
     defaultValues: { periods: [] },
   });
+  const safety = useFormSafety({
+    form,
+    open: true,
+    onOpenChange: () => {
+      // The inline editor stays mounted after a successful save.
+    },
+    review: true,
+  });
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "periods",
+  });
   const timeSlots = form.watch("periods");
-  const setTimeSlots = (periods: API.TimePeriod[]) =>
-    form.setValue("periods", periods, { shouldDirty: true });
+  const columns = [
+    {
+      name: "start_time",
+      label: t("server_config.fields.start_time", "Start time"),
+    },
+    { name: "end_time", label: t("server_config.fields.end_time", "End time") },
+    {
+      name: "multiplier",
+      label: t("server_config.fields.multiplier", "Multiplier"),
+    },
+  ] as const;
 
   const readQuery = useQuery({
     queryKey: ["getNodeMultiplier"],
@@ -143,38 +174,22 @@ export function DynamicMultiplierPanel() {
     }
   }, [periodsResp, form]);
 
-  async function savePeriods() {
+  async function savePeriods(values: { periods: API.TimePeriod[] }) {
     if (!readReady(readQuery)) return;
-    setSaving(true);
-    try {
-      await setNodeMultiplier({ periods: timeSlots });
-      toast.success(t("server_config.saveSuccess", "Saved successfully"));
-      form.reset({ periods: timeSlots });
-      refetchPeriods();
-    } finally {
-      setSaving(false);
-    }
+    await setNodeMultiplier({ periods: values.periods });
+    form.reset(values);
+    toast.success(t("server_config.saveSuccess", "Saved successfully"));
+    await refetchPeriods();
   }
 
   return (
-    <div className="v2-view-enter flex-1 overflow-y-auto p-4 sm:p-6">
-      <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-[13.5px] text-foreground tracking-[-0.015em]">
-              {t("timeline24h", "24-Hour Dynamic Multiplier Timeline")}
-            </h2>
-            <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-              {t(
-                "workbench.multiplierSubtitle",
-                "Automatically scale traffic accounting multipliers across peak and off-peak hours"
-              )}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+    <>
+      <NetworkViewBar
+        actions={
+          <>
             <button
               className="v2-btn-outline"
-              disabled={!readReady(readQuery) || saving}
+              disabled={!safety.dirty || safety.busy}
               onClick={() => form.reset({ periods: periodsResp || [] })}
               type="button"
             >
@@ -182,51 +197,141 @@ export function DynamicMultiplierPanel() {
             </button>
             <button
               className="v2-cta"
-              disabled={!readReady(readQuery) || saving}
-              onClick={savePeriods}
-              type="button"
+              disabled={!(readReady(readQuery) && safety.dirty) || safety.busy}
+              form={formId}
+              type="submit"
             >
-              {saving
+              {safety.submitting
                 ? t("components:actions.processing", "Saving...")
                 : t("actions.save", "Save")}
             </button>
-          </div>
-        </div>
-
-        <ReadBoundary configuration query={readQuery}>
-          <div className="space-y-4">
-            <MultiplierTimeline24h periods={timeSlots || []} />
-            <div className="rounded-lg border border-border bg-card p-4">
-              <ArrayInput<API.TimePeriod>
-                fields={[
-                  {
-                    name: "start_time",
-                    prefix: t("server_config.fields.start_time", "Start time"),
-                    type: "time",
-                    step: "1",
-                  },
-                  {
-                    name: "end_time",
-                    prefix: t("server_config.fields.end_time", "End time"),
-                    type: "time",
-                    step: "1",
-                  },
-                  {
-                    name: "multiplier",
-                    prefix: t("server_config.fields.multiplier", "Multiplier"),
-                    type: "number",
-                    placeholder: "1.0",
-                  },
-                ]}
-                onChange={setTimeSlots}
-                resetOnEmpty
-                value={timeSlots}
-              />
-            </div>
-          </div>
+          </>
+        }
+        serverCount={serverCount}
+      />
+      <div className="v2-toolbar">
+        <h2 className="font-medium text-sm">
+          {t("server_config.dynamic_multiplier", "Dynamic multiplier")}
+        </h2>
+        <button
+          className="v2-btn-outline"
+          disabled={!readReady(readQuery) || safety.busy}
+          onClick={() =>
+            append({ start_time: "", end_time: "", multiplier: 1 })
+          }
+          type="button"
+        >
+          <Plus aria-hidden="true" className="size-3.5" />
+          {t("workbench.addPeriod", "Add period")}
+        </button>
+      </div>
+      <div className="network-workspace__body v2-scroll">
+        <ReadBoundary query={readQuery}>
+          <section className="border-b px-3 py-4 sm:px-4">
+            <MultiplierTimeline24h periods={timeSlots} />
+          </section>
+          <Form {...form}>
+            <form
+              id={formId}
+              noValidate
+              onSubmit={safety.handleSubmit(savePeriods)}
+            >
+              {safety.summary}
+              {fields.length ? (
+                <div className="divide-y divide-border">
+                  {fields.map((period, index) => (
+                    <fieldset
+                      className="network-period-row"
+                      disabled={safety.busy}
+                      key={period.id}
+                    >
+                      <legend className="sr-only">
+                        {t("workbench.periodNumber", "Period {{number}}", {
+                          number: index + 1,
+                        })}
+                      </legend>
+                      {columns.map(({ name, label }) => (
+                        <FormField
+                          control={form.control}
+                          key={name}
+                          name={`periods.${index}.${name}`}
+                          render={({ field }) => (
+                            <FormItem className="min-w-0">
+                              <FormLabel>{label}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  className="max-md:min-h-11"
+                                  inputMode={
+                                    name === "multiplier"
+                                      ? "decimal"
+                                      : undefined
+                                  }
+                                  onChange={(event) =>
+                                    field.onChange(
+                                      name === "multiplier"
+                                        ? event.currentTarget.valueAsNumber
+                                        : event.currentTarget.value
+                                    )
+                                  }
+                                  step={name === "multiplier" ? "any" : 1}
+                                  type={
+                                    name === "multiplier" ? "number" : "time"
+                                  }
+                                  value={
+                                    typeof field.value === "number" &&
+                                    !Number.isFinite(field.value)
+                                      ? ""
+                                      : field.value
+                                  }
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                          rules={{
+                            validate: (value) =>
+                              (name === "multiplier"
+                                ? Number.isFinite(value)
+                                : Boolean(value)) ||
+                              t(
+                                "workbench.periodRequired",
+                                "Enter a valid value"
+                              ),
+                          }}
+                        />
+                      ))}
+                      <Button
+                        aria-label={t(
+                          "workbench.removePeriod",
+                          "Remove period {{number}}",
+                          { number: index + 1 }
+                        )}
+                        className="min-h-11 min-w-11 self-start text-destructive max-md:mt-[1.125rem] max-md:justify-self-end md:mt-4 md:min-h-9 md:min-w-9"
+                        onClick={() => remove(index)}
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </fieldset>
+                  ))}
+                </div>
+              ) : (
+                <p className="p-8 text-center text-muted-foreground text-sm">
+                  {t(
+                    "workbench.noPeriods",
+                    "No scheduled periods. The multiplier is 1× all day."
+                  )}
+                </p>
+              )}
+            </form>
+          </Form>
         </ReadBoundary>
       </div>
-    </div>
+      {safety.dialogs}
+    </>
   );
 }
 

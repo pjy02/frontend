@@ -16,6 +16,7 @@ interface DataToolbarProps<TData> {
   params?: IParams[];
   filters?: Record<string, unknown>;
   title?: ReactNode;
+  showTitle?: boolean;
   toolbar?: ReactNode | ReactNode[];
   loading?: boolean;
   refreshSucceeded?: boolean;
@@ -40,6 +41,7 @@ export function DataToolbar<TData>({
   params,
   filters,
   title,
+  showTitle,
   toolbar,
   loading,
   refreshSucceeded,
@@ -79,7 +81,11 @@ export function DataToolbar<TData>({
           }
         >
           {title ? (
-            <div className={isLinear ? "sr-only" : "px-1 font-medium text-sm"}>
+            <div
+              className={
+                isLinear && !showTitle ? "sr-only" : "px-1 font-medium text-sm"
+              }
+            >
               {title}
             </div>
           ) : null}

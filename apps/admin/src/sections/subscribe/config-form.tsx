@@ -12,7 +12,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@workspace/ui/components/form";
-import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { EnhancedInput } from "@workspace/ui/composed/enhanced-input";
@@ -34,7 +33,9 @@ import {
 } from "@/components/read-boundary";
 import {
   WorkspaceDialog,
+  WorkspaceDialogBody,
   WorkspaceDialogContent,
+  WorkspaceDialogDescription,
   WorkspaceDialogFooter,
   WorkspaceDialogHeader,
   WorkspaceDialogTitle,
@@ -109,24 +110,9 @@ export default function ConfigForm() {
   return (
     <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
       <WorkspaceDialogTrigger asChild>
-        <button
-          className="flex w-full items-center justify-between text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
-          type="button"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Icon className="h-5 w-5 text-primary" icon="mdi:cog" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium">
-                {t("config.title", "Subscription Configuration")}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                {t("config.description", "Manage subscription system settings")}
-              </p>
-            </div>
-          </div>
-          <Icon className="size-6" icon="mdi:chevron-right" />
+        <button className="v2-btn-outline" type="button">
+          <Icon className="size-3.5" icon="mdi:cog" />
+          {t("config.title", "Subscription Configuration")}
         </button>
       </WorkspaceDialogTrigger>
       <WorkspaceDialogContent size="lg">
@@ -134,12 +120,15 @@ export default function ConfigForm() {
           <WorkspaceDialogTitle>
             {t("config.title", "Subscription Configuration")}
           </WorkspaceDialogTitle>
+          <WorkspaceDialogDescription>
+            {t("config.description", "Manage subscription system settings")}
+          </WorkspaceDialogDescription>
         </WorkspaceDialogHeader>
-        <ScrollArea className="min-h-0 flex-1 px-5 py-5 sm:px-7 sm:py-6">
+        <WorkspaceDialogBody>
           <ReadBoundary configuration query={readQuery}>
             <Form {...form}>
               <form
-                className="space-y-2 pt-4"
+                className="grid gap-4"
                 id="subscribe-config-form"
                 onSubmit={safety.handleSubmit(onSubmit)}
               >
@@ -412,7 +401,7 @@ export default function ConfigForm() {
               </form>
             </Form>
           </ReadBoundary>
-        </ScrollArea>
+        </WorkspaceDialogBody>
         <WorkspaceDialogFooter className="flex-row justify-end gap-2">
           <Button
             disabled={safety.busy}

@@ -354,8 +354,10 @@ test("node filters share paginated inventory and never expose filtered sorting",
   await search.fill("");
   await search.press("Enter");
   await rows.filter({ hasText: "Domain node" }).waitFor();
-  await page.getByText("Address type", { exact: true }).click();
-  await page.getByRole("option", { name: "IPv6", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Address type" })
+    .getByRole("button", { name: "IPv6", exact: true })
+    .click();
   await rows.filter({ hasText: "Domain node" }).waitFor({ state: "hidden" });
   const ipv6 = rows.filter({ hasText: "HK-isvoro node" });
   await ipv6.getByText(`[${ip}]:443`, { exact: true }).waitFor();
@@ -570,6 +572,107 @@ test("narrow phone node cards keep details, filters, and actions usable", async 
   await filters.getByRole("button", { name: "All", exact: true }).tap();
   await page.getByRole("article", { name: "Domain node", exact: true }).waitFor();
   await card.getByRole("button", { name: "Reorder", exact: true }).waitFor();
+});
+
+test("subscription uses the network header and keeps configuration and client actions accessible", async (t) => {
+  const creations = [];
+  const client = {
+    id: 1,
+    name: "Clash fixture",
+    description: "Desktop and mobile client",
+    output_format: "clash",
+    user_agent: "clash-fixture",
+    download_link: { android: "https://example.com/android" },
+    is_default: false,
+  };
+  const page = await fixture(t, "admin", (path, request) => {
+    if (path.endsWith("/admin/application/subscribe_application_list")) {
+      return { data: { list: [client], total: 1 } };
+    }
+    if (path.endsWith("/admin/system/subscribe_config")) {
+      return { data: { subscribe_path: "fixture-path", show_tutorial: true } };
+    }
+    if (path.endsWith("/admin/application/") && request.method() === "POST") {
+      creations.push(request.postDataJSON());
+      return { data: { id: 2 } };
+    }
+  });
+  await page.goto(`${origin}/#/dashboard/subscribe`);
+  const nav = page.getByRole("navigation", { name: "Network workspace switcher" });
+  assert.equal(await nav.getByRole("link", { name: /Subscriptions/ }).getAttribute("aria-current"), "page");
+  await page.getByRole("row").filter({ hasText: client.name }).waitFor();
+  await page.getByRole("button", { name: "Subscription Configuration", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Subscription Configuration" });
+  const pathField = settings.getByLabel("Subscription Path", { exact: true });
+  await pathField.waitFor();
+  assert.equal(await pathField.inputValue(), "fixture-path");
+  await settings.getByRole("button", { name: "Cancel" }).click();
+  await settings.waitFor({ state: "hidden" });
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  const card = page.getByRole("article", { name: client.name });
+  await card.getByText(client.description).waitFor();
+  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit Client" });
+  const nameField = editor.getByLabel("Name", { exact: true });
+  await nameField.waitFor();
+  assert.equal(await nameField.inputValue(), client.name);
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await editor.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Add Client", exact: true }).click();
+  const add = page.getByRole("dialog", { name: "Add Client" });
+  await add.getByLabel("Name", { exact: true }).fill("New fixture client");
+  await add.getByLabel("User agent", { exact: true }).fill("fixture-agent");
+  await add.getByRole("tab", { name: "Templates" }).click();
+  await add.getByLabel("Output Format", { exact: true }).selectOption("json");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    true
+  );
+  await add.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm save", exact: true }).click();
+  await add.waitFor({ state: "hidden" });
+  assert.equal(creations.length, 1);
+  assert.equal(creations[0].output_format, "json");
+});
+
+test("multiplier periods can be edited and saved with the network layout on a phone", async (t) => {
+  let periods = [{ start_time: "08:00:00", end_time: "09:00:00", multiplier: 2 }];
+  const writes = [];
+  const page = await fixture(
+    t,
+    "admin",
+    (path, request) => {
+      if (path.endsWith("/admin/system/get_node_multiplier")) {
+        return { data: { periods } };
+      }
+      if (path.endsWith("/admin/system/set_node_multiplier")) {
+        const body = request.postDataJSON();
+        writes.push(body);
+        periods = body.periods;
+        return { data: {} };
+      }
+    },
+    { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } }
+  );
+  await page.goto(`${origin}/#/dashboard/servers?tab=multiplier`);
+  const nav = page.getByRole("navigation", { name: "Network workspace switcher" });
+  assert.equal(await nav.getByRole("link", { name: /Multiplier/ }).getAttribute("aria-current"), "page");
+  const add = page.getByRole("button", { name: "Add period", exact: true });
+  await add.tap();
+  const second = page.getByRole("group", { name: "Period 2", exact: true });
+  await second.getByLabel("Start time", { exact: true }).fill("23:00:00");
+  await second.getByLabel("End time", { exact: true }).fill("01:00:00");
+  await second.getByRole("spinbutton", { name: "Multiplier" }).fill("1.5");
+  await page.getByRole("button", { name: "Save", exact: true }).tap();
+  await page.getByRole("button", { name: "Confirm save", exact: true }).tap();
+  await page.getByRole("button", { name: "Save", exact: true }).waitFor();
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].periods[0], { start_time: "08:00:00", end_time: "09:00:00", multiplier: 2 });
+  assert.match(writes[0].periods[1].start_time, /^23:00(?::00)?$/);
+  assert.match(writes[0].periods[1].end_time, /^01:00(?::00)?$/);
+  assert.equal(writes[0].periods[1].multiplier, 1.5);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
 test("mail history isolates HTML and blocks automatic external media loads", async (t) => {

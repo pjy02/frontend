@@ -25,8 +25,8 @@ export interface IParams {
   label?: string;
   placeholder?: string;
   options?: { label: string; value: string }[];
-  /** Show the options as touch buttons on phones, with this label clearing the filter. */
-  mobileAllLabel?: string;
+  /** Render option buttons with this label for the unfiltered state. */
+  allOptionsLabel?: string;
   type?: "text" | "select" | "date";
 }
 interface ColumnFilterProps<TData> {
@@ -71,8 +71,39 @@ export function ColumnFilter<TData>({
   };
 
   const renderFilter = (param: IParams, fullWidth = false) => {
+    if (param.options?.length && param.allOptionsLabel) {
+      return (
+        <div
+          aria-label={
+            param.label || param.placeholder || t("table.filter", "Filter")
+          }
+          className="flex min-w-0 flex-wrap gap-1.5 max-md:order-last max-md:w-full"
+          data-slot="column-filter-options"
+          key={param.key}
+          role="group"
+        >
+          {[{ label: param.allOptionsLabel, value: "" }, ...param.options].map(
+            ({ label, value }) => {
+              const active = (filters?.[param.key] || "") === value;
+              return (
+                <Button
+                  aria-pressed={active}
+                  className="h-7 px-2.5 max-md:min-h-11 max-md:flex-1"
+                  key={value}
+                  onClick={() => updateFilter(param.key, value)}
+                  type="button"
+                  variant={active ? "secondary" : "outline"}
+                >
+                  {label}
+                </Button>
+              );
+            }
+          )}
+        </div>
+      );
+    }
     if (param.options || param.type === "select") {
-      const select = (
+      return (
         <Combobox
           className={
             fullWidth
@@ -89,39 +120,6 @@ export function ColumnFilter<TData>({
           placeholder={param.placeholder || t("table.choose", "Choose...")}
           value={filters?.[param.key] || ""}
         />
-      );
-      if (!(param.options?.length && param.mobileAllLabel) || fullWidth) {
-        return select;
-      }
-      return (
-        <div className="w-full min-w-0 md:w-auto" key={param.key}>
-          <div
-            aria-label={
-              param.label || param.placeholder || t("table.filter", "Filter")
-            }
-            className="flex flex-wrap gap-1.5 md:hidden"
-            role="group"
-          >
-            {[{ label: param.mobileAllLabel, value: "" }, ...param.options].map(
-              ({ label, value }) => {
-                const active = (filters?.[param.key] || "") === value;
-                return (
-                  <Button
-                    aria-pressed={active}
-                    className="h-auto min-h-11 flex-1 whitespace-normal px-2 py-1.5"
-                    key={value}
-                    onClick={() => updateFilter(param.key, value)}
-                    type="button"
-                    variant={active ? "default" : "outline"}
-                  >
-                    {label}
-                  </Button>
-                );
-              }
-            )}
-          </div>
-          <div className="hidden md:block">{select}</div>
-        </div>
       );
     }
     if (param.type === "date") {
@@ -169,6 +167,7 @@ export function ColumnFilter<TData>({
                 ? "min-w-0 sm:min-w-32"
                 : "min-w-0 sm:min-w-36"
         }
+        data-slot={isSearch ? "column-filter-search" : undefined}
         key={param.key}
       >
         {isSearch ? (

@@ -25,7 +25,10 @@ import {
 } from "@/components/admin-action-menu";
 import { AsyncSwitch, synchronizeTable } from "@/components/async-switch";
 import { StatusChip } from "@/components/status-chip";
-import { NetworkViewBar } from "@/sections/network/network-workbench-tabs";
+import {
+  NetworkViewBar,
+  NetworkWorkspace,
+} from "@/sections/network/network-workbench-tabs";
 import {
   readNodeInventory,
   refreshNodeInventory,
@@ -41,7 +44,7 @@ import {
   type NodeAddressKind,
   nodeAddressKind,
 } from "@/utils/node-address";
-import NodeForm from "./node-form";
+import NodeForm, { type NodeFormValues } from "./node-form";
 import { planNodeSort, sortNodes } from "./sort-nodes";
 import "./node-routes.css";
 
@@ -116,6 +119,31 @@ export default function Nodes() {
   const { getServerName, getServerAddress, getProtocolPort } = useServer();
   const { fetchTags } = useNode();
 
+  async function handleCreate(values: NodeFormValues) {
+    setLoading(true);
+    try {
+      await createNode({
+        name: values.name,
+        server_id: Number(values.server_id),
+        protocol: values.protocol,
+        listener_id: values.listener_id,
+        address: values.address,
+        port: values.port,
+        tags: values.tags,
+        enabled: false,
+      });
+      toast.success(t("created", "Created"));
+      refreshNodeInventory();
+      ref.current?.refresh({ reason: "create" });
+      fetchTags();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function renderStatus(node: API.Node, compact = false) {
     return (
       <AsyncSwitch
@@ -146,9 +174,19 @@ export default function Nodes() {
   }
 
   return (
-    <div className="node-routes-workspace v2-workspace v2-view-enter">
-      <NetworkViewBar />
-      <div className="min-w-0 flex-1 px-3 py-4 sm:px-4">
+    <NetworkWorkspace className="node-routes-workspace">
+      <NetworkViewBar
+        actions={
+          <NodeForm
+            loading={loading}
+            onSubmit={handleCreate}
+            title={t("drawerCreateTitle", "Create Node")}
+            trigger={t("drawerCreateTitle", "Create Node")}
+            triggerClassName="v2-cta"
+          />
+        }
+      />
+      <div className="network-workspace__body v2-scroll">
         <ProTable<API.Node, NodeFilters>
           action={ref}
           actions={{
@@ -299,40 +337,6 @@ export default function Nodes() {
               ),
             },
           ]}
-          header={{
-            toolbar: (
-              <NodeForm
-                loading={loading}
-                onSubmit={async (values) => {
-                  setLoading(true);
-                  try {
-                    const body: API.CreateNodeRequest = {
-                      name: values.name,
-                      server_id: Number(values.server_id!),
-                      protocol: values.protocol,
-                      listener_id: values.listener_id,
-                      address: values.address,
-                      port: Number(values.port!),
-                      tags: values.tags || [],
-                      enabled: false,
-                    };
-                    await createNode(body);
-                    toast.success(t("created", "Created"));
-                    refreshNodeInventory();
-                    ref.current?.refresh({ reason: "create" });
-                    fetchTags();
-                    setLoading(false);
-                    return true;
-                  } catch {
-                    setLoading(false);
-                    return false;
-                  }
-                }}
-                title={t("drawerCreateTitle", "Create Node")}
-                trigger={t("drawerCreateTitle", "Create Node")}
-              />
-            ),
-          }}
           mobile={{
             getAriaLabel: (row) => String(row.name || row.id),
             render: (row) => (
@@ -370,10 +374,9 @@ export default function Nodes() {
           }}
           pagination={false}
           params={[
-            { key: "search" },
             {
               key: "addressKind",
-              mobileAllLabel: t("allAddresses", "All"),
+              allOptionsLabel: t("allAddresses", "All"),
               placeholder: t("addressKind", "Address type"),
               options: [
                 { label: "IPv4", value: "ipv4" },
@@ -381,6 +384,7 @@ export default function Nodes() {
                 { label: t("hostname", "Domain"), value: "hostname" },
               ],
             },
+            { key: "search" },
           ]}
           request={async (_pagination, filter, { refresh, signal }) => {
             const nodes = await readNodeInventory({ refresh, signal });
@@ -396,9 +400,10 @@ export default function Nodes() {
             return { list, total: list.length };
           }}
           sortOnlyUnfiltered
+          variant="linear"
         />
       </div>
-    </div>
+    </NetworkWorkspace>
   );
 }
 

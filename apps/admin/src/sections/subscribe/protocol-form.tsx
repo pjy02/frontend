@@ -14,15 +14,6 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
-import { ScrollArea } from "@workspace/ui/components/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select";
-import { Switch } from "@workspace/ui/components/switch";
 import {
   Tabs,
   TabsContent,
@@ -51,19 +42,25 @@ import {
   getApplicationSubscribeApplicationList as getSubscribeApplicationList,
   putApplicationSubscribeApplication as updateSubscribeApplication,
 } from "@workspace/ui/services/admin/admin";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
+import { AsyncSwitch } from "@/components/async-switch";
 import { useFormSafety } from "@/components/form-safety";
 import {
   WorkspaceDialog,
+  WorkspaceDialogBody,
   WorkspaceDialogContent,
   WorkspaceDialogFooter,
   WorkspaceDialogHeader,
   WorkspaceDialogTitle,
 } from "@/components/workspace-dialog";
+import {
+  NetworkViewBar,
+  NetworkWorkspace,
+} from "@/sections/network/network-workbench-tabs";
 import { subscribeSchema } from "./schema";
 import { TemplatePreview } from "./template-preview";
 
@@ -95,7 +92,15 @@ const createClientFormSchema = (t: any) =>
 
 type ClientFormData = z.infer<ReturnType<typeof createClientFormSchema>>;
 
-export function ProtocolForm() {
+const outputFormats = [
+  ["base64", "Base64"],
+  ["yaml", "YAML"],
+  ["json", "JSON"],
+  ["conf", "CONF"],
+  ["plain", "Plain Text"],
+] as const;
+
+export function ProtocolForm({ configuration }: { configuration: ReactNode }) {
   const { t } = useTranslation("subscribe");
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -151,48 +156,74 @@ export function ProtocolForm() {
     };
   };
 
+  function renderDefault(client: API.SubscribeApplication, compact = false) {
+    return (
+      <AsyncSwitch
+        checked={client.is_default}
+        compact={compact}
+        field="is_default"
+        id={client.id}
+        label={t("table.columns.default", "Default")}
+        onSync={async () => {
+          await tableRef.current?.refresh({
+            reason: "edit",
+            rowIds: [client.id],
+          });
+        }}
+        onWrite={(checked) =>
+          updateSubscribeApplication({ ...client, is_default: checked })
+        }
+        resource="subscribe-application"
+      />
+    );
+  }
+
+  function renderName(client: API.SubscribeApplication) {
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        {client.icon && (
+          <img
+            alt=""
+            className="size-6 shrink-0 rounded object-contain"
+            height={24}
+            src={client.icon}
+            width={24}
+          />
+        )}
+        <span className="wrap-anywhere font-medium">{client.name}</span>
+      </div>
+    );
+  }
+
+  function renderFormat(client: API.SubscribeApplication) {
+    return (
+      <Badge className="text-xs" variant="secondary">
+        {t(`outputFormats.${client.output_format}`, client.output_format) ||
+          client.output_format}
+      </Badge>
+    );
+  }
+
+  function renderPlatforms(client: API.SubscribeApplication) {
+    return Object.entries(client.download_link || {})
+      .filter(([, url]) => Boolean(url))
+      .map(([platform]) => (
+        <Badge className="text-xs" key={platform} variant="outline">
+          {t(`platforms.${platform}`, platform)}
+        </Badge>
+      ));
+  }
+
   const columns: ColumnDef<API.SubscribeApplication, any>[] = [
     {
       accessorKey: "is_default",
       header: t("table.columns.default", "Default"),
-      cell: ({ row }) => (
-        <Switch
-          checked={row.original.is_default}
-          onCheckedChange={async (checked) => {
-            await updateSubscribeApplication({
-              ...row.original,
-              is_default: checked,
-            });
-            tableRef.current?.refresh({
-              reason: "edit",
-              rowIds: [row.original.id],
-            });
-          }}
-        />
-      ),
+      cell: ({ row }) => renderDefault(row.original),
     },
     {
       accessorKey: "name",
       header: t("table.columns.name", "Client Name"),
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          {row.original.icon && (
-            <div className="relative h-6 w-6 flex-shrink-0">
-              <img
-                alt={row.original.name}
-                className="h-full w-full rounded object-contain"
-                height={24}
-                onError={() => {
-                  console.log(`Failed to load image for ${row.original.name}`);
-                }}
-                src={row.original.icon}
-                width={24}
-              />
-            </div>
-          )}
-          <span className="font-medium">{row.original.name}</span>
-        </div>
-      ),
+      cell: ({ row }) => renderName(row.original),
     },
     {
       accessorKey: "user_agent",
@@ -206,32 +237,14 @@ export function ProtocolForm() {
     {
       accessorKey: "output_format",
       header: t("table.columns.outputFormat", "Output Format"),
-      cell: ({ row }) => (
-        <Badge className="text-xs" variant="secondary">
-          {t(
-            `outputFormats.${row.original.output_format}`,
-            row.original.output_format
-          ) || row.original.output_format}
-        </Badge>
-      ),
+      cell: ({ row }) => renderFormat(row.original),
     },
     {
       accessorKey: "download_link",
       header: t("table.columns.supportedPlatforms", "Supported Platforms"),
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
-          {Object.entries(row.original.download_link || {}).map(
-            ([key, value]) => {
-              if (value) {
-                return (
-                  <Badge className="text-xs" key={key} variant="secondary">
-                    {t(`platforms.${key}`, key)}
-                  </Badge>
-                );
-              }
-              return null;
-            }
-          )}
+          {renderPlatforms(row.original)}
         </div>
       ),
     },
@@ -364,76 +377,88 @@ export function ProtocolForm() {
   };
 
   return (
-    <>
-      <ProTable<API.SubscribeApplication, Record<string, unknown>>
-        action={tableRef}
-        actions={{
-          render: (row: API.SubscribeApplication) => [
-            <TemplatePreview
-              applicationId={row.id}
-              key="preview"
-              output_format={row.output_format}
-            />,
-            <Button
-              key="edit"
-              onClick={() =>
-                handleEdit(row as unknown as API.SubscribeApplication)
-              }
-            >
-              {t("actions.edit", "Edit")}
-            </Button>,
-            <ConfirmButton
-              cancelText={t("actions.cancel", "Cancel")}
-              confirmText={t("actions.confirm", "Confirm")}
-              description={t(
-                "actions.deleteWarning",
-                "This operation cannot be undone. Are you sure you want to delete this client?"
-              )}
-              key="delete"
-              onConfirm={() =>
-                handleDelete(row as unknown as API.SubscribeApplication)
-              }
-              title={t("actions.confirmDelete", "Confirm Delete")}
-              trigger={
-                <Button disabled={loading} variant="destructive">
-                  {t("actions.delete", "Delete")}
-                </Button>
-              }
-            />,
-          ],
-          batchRender: (rows: API.SubscribeApplication[]) => [
-            <ConfirmButton
-              cancelText={t("actions.cancel", "Cancel")}
-              confirmText={t("actions.confirm", "Confirm")}
-              description={t(
-                "actions.batchDeleteWarning",
-                "Are you sure you want to delete the selected {count} clients?",
-                {
-                  count: rows.length,
+    <NetworkWorkspace>
+      <NetworkViewBar
+        actions={
+          <>
+            {configuration}
+            <button className="v2-cta" onClick={handleAdd} type="button">
+              {t("form.addTitle", "Add Client")}
+            </button>
+          </>
+        }
+      />
+      <div className="network-workspace__body v2-scroll">
+        <ProTable<API.SubscribeApplication, Record<string, unknown>>
+          action={tableRef}
+          actions={{
+            visibleCount: 2,
+            render: (row: API.SubscribeApplication) => [
+              <Button
+                key="edit"
+                onClick={() =>
+                  handleEdit(row as unknown as API.SubscribeApplication)
                 }
-              )}
-              key="batchDelete"
-              onConfirm={() =>
-                handleBatchDelete(rows as unknown as API.SubscribeApplication[])
-              }
-              title={t("actions.confirmDelete", "Confirm Delete")}
-              trigger={
-                <Button variant="destructive">
-                  {t("actions.batchDelete", "Batch Delete")}
-                </Button>
-              }
-            />,
-          ],
-        }}
-        columns={columns}
-        header={{
-          title: (
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">
-                {t("protocol.title", "Client Management")}
-              </h2>
+              >
+                {t("actions.edit", "Edit")}
+              </Button>,
+              <TemplatePreview
+                applicationId={row.id}
+                key="preview"
+                output_format={row.output_format}
+              />,
+              <ConfirmButton
+                cancelText={t("actions.cancel", "Cancel")}
+                confirmText={t("actions.confirm", "Confirm")}
+                description={t(
+                  "actions.deleteWarning",
+                  "This operation cannot be undone. Are you sure you want to delete this client?"
+                )}
+                key="delete"
+                onConfirm={() =>
+                  handleDelete(row as unknown as API.SubscribeApplication)
+                }
+                title={t("actions.confirmDelete", "Confirm Delete")}
+                trigger={
+                  <Button disabled={loading} variant="destructive">
+                    {t("actions.delete", "Delete")}
+                  </Button>
+                }
+              />,
+            ],
+            batchRender: (rows: API.SubscribeApplication[]) => [
+              <ConfirmButton
+                cancelText={t("actions.cancel", "Cancel")}
+                confirmText={t("actions.confirm", "Confirm")}
+                description={t(
+                  "actions.batchDeleteWarning",
+                  "Are you sure you want to delete the selected {count} clients?",
+                  {
+                    count: rows.length,
+                  }
+                )}
+                key="batchDelete"
+                onConfirm={() =>
+                  handleBatchDelete(
+                    rows as unknown as API.SubscribeApplication[]
+                  )
+                }
+                title={t("actions.confirmDelete", "Confirm Delete")}
+                trigger={
+                  <Button variant="destructive">
+                    {t("actions.batchDelete", "Batch Delete")}
+                  </Button>
+                }
+              />,
+            ],
+          }}
+          columns={columns}
+          header={{
+            showTitle: true,
+            title: <h2>{t("protocol.title", "Client Management")}</h2>,
+            toolbar: (
               <a
-                className="inline-flex items-center gap-2 rounded-md px-3 py-1 font-medium text-primary text-sm hover:underline"
+                className="v2-btn-outline"
                 href="https://github.com/perfect-panel/subscription-template"
                 rel="noreferrer noopener"
                 target="_blank"
@@ -445,14 +470,40 @@ export function ProtocolForm() {
                   icon="mdi:open-in-new"
                 />
               </a>
-            </div>
-          ),
-          toolbar: (
-            <Button onClick={handleAdd}>{t("actions.add", "Add")}</Button>
-          ),
-        }}
-        request={request}
-      />
+            ),
+          }}
+          mobile={{
+            getAriaLabel: (client) => client.name,
+            render: (client) => (
+              <div className="grid min-w-0 gap-2">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="min-w-0">{renderName(client)}</h2>
+                  <div className="flex shrink-0 items-center gap-2 text-muted-foreground text-xs">
+                    {t("table.columns.default", "Default")}
+                    {renderDefault(client, true)}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {renderFormat(client)}
+                  {renderPlatforms(client)}
+                </div>
+                {client.user_agent && (
+                  <p className="wrap-anywhere font-mono text-muted-foreground text-xs">
+                    {client.user_agent}
+                  </p>
+                )}
+                {client.description && (
+                  <p className="wrap-anywhere text-muted-foreground text-sm">
+                    {client.description}
+                  </p>
+                )}
+              </div>
+            ),
+          }}
+          request={request}
+          variant="linear"
+        />
+      </div>
 
       <WorkspaceDialog onOpenChange={safety.requestOpenChange} open={open}>
         <WorkspaceDialogContent size="xl">
@@ -463,7 +514,7 @@ export function ProtocolForm() {
                 : t("form.addTitle", "Add Client")}
             </WorkspaceDialogTitle>
           </WorkspaceDialogHeader>
-          <ScrollArea className="min-h-0 flex-1 px-5 sm:px-7">
+          <WorkspaceDialogBody>
             <Form {...form}>
               <form className="space-y-6 py-4">
                 {safety.summary}
@@ -594,31 +645,27 @@ export function ProtocolForm() {
                             {t("form.fields.outputFormat", "Output Format")}
                           </FormLabel>
                           <FormControl>
-                            <Select
-                              onValueChange={field.onChange}
-                              value={field.value}
+                            <select
+                              {...field}
+                              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11 max-md:text-base"
                             >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select ..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="base64">
-                                  {t("outputFormats.base64", "Base64")}
-                                </SelectItem>
-                                <SelectItem value="yaml">
-                                  {t("outputFormats.yaml", "YAML")}
-                                </SelectItem>
-                                <SelectItem value="json">
-                                  {t("outputFormats.json", "JSON")}
-                                </SelectItem>
-                                <SelectItem value="conf">
-                                  {t("outputFormats.conf", "CONF")}
-                                </SelectItem>
-                                <SelectItem value="plain">
-                                  {t("outputFormats.plain", "Plain Text")}
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
+                              <option value="">
+                                {t("components:table.choose", "Choose...")}
+                              </option>
+                              {field.value &&
+                                !outputFormats.some(
+                                  ([format]) => format === field.value
+                                ) && (
+                                  <option value={field.value}>
+                                    {field.value}
+                                  </option>
+                                )}
+                              {outputFormats.map(([format, label]) => (
+                                <option key={format} value={format}>
+                                  {t(`outputFormats.${format}`, label)}
+                                </option>
+                              ))}
+                            </select>
                           </FormControl>
                           <FormDescription>
                             {t(
@@ -950,7 +997,7 @@ export function ProtocolForm() {
                 </Tabs>
               </form>
             </Form>
-          </ScrollArea>
+          </WorkspaceDialogBody>
           <WorkspaceDialogFooter className="flex-row justify-end gap-2">
             <Button
               onClick={() => safety.requestOpenChange(false)}
@@ -972,6 +1019,6 @@ export function ProtocolForm() {
         </WorkspaceDialogContent>
         {safety.dialogs}
       </WorkspaceDialog>
-    </>
+    </NetworkWorkspace>
   );
 }

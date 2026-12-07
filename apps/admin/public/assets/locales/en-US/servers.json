@@ -301,6 +301,11 @@
     "colStatus": "Status",
     "colOnline": "Online",
     "newServer": "+ New Server",
-    "multiplierSubtitle": "Automatically scale traffic accounting multipliers across peak and off-peak hours"
+    "multiplierSubtitle": "Automatically scale traffic accounting multipliers across peak and off-peak hours",
+    "addPeriod": "Add period",
+    "periodNumber": "Period {{number}}",
+    "removePeriod": "Remove period {{number}}",
+    "periodRequired": "Enter a valid value",
+    "noPeriods": "No scheduled periods. The multiplier is 1× all day."
   }
 }

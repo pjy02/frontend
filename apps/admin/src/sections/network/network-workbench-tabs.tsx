@@ -4,6 +4,7 @@ import type React from "react";
 import { useTranslation } from "react-i18next";
 import { useNode } from "@/stores/node";
 import { useServer } from "@/stores/server";
+import "./network-workspace.css";
 
 export type NetworkWorkbenchTab =
   | "servers"
@@ -116,17 +117,30 @@ export function NetworkViewBar({
 
   return (
     <header className={cn("v2-viewbar", className)}>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="mr-1.5 font-semibold text-[12.5px] text-foreground tracking-[-0.015em]">
+      <div className="network-viewbar__navigation flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="network-viewbar__label mr-1.5 font-semibold text-[12.5px] text-foreground tracking-[-0.015em]">
           {t("workbench.network", "Network")}
         </span>
         <NetworkWorkbenchTabs nodeCount={nodeCount} serverCount={serverCount} />
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        <div className="network-viewbar__actions flex shrink-0 flex-wrap items-center gap-1.5">
           {actions}
         </div>
       ) : null}
     </header>
+  );
+}
+
+export function NetworkWorkspace({
+  children,
+  className,
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn("network-workspace v2-workspace v2-view-enter", className)}
+    >
+      {children}
+    </div>
   );
 }

@@ -80,12 +80,14 @@ function normalizeValues(v?: Partial<NodeFormValues>): Partial<NodeFormValues> {
 
 export default function NodeForm(props: {
   trigger: string;
+  triggerClassName?: string;
   title: string;
   loading?: boolean;
   initialValues?: Partial<NodeFormValues>;
   onSubmit: (values: NodeFormValues) => Promise<boolean> | boolean;
 }) {
-  const { trigger, title, loading, initialValues, onSubmit } = props;
+  const { trigger, triggerClassName, title, loading, initialValues, onSubmit } =
+    props;
   const { t } = useTranslation("nodes");
   const Scheme = useMemo(() => buildSchema(t), [t]);
   const [open, setOpen] = useState(false);
@@ -295,7 +297,7 @@ export default function NodeForm(props: {
     >
       <WorkspaceDialogTrigger asChild>
         <Button
-          className="min-h-11 sm:min-h-9"
+          className={triggerClassName ?? "min-h-11 sm:min-h-9"}
           onClick={() => {
             form.reset({
               name: "",
