@@ -45,5 +45,8 @@
   "editor_endpoint": "Node endpoint",
   "no_enabled_protocols": "No enabled protocols",
   "search_servers": "Search servers by name or address",
-  "server_no_matches": "No matching servers."
+  "server_no_matches": "No matching servers.",
+  "allAddresses": "All",
+  "nodeDetails": "Node details",
+  "serverAddress": "Server address"
 }

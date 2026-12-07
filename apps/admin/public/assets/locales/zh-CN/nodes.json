@@ -45,5 +45,8 @@
   "editor_endpoint": "节点入口",
   "no_enabled_protocols": "没有已启用的协议",
   "search_servers": "按服务器名称或地址搜索",
-  "server_no_matches": "未找到匹配的服务器。"
+  "server_no_matches": "未找到匹配的服务器。",
+  "allAddresses": "全部",
+  "nodeDetails": "节点详情",
+  "serverAddress": "服务器地址"
 }

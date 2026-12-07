@@ -14,8 +14,8 @@ import {
   postServerNodeStatusToggle as toggleNodeStatus,
   postServerNodeUpdate as updateNode,
 } from "@workspace/ui/services/admin/admin";
-import { Copy, MoreVertical, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronDown, Copy, MoreVertical, Trash2 } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -43,10 +43,15 @@ import {
 } from "@/utils/node-address";
 import NodeForm from "./node-form";
 import { planNodeSort, sortNodes } from "./sort-nodes";
+import "./node-routes.css";
 
 type NodeFilters = { search?: string; addressKind?: NodeAddressKind };
 
-function NodeEndpoint({ address, port }: Pick<API.Node, "address" | "port">) {
+function NodeEndpoint({
+  address,
+  port,
+  mobile,
+}: Pick<API.Node, "address" | "port"> & { mobile?: boolean }) {
   const { t } = useTranslation("nodes");
   const endpoint = formatNodeEndpoint(address || "", port);
   if (!endpoint) return <span>—</span>;
@@ -77,13 +82,19 @@ function NodeEndpoint({ address, port }: Pick<API.Node, "address" | "port">) {
 
   const copyLabel = t("copyAddress", "Copy node address");
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div
+      className={
+        mobile
+          ? "flex min-w-0 items-center justify-between gap-2 rounded-lg bg-muted/55 pl-3"
+          : "flex min-w-0 items-center gap-1"
+      }
+    >
       <span className="min-w-0 select-text font-mono text-sm [overflow-wrap:anywhere]">
         {endpoint}
       </span>
       <Button
         aria-label={copyLabel}
-        className="size-8 shrink-0"
+        className={mobile ? "size-11 shrink-0" : "size-8 shrink-0"}
         onClick={copyAddress}
         size="icon"
         title={copyLabel}
@@ -105,8 +116,37 @@ export default function Nodes() {
   const { getServerName, getServerAddress, getProtocolPort } = useServer();
   const { fetchTags } = useNode();
 
+  function renderStatus(node: API.Node, compact = false) {
+    return (
+      <AsyncSwitch
+        checked={Boolean(node.enabled)}
+        compact={compact}
+        field="enabled"
+        id={node.id}
+        label={t("enabled", "Enabled")}
+        onSync={async () => {
+          await readNodeInventory({ refresh: true });
+          await synchronizeTable(ref, node.id);
+          fetchTags();
+        }}
+        onWrite={async (checked) => {
+          await toggleNodeStatus({ id: node.id, enable: checked });
+          toast.success(
+            checked ? t("enabled_on", "Enabled") : t("enabled_off", "Disabled")
+          );
+        }}
+        resource="node"
+        status={(value) => (
+          <StatusChip dot={false} tone={value ? "success" : "neutral"}>
+            {value ? t("enabled_on", "Enabled") : t("enabled_off", "Disabled")}
+          </StatusChip>
+        )}
+      />
+    );
+  }
+
   return (
-    <div className="v2-workspace v2-view-enter">
+    <div className="node-routes-workspace v2-workspace v2-view-enter">
       <NetworkViewBar />
       <div className="min-w-0 flex-1 px-3 py-4 sm:px-4">
         <ProTable<API.Node, NodeFilters>
@@ -192,41 +232,7 @@ export default function Nodes() {
             {
               id: "enabled",
               header: t("enabled", "Enabled"),
-              cell: ({ row }) => (
-                <AsyncSwitch
-                  checked={Boolean(row.original.enabled)}
-                  field="enabled"
-                  id={row.original.id}
-                  label={t("enabled", "Enabled")}
-                  onSync={async () => {
-                    await readNodeInventory({ refresh: true });
-                    await synchronizeTable(ref, row.original.id);
-                    fetchTags();
-                  }}
-                  onWrite={async (checked) => {
-                    await toggleNodeStatus({
-                      id: row.original.id,
-                      enable: checked,
-                    });
-                    toast.success(
-                      checked
-                        ? t("enabled_on", "Enabled")
-                        : t("enabled_off", "Disabled")
-                    );
-                  }}
-                  resource="node"
-                  status={(value) => (
-                    <StatusChip
-                      dot={false}
-                      tone={value ? "success" : "neutral"}
-                    >
-                      {value
-                        ? t("enabled_on", "Enabled")
-                        : t("enabled_off", "Disabled")}
-                    </StatusChip>
-                  )}
-                />
-              ),
+              cell: ({ row }) => renderStatus(row.original),
             },
             { accessorKey: "name", header: t("name", "Name") },
 
@@ -323,96 +329,24 @@ export default function Nodes() {
                   }
                 }}
                 title={t("drawerCreateTitle", "Create Node")}
-                trigger={t("create", "Create")}
+                trigger={t("drawerCreateTitle", "Create Node")}
               />
             ),
           }}
           mobile={{
             getAriaLabel: (row) => String(row.name || row.id),
             render: (row) => (
-              <div className="admin-tablet-node-summary space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Badge className="shrink-0">{row.id}</Badge>
-                      <h2 className="truncate font-semibold text-base">
-                        {row.name || "—"}
-                      </h2>
-                    </div>
-                    <div className="mt-1 break-all font-mono text-muted-foreground text-sm">
-                      <NodeEndpoint address={row.address} port={row.port} />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <AsyncSwitch
-                      checked={Boolean(row.enabled)}
-                      compact
-                      field="enabled"
-                      id={row.id}
-                      label={t("enabled", "Enabled")}
-                      onSync={async () => {
-                        await readNodeInventory({ refresh: true });
-                        await synchronizeTable(ref, row.id);
-                        fetchTags();
-                      }}
-                      onWrite={async (checked) => {
-                        await toggleNodeStatus({ id: row.id, enable: checked });
-                        toast.success(
-                          checked
-                            ? t("enabled_on", "Enabled")
-                            : t("enabled_off", "Disabled")
-                        );
-                      }}
-                      resource="node"
-                    />
-                    <StatusChip
-                      dot={false}
-                      tone={row.enabled ? "success" : "neutral"}
-                    >
-                      {row.enabled
-                        ? t("enabled_on", "Enabled")
-                        : t("enabled_off", "Disabled")}
-                    </StatusChip>
-                  </div>
-                </div>
-
-                <dl className="grid gap-2.5 rounded-lg bg-muted/40 p-3 text-sm">
-                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3">
-                    <dt className="text-muted-foreground">
-                      {t("server", "Server")}
-                    </dt>
-                    <dd className="wrap-anywhere text-right font-medium">
-                      {getServerName(row.server_id)}
-                      <span className="block font-mono text-muted-foreground text-xs">
-                        {getServerAddress(row.server_id)}
-                      </span>
-                    </dd>
-                  </div>
-                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3">
-                    <dt className="text-muted-foreground">
-                      {t("protocol", "Protocol")}
-                    </dt>
-                    <dd className="wrap-anywhere text-right font-mono text-xs">
-                      {row.protocol}:
-                      {getProtocolPort(
-                        row.server_id,
-                        row.protocol,
-                        row.listener_id
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-
-                {row.tags?.length ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {row.tags.map((tag) => (
-                      <Badge key={tag} variant="outline">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              <NodeMobileCard
+                node={row}
+                protocolPort={getProtocolPort(
+                  row.server_id,
+                  row.protocol,
+                  row.listener_id
+                )}
+                serverAddress={getServerAddress(row.server_id)}
+                serverName={getServerName(row.server_id)}
+                status={renderStatus(row, true)}
+              />
             ),
           }}
           onSort={async (source, target, items) => {
@@ -439,6 +373,7 @@ export default function Nodes() {
             { key: "search" },
             {
               key: "addressKind",
+              mobileAllLabel: t("allAddresses", "All"),
               placeholder: t("addressKind", "Address type"),
               options: [
                 { label: "IPv4", value: "ipv4" },
@@ -463,6 +398,102 @@ export default function Nodes() {
           sortOnlyUnfiltered
         />
       </div>
+    </div>
+  );
+}
+
+function NodeMobileCard({
+  node,
+  protocolPort,
+  serverAddress,
+  serverName,
+  status,
+}: {
+  node: API.Node;
+  protocolPort: string;
+  serverAddress: string;
+  serverName: string;
+  status: ReactNode;
+}) {
+  const { t } = useTranslation("nodes");
+  const hasServerAddress = serverAddress && serverAddress !== "—";
+
+  return (
+    <div className="admin-tablet-node-summary space-y-3">
+      <div className="min-w-0 space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 py-1">
+            <h2 className="wrap-anywhere font-semibold text-base leading-snug">
+              {node.name || "—"}
+            </h2>
+            <span className="font-mono text-muted-foreground text-xs">
+              #{node.id}
+            </span>
+          </div>
+          <div className="shrink-0">{status}</div>
+        </div>
+        <NodeEndpoint address={node.address} mobile port={node.port} />
+      </div>
+
+      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm">
+        <div className="min-w-0">
+          <dt className="text-muted-foreground text-xs">
+            {t("server", "Server")}
+          </dt>
+          <dd className="wrap-anywhere font-medium">{serverName || "—"}</dd>
+        </div>
+        <div className="text-right">
+          <dt className="text-muted-foreground text-xs">
+            {t("protocol", "Protocol")}
+          </dt>
+          <dd className="wrap-anywhere font-medium font-mono">
+            {node.protocol || "—"}
+            {protocolPort !== "—" && `:${protocolPort}`}
+          </dd>
+        </div>
+      </dl>
+
+      {(hasServerAddress || Boolean(node.tags?.length)) && (
+        <details className="group border-t">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
+            {t("nodeDetails", "Node details")}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 group-open:rotate-180"
+            />
+          </summary>
+          <dl className="grid gap-3 pb-2">
+            {hasServerAddress && (
+              <div>
+                <dt className="text-muted-foreground text-xs">
+                  {t("serverAddress", "Server address")}
+                </dt>
+                <dd className="wrap-anywhere select-text font-mono text-sm">
+                  {serverAddress}
+                </dd>
+              </div>
+            )}
+            {node.tags?.length ? (
+              <div>
+                <dt className="mb-1 text-muted-foreground text-xs">
+                  {t("tags", "Tags")}
+                </dt>
+                <dd className="flex flex-wrap gap-1.5">
+                  {node.tags.map((tag) => (
+                    <Badge
+                      className="wrap-anywhere min-w-0 max-w-full whitespace-normal"
+                      key={tag}
+                      variant="outline"
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </details>
+      )}
     </div>
   );
 }

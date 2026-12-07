@@ -367,7 +367,7 @@ test("node filters share paginated inventory and never expose filtered sorting",
   await handles.first().waitFor({ state: "hidden" });
   assert.equal(reads, 6);
 
-  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Create Node", exact: true }).click();
   const form = page.getByRole("dialog", { name: "Create Node" });
   failServers = true;
   await form.getByRole("button", { name: "Refresh servers" }).click();
@@ -436,7 +436,7 @@ test("phone taps can select an IPv6 server and a specific listener, then create 
   );
 
   await page.goto(`${origin}/#/dashboard/nodes`);
-  await page.getByRole("button", { name: "Create", exact: true }).tap();
+  await page.getByRole("button", { name: "Create Node", exact: true }).tap();
   const form = page.getByRole("dialog", { name: "Create Node" });
   const protocol = form.getByLabel("Protocol", { exact: true });
   const server = form.getByLabel("Server", { exact: true });
@@ -479,6 +479,97 @@ test("phone taps can select an IPv6 server and a specific listener, then create 
       enabled: false,
     },
   ]);
+});
+
+test("narrow phone node cards keep details, filters, and actions usable", async (t) => {
+  const name = "HK-isvoro-Tokyo-Long-Route-Name-For-A-Narrow-Phone";
+  const address = "2001:0db8:85a3:0000:0000:8a2e:0370:7334";
+  const tag = "Long-mobile-node-permission-group-tag";
+  const phoneNode = { ...nodes[1], name, address, tags: [tag] };
+  const writes = [];
+  const page = await fixture(
+    t,
+    "admin",
+    (path, request) => {
+      if (path.endsWith("/admin/server/list")) {
+        return { data: { list: [firstServer, secondServer], total: 2 } };
+      }
+      if (path.endsWith("/admin/server/node/list")) {
+        return { data: { list: [nodes[0], phoneNode, nodes[2]], total: 3 } };
+      }
+      if (path.endsWith("/admin/server/node/tags")) return { data: { tags: [] } };
+      if (path.endsWith("/admin/server/node/status/toggle")) {
+        const body = request.postDataJSON();
+        writes.push(body);
+        phoneNode.enabled = body.enable;
+        return { data: {} };
+      }
+    },
+    { hasTouch: true, isMobile: true, viewport: { width: 320, height: 700 } }
+  );
+  await page.goto(`${origin}/#/dashboard/nodes`);
+  const card = page.getByRole("article", { name, exact: true });
+  const title = card.getByRole("heading", { name, exact: true });
+  await title.waitFor();
+  await card
+    .getByRole("button", { name: "Reorder", exact: true })
+    .locator("svg")
+    .waitFor();
+  const filters = page.getByRole("group", { name: "Address type" });
+  await filters.getByRole("button", { name: "IPv6", exact: true }).tap();
+  await page
+    .getByRole("article", { name: "Domain node", exact: true })
+    .waitFor({ state: "hidden" });
+  await card
+    .getByRole("button", { name: "Reorder", exact: true })
+    .waitFor({ state: "hidden" });
+  assert.equal(
+    await filters
+      .getByRole("button", { name: "IPv6", exact: true })
+      .getAttribute("aria-pressed"),
+    "true"
+  );
+
+  const copy = card.getByRole("button", { name: "Copy node address" });
+  const dimensions = await copy.boundingBox();
+  assert.ok(dimensions && dimensions.width >= 44 && dimensions.height >= 44);
+  await copy.tap();
+  assert.equal(
+    await page.evaluate(() => sessionStorage.getItem("copied")),
+    `[${address}]:443`
+  );
+  await card.getByText("Node details", { exact: true }).tap();
+  await card.getByText(tag, { exact: true }).waitFor();
+  assert.equal(
+    await card.evaluate((element) => element.scrollWidth <= element.clientWidth),
+    true
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    true
+  );
+
+  await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().endsWith("/admin/server/node/status/toggle")
+    ),
+    card.getByRole("switch", { name: "Enabled", exact: true }).tap(),
+  ]);
+  await card.getByText("Disabled", { exact: true }).waitFor();
+  assert.deepEqual(writes, [{ id: phoneNode.id, enable: false }]);
+  await card.getByRole("button", { name: "Edit", exact: true }).tap();
+  const editor = page.getByRole("dialog", { name: "Edit Node" });
+  await editor.waitFor();
+  assert.equal(
+    await editor.getByLabel("Name", { exact: true }).inputValue(),
+    name
+  );
+  await editor.getByRole("button", { name: "Cancel", exact: true }).tap();
+  await editor.waitFor({ state: "hidden" });
+
+  await filters.getByRole("button", { name: "All", exact: true }).tap();
+  await page.getByRole("article", { name: "Domain node", exact: true }).waitFor();
+  await card.getByRole("button", { name: "Reorder", exact: true }).waitFor();
 });
 
 test("mail history isolates HTML and blocks automatic external media loads", async (t) => {
