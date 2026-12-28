@@ -1,4 +1,5 @@
 {
+  "balanceInsufficient": "Insufficient balance",
   "balanceRecharge": "Balance Recharge",
   "billing": {
     "billingTitle": "Product Billing",
@@ -81,5 +82,9 @@
     "orderMissing": "The order could not be opened.",
     "paymentMethodsFailed": "Could not load payment methods.",
     "retry": "Retry"
-  }
+  },
+  "commissionDeductHint": "Available commission",
+  "commissionDeduct": "Use commission",
+  "commissionDeductNote": "Converted to gift credit, which cannot be withdrawn.",
+  "commissionDeductFailed": "Conversion failed"
 }

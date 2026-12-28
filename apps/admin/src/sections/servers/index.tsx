@@ -757,7 +757,11 @@ function ServerRowActions({
         ...((listenerIdSupported || server.listener_revision) && {
           listener_mode: !!server.listener_mode,
         }),
-        protocols: (server.protocols || []).map(copyListener),
+        protocols: (server.protocols || []).map((protocol) => ({
+          ...copyListener(protocol),
+          listener_id: "",
+          certificate_slot: "",
+        })),
       };
       const configResp = await getServerNodeConfig(
         { server_id: server.id },

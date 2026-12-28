@@ -1,18 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
 import {
   postV1PublicOrderPre,
   postV1PublicPortalPre,
 } from "@workspace/ui/services/user/user";
 import { useTranslation } from "react-i18next";
-import { useAvailablePaymentMethods } from "./payment-methods";
+import {
+  isBalanceInsufficient,
+  useAvailablePaymentMethods,
+} from "./payment-methods";
+
+export const orderQuoteKey = ["orderQuote"] as const;
+export const commissionConversionKey = ["commissionConvert"] as const;
 
 export function useOrderQuote(
   kind: "guest" | "purchase" | "renewal",
   { subscribe_id, quantity, payment, coupon }: API.PrePurchaseOrderRequest,
-  options: { open: boolean; renewalId?: number }
+  options: { open: boolean; renewalId?: number; balance?: number }
 ) {
   const methods = useAvailablePaymentMethods(kind !== "guest", options.open);
+  const converting =
+    useIsMutating({ mutationKey: commissionConversionKey }) > 0;
   const methodReady = Boolean(
     methods.isSuccess && methods.data?.some((item) => item.id === payment)
   );
@@ -20,7 +28,7 @@ export function useOrderQuote(
   const request = { subscribe_id, quantity, payment, coupon };
   const quote = useQuery({
     enabled,
-    queryKey: ["orderQuote", kind, options.renewalId, request],
+    queryKey: [...orderQuoteKey, kind, options.renewalId, request],
     queryFn: async ({ signal }) => {
       const requestOptions = { signal, skipErrorHandler: true };
       const response =
@@ -36,9 +44,21 @@ export function useOrderQuote(
     retry: false,
   });
   const confirmed = enabled && quote.isSuccess && !quote.isFetching;
+  const data = confirmed ? quote.data : undefined;
+  const due = data ? data.amount - (data.fee_amount ?? 0) : undefined;
+  const free = data?.amount === 0;
+  const hasBalanceMethod = methods.data?.some((method) => method.id === -1);
+  const validPayment =
+    kind === "guest" ||
+    ((!(free && hasBalanceMethod) || payment === -1) &&
+      (payment !== -1 || !isBalanceInsufficient(due, options.balance ?? 0)) &&
+      !converting);
   return {
+    canSubmit: confirmed && validPayment,
     confirmed,
-    data: confirmed ? quote.data : undefined,
+    data,
+    due,
+    free,
     methods,
     quote,
   };

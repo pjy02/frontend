@@ -11,7 +11,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "HTTP API for PPanel's Hertz server. Application errors are returned in the response code and message fields.",
+        "description": "HTTP API for PPanel's Hertz server. Native application errors are returned in the response code and message fields. The v2board endpoints require Legacy.Mode=v2board and use legacy HTTP statuses and response bodies. Legacy node endpoints also require a migrated node token.",
         "title": "PPanel API",
         "contact": {},
         "version": "1.0"
@@ -1547,6 +1547,56 @@
                 }
             }
         },
+        "/v1/public/user/commission_convert": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Convert commission to gift credit",
+                "parameters": [
+                    {
+                        "description": "Request parameters",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CommissionConvertRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/result.ResponseSuccessBean"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CommissionConvertResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/v1/public/user/commission_log": {
             "get": {
                 "security": [
@@ -2954,6 +3004,35 @@
             "properties": {
                 "orderNo": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.CommissionConvertRequest": {
+            "type": "object",
+            "required": [
+                "amount"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "maximum": 2000000000
+                }
+            }
+        },
+        "dto.CommissionConvertResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "commission": {
+                    "type": "integer"
+                },
+                "convert_no": {
+                    "type": "string"
+                },
+                "gift_amount": {
+                    "type": "integer"
                 }
             }
         },
@@ -4736,6 +4815,18 @@
             "type": "apiKey",
             "name": "X-Telegram-Bot-Api-Secret-Token",
             "in": "header"
+        },
+        "V2BoardAuthData": {
+            "description": "Session credential from legacy login or registration. A POST may also send auth_data with the request fields. This value takes precedence over the Authorization header.",
+            "type": "apiKey",
+            "name": "auth_data",
+            "in": "query"
+        },
+        "V2BoardNodeToken": {
+            "description": "Original V2Board node token configured during migration.",
+            "type": "apiKey",
+            "name": "token",
+            "in": "query"
         }
     }
 }

@@ -246,11 +246,22 @@ test("guest checkout validates the quote and restores its credential after reloa
 test("server reads recover and copying reports which changes were actually saved", async (t) => {
   let failRead = true;
   const writes = [];
-  const page = await fixture(t, "admin", (path, _request, search) => {
+  let copied;
+  const source = {
+    ...secondServer,
+    listener_mode: true,
+    listener_revision: 1,
+    protocols: [{
+      ...secondServer.protocols[0],
+      listener_id: "d6c98765-a28b-4708-8d40-d86a1c40d916",
+      certificate_slot: "vless",
+    }],
+  };
+  const page = await fixture(t, "admin", (path, request, search) => {
     if (path.endsWith("/admin/server/list")) {
       return failRead && search.get("size") === "100"
         ? unavailable
-        : { data: { list: [secondServer], total: 1 } };
+        : { data: { list: [source], total: 1 } };
     }
     if (path.endsWith("/admin/server/node_config")) {
       writes.push("read");
@@ -260,7 +271,10 @@ test("server reads recover and copying reports which changes were actually saved
         },
       };
     }
-    if (path.endsWith("/admin/server/create")) writes.push("create");
+    if (path.endsWith("/admin/server/create")) {
+      writes.push("create");
+      copied = request.postDataJSON();
+    }
     if (path.endsWith("/admin/server/node_config/update"))
       writes.push("override");
   });
@@ -282,6 +296,58 @@ test("server reads recover and copying reports which changes were actually saved
     .getByText("Server created. Node configuration was not copied.")
     .waitFor();
   assert.deepEqual(writes, ["read", "create"]);
+  assert.equal(copied?.listener_mode, true);
+  assert.equal(copied?.protocols[0]?.listener_id, "");
+  assert.equal(copied?.protocols[0]?.certificate_slot, "");
+});
+
+test("site settings only submit the payment return option when the backend exposes it", async (t) => {
+  let supportsReturnSetting = false;
+  let allowAnyReturn = false;
+  const saves = [];
+  const page = await fixture(t, "admin", (path, request) => {
+    if (!path.endsWith("/admin/system/site_config")) return;
+    if (request.method() === "PUT") {
+      const saved = request.postDataJSON();
+      saves.push(saved);
+      if (supportsReturnSetting) allowAnyReturn = saved.payment_return_any_origin;
+      return { data: {} };
+    }
+    return {
+      data: {
+        site_name: "Fixture site",
+        custom_data: {},
+        ...(supportsReturnSetting ? { payment_return_any_origin: allowAnyReturn } : {}),
+      },
+    };
+  });
+  const settings = page.locator('[data-slot="settings-inline-pane"]');
+  const saveSettings = () => Promise.all([
+    page.waitForResponse((response) =>
+      response.url().endsWith("/admin/system/site_config") &&
+      response.request().method() === "PUT"
+    ),
+    settings.getByRole("button", { name: "Save Settings" }).click(),
+  ]);
+  const waitForSettings = () => {
+    return settings.getByText("Runtime configuration", { exact: true }).waitFor();
+  };
+  const settingName = "Allow Any Payment Return Origin";
+  await page.goto(`${origin}/#/dashboard/system`);
+  await waitForSettings();
+  assert.equal(await settings.getByRole("switch", { name: settingName }).count(), 0);
+  await saveSettings();
+  assert.equal(Object.hasOwn(saves[0], "payment_return_any_origin"), false);
+
+  supportsReturnSetting = true;
+  await page.reload();
+  await waitForSettings();
+  const control = settings.getByRole("switch", { name: settingName });
+  await control.waitFor();
+  assert.equal(await control.getAttribute("aria-checked"), "false");
+  await control.click();
+  await saveSettings();
+  assert.equal(saves[1]?.payment_return_any_origin, true);
 });
 
 test("node filters share paginated inventory and never expose filtered sorting", async (t) => {

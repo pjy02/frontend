@@ -15,6 +15,7 @@ import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import CommissionDeduct from "@/sections/subscribe/commission-deduct";
 import CouponInput from "@/sections/subscribe/coupon-input";
 import DurationSelector from "@/sections/subscribe/duration-selector";
 import PaymentMethods from "@/sections/subscribe/payment-methods";
@@ -33,7 +34,7 @@ export default function Purchase({
   setSubscribe,
 }: Readonly<PurchaseProps>) {
   const { t } = useTranslation("subscribe");
-  const { getUserInfo } = useGlobalStore();
+  const { getUserInfo, user } = useGlobalStore();
   const router = useRouter();
   const [params, setParams] = useState<Partial<API.PurchaseOrderRequest>>({
     quantity: 1,
@@ -50,9 +51,12 @@ export default function Purchase({
       payment: params.payment,
       coupon: params.coupon,
     },
-    { open: Boolean(subscribe?.id && params.subscribe_id === subscribe.id) }
+    {
+      open: Boolean(subscribe?.id && params.subscribe_id === subscribe.id),
+      balance: user?.balance,
+    }
   );
-  const canSubmit = quote.confirmed && !loading;
+  const canSubmit = quote.canSubmit && !loading;
 
   useEffect(() => {
     if (subscribe) {
@@ -147,7 +151,10 @@ export default function Purchase({
                 coupon={params.coupon}
                 onChange={(value) => handleChange("coupon", value)}
               />
+              <CommissionDeduct disabled={loading} order={quote.data} />
               <PaymentMethods
+                due={quote.due}
+                free={quote.free}
                 onChange={(value) => {
                   handleChange("payment", value);
                 }}

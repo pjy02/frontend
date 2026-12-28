@@ -16,6 +16,7 @@ import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import CommissionDeduct from "@/sections/subscribe/commission-deduct";
 import CouponInput from "@/sections/subscribe/coupon-input";
 import DurationSelector from "@/sections/subscribe/duration-selector";
 import PaymentMethods from "@/sections/subscribe/payment-methods";
@@ -36,7 +37,7 @@ export default function Renewal({
   className,
 }: Readonly<RenewalProps>) {
   const { t } = useTranslation("subscribe");
-  const { getUserInfo } = useGlobalStore();
+  const { getUserInfo, user } = useGlobalStore();
   const navigate = useNavigate();
   const [open, setOpen] = useState<boolean>(false);
   const [params, setParams] = useState<Partial<API.RenewalOrderRequest>>({
@@ -54,9 +55,13 @@ export default function Renewal({
       payment: params.payment,
       coupon: params.coupon,
     },
-    { open: open && params.user_subscribe_id === id, renewalId: id }
+    {
+      open: open && params.user_subscribe_id === id,
+      renewalId: id,
+      balance: user?.balance,
+    }
   );
-  const canSubmit = quote.confirmed && !loading;
+  const canSubmit = quote.canSubmit && !loading;
 
   useEffect(() => {
     if (subscribe.id && id) {
@@ -154,7 +159,10 @@ export default function Renewal({
                 coupon={params.coupon}
                 onChange={(value) => handleChange("coupon", value)}
               />
+              <CommissionDeduct disabled={loading} order={quote.data} />
               <PaymentMethods
+                due={quote.due}
+                free={quote.free}
                 onChange={(value) => {
                   handleChange("payment", value);
                 }}

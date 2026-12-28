@@ -84,3 +84,61 @@ it("blocks the purchase when the new quote fails, even if a previous quote succe
   expect(result.current.confirmed).toBe(false);
   expect(result.current.data).toBeUndefined();
 });
+
+it("waits for a confirmed balance quote before submitting a zero-amount order", async () => {
+  services.methods.mockResolvedValue({
+    data: { data: { list: [{ id: 8 }, { id: -1 }] } },
+  });
+  services.quote.mockResolvedValue({
+    data: { data: { amount: 0, fee_amount: 0 } },
+  });
+  const client = new QueryClient();
+  const { result, rerender } = renderHook(
+    ({ payment }) =>
+      useOrderQuote(
+        "purchase",
+        { subscribe_id: 1, payment, quantity: 1 },
+        { open: true, balance: 0 }
+      ),
+    {
+      initialProps: { payment: 8 },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }
+  );
+  await waitFor(() => expect(result.current.free).toBe(true));
+  expect(result.current.canSubmit).toBe(false);
+  rerender({ payment: -1 });
+  expect(result.current.canSubmit).toBe(false);
+  await waitFor(() => expect(result.current.canSubmit).toBe(true));
+});
+
+it("blocks a confirmed balance quote when the balance cannot cover the amount due", async () => {
+  services.methods.mockResolvedValue({
+    data: { data: { list: [{ id: -1 }] } },
+  });
+  services.quote.mockResolvedValue({
+    data: { data: { amount: 1100, fee_amount: 100 } },
+  });
+  const client = new QueryClient();
+  const { result, rerender } = renderHook(
+    ({ balance }) =>
+      useOrderQuote(
+        "renewal",
+        { subscribe_id: 1, payment: -1, quantity: 1 },
+        { open: true, renewalId: 4, balance }
+      ),
+    {
+      initialProps: { balance: 999 },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }
+  );
+  await waitFor(() => expect(result.current.confirmed).toBe(true));
+  expect(result.current.due).toBe(1000);
+  expect(result.current.canSubmit).toBe(false);
+  rerender({ balance: 1000 });
+  expect(result.current.canSubmit).toBe(true);
+});

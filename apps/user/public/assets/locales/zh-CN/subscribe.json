@@ -1,4 +1,5 @@
 {
+  "balanceInsufficient": "余额不足",
   "balanceRecharge": "余额充值",
   "billing": {
     "billingTitle": "商品账单",
@@ -81,5 +82,9 @@
     "orderMissing": "无法打开订单。",
     "paymentMethodsFailed": "无法加载支付方式。",
     "retry": "重试"
-  }
+  },
+  "commissionDeductHint": "可用佣金",
+  "commissionDeduct": "用佣金抵扣",
+  "commissionDeductNote": "将转为赠送金额，不可提现。",
+  "commissionDeductFailed": "抵扣失败"
 }
