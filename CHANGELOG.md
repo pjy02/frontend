@@ -19,6 +19,12 @@ This document records all notable changes to ShadCN Admin.
 ---
 
 
+## [1.26.2](https://github.com/pjy02/frontend/compare/v1.26.1...v1.26.2) (2026-12-29)
+
+### 🐛 Bug Fixes / 问题修复
+
+* recover subscription forms and validate checkout and node input ([6bf9c60](https://github.com/pjy02/frontend/commit/6bf9c60bcc911449d3b77ee290ab1e5d75134ec7))
+
 ## [1.26.1](https://github.com/pjy02/frontend/compare/v1.26.0...v1.26.1) (2026-12-29)
 
 ### 🐛 Bug Fixes / 问题修复
