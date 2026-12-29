@@ -5,6 +5,8 @@
     "failed": "Unable to load data",
     "failedDescription": "No data has been loaded. Retry before editing or saving.",
     "stale": "Refresh failed. Showing previously loaded data.",
+    "subscriptionPlansFailed": "Could not load subscription plans.",
+    "subscriptionPlansStale": "Could not refresh subscription plans. Showing the last loaded list.",
     "refreshing": "Refreshing; current content is retained",
     "retry": "Retry",
     "unconfigured": "Not configured yet. Complete the fields below to configure it.",

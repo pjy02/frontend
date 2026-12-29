@@ -27,7 +27,7 @@ export function nodeAddressKind(raw: string): NodeAddressKind | undefined {
     }
     return;
   }
-  if (/[\s:/?#@[\]\\]/.test(address)) return;
+  if (/[\s:/?#%@[\]\\]/.test(address)) return;
   try {
     const host = new URL(`http://${address}/`).hostname.replace(/\.$/, "");
     return host &&

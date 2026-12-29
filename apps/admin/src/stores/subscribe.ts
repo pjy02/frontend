@@ -10,6 +10,7 @@ interface SubscribeState {
   // Loading states
   loading: boolean;
   loaded: boolean;
+  loadFailed: boolean;
 
   // Actions
   fetchSubscribes: () => Promise<void>;
@@ -24,6 +25,7 @@ export const useSubscribeStore = create<SubscribeState>((set, get) => ({
   subscribes: [],
   loading: false,
   loaded: false,
+  loadFailed: false,
 
   // Actions
   fetchSubscribes: async () => {
@@ -35,10 +37,10 @@ export const useSubscribeStore = create<SubscribeState>((set, get) => ({
       set({
         subscribes,
         loaded: true,
+        loadFailed: false,
       });
-    } catch (_error) {
-      // Handle error silently
-      set({ loaded: true });
+    } catch {
+      set({ loadFailed: true });
     } finally {
       set({ loading: false });
     }
@@ -56,22 +58,22 @@ export const useSubscribeStore = create<SubscribeState>((set, get) => ({
 }));
 
 export const useSubscribe = () => {
-  const store = useSubscribeStore();
+  const { loaded, loadFailed, loading, fetchSubscribes, ...data } =
+    useSubscribeStore();
 
   // Auto-fetch subscribes
   useEffect(() => {
-    if (!(store.loaded || store.loading)) {
-      store.fetchSubscribes();
+    if (!(loaded || loading || loadFailed)) {
+      fetchSubscribes();
     }
-  }, [store.loaded, store.loading, store.fetchSubscribes]);
+  }, [loaded, loading, loadFailed, fetchSubscribes]);
 
   return {
-    subscribes: store.subscribes,
-    loading: store.loading,
-    loaded: store.loaded,
-    fetchSubscribes: store.fetchSubscribes,
-    getSubscribeName: store.getSubscribeName,
-    getSubscribeById: store.getSubscribeById,
+    ...data,
+    loading,
+    loaded,
+    loadFailed,
+    fetchSubscribes,
   };
 };
 

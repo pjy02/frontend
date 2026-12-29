@@ -47,7 +47,6 @@ import { SubscriptionForm } from "./subscription-form";
 
 export default function UserSubscription({ userId }: { userId: number }) {
   const { t } = useTranslation("user");
-  const [loading, setLoading] = useState(false);
   const ref = useRef<ProTableActions>(null);
 
   return (
@@ -59,18 +58,15 @@ export default function UserSubscription({ userId }: { userId: number }) {
           <SubscriptionForm
             initialData={row}
             key="edit"
-            loading={loading}
             onSubmit={async (values) => {
-              setLoading(true);
-              await updateUserSubscribe({
+              const body = {
+                ...values,
                 user_id: Number(userId),
                 user_subscribe_id: row.id,
-                ...values,
-              });
+              };
+              await updateUserSubscribe(body);
               toast.success(t("updateSuccess", "Updated successfully"));
               ref.current?.refresh({ reason: "edit", rowIds: [row.id] });
-              setLoading(false);
-              return true;
             }}
             title={t("editSubscription", "Edit Subscription")}
             trigger={<Pencil />}
@@ -214,17 +210,13 @@ export default function UserSubscription({ userId }: { userId: number }) {
         toolbar: (
           <SubscriptionForm
             key="create"
-            loading={loading}
             onSubmit={async (values) => {
-              setLoading(true);
               await createUserSubscribe({
                 user_id: Number(userId),
                 ...values,
               });
               toast.success(t("createSuccess", "Created successfully"));
               ref.current?.refresh({ reason: "create" });
-              setLoading(false);
-              return true;
             }}
             title={t("createSubscription", "Create Subscription")}
             trigger={

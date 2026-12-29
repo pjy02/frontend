@@ -1,5 +1,6 @@
 {
   "address": "地址",
+  "invalid_entry_address": "请输入 IPv4、IPv6 地址或域名，端口请单独填写。",
   "cancel": "取消",
   "confirm": "确认",
   "confirmDeleteDesc": "此操作无法撤销。",

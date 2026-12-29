@@ -33,6 +33,7 @@ import {
 import { useNode } from "@/stores/node";
 import { refreshServerInventory, useServer } from "@/stores/server";
 import { canonicalListenerType } from "@/utils/listeners";
+import { nodeAddressKind } from "@/utils/node-address";
 import type { ProtocolType } from "../servers/form-schema/types";
 import { NodeOptionPicker } from "./node-option-picker";
 
@@ -60,7 +61,14 @@ const buildSchema = (t: TFunction) =>
     address: z
       .string()
       .trim()
-      .min(1, t("errors.serverAddrRequired", "Please enter an entry address")),
+      .min(1, t("errors.serverAddrRequired", "Please enter an entry address"))
+      .refine(
+        (value) => !value || Boolean(nodeAddressKind(value)),
+        t(
+          "invalid_entry_address",
+          "Enter an IPv4 address, IPv6 address or hostname. Use the separate Port field for the port."
+        )
+      ),
     port: z
       .number({
         message: t("errors.portRange", "Port must be between 1 and 65535"),

@@ -166,6 +166,7 @@
   "disabled": "已停用",
   "onlineDevicesDescription": "查看活跃会话，并在需要时撤销设备访问。",
   "selectSubscription": "选择订阅",
+  "subscriptionRequired": "请选择订阅套餐。",
   "subscriptionListHint": "分配给该用户的订阅方案",
   "subscriptionManagement": "订阅管理",
   "subscriptionFormDescription": "配置订阅限制、当前用量和到期时间。",

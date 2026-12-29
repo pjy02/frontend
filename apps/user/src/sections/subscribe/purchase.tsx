@@ -67,7 +67,8 @@ export default function Purchase({
       setParams((prev) => ({
         ...prev,
         quantity: defaultQuantity,
-        subscribe_id: subscribe?.id,
+        subscribe_id: subscribe.id,
+        coupon: prev.subscribe_id === subscribe.id ? prev.coupon : "",
       }));
     }
   }, [subscribe]);

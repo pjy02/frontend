@@ -5,6 +5,8 @@
     "failed": "暂时无法加载数据",
     "failedDescription": "尚未成功读取数据，请重试后再编辑或保存。",
     "stale": "刷新失败，正在显示上次读取的数据。",
+    "subscriptionPlansFailed": "暂时无法加载订阅套餐。",
+    "subscriptionPlansStale": "订阅套餐刷新失败，正在显示上次加载的列表。",
     "refreshing": "正在刷新，保留当前内容",
     "retry": "重试",
     "unconfigured": "尚未配置，可填写下方内容完成配置。",

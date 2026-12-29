@@ -166,6 +166,7 @@
   "disabled": "Disabled",
   "onlineDevicesDescription": "Review active sessions and revoke device access when needed.",
   "selectSubscription": "Select subscription",
+  "subscriptionRequired": "Please select a subscription plan.",
   "subscriptionListHint": "Plans assigned to this user",
   "subscriptionManagement": "Subscription management",
   "subscriptionFormDescription": "Configure plan limits, current usage and expiration.",

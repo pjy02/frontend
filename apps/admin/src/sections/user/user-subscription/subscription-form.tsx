@@ -27,59 +27,79 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/settings-workspace";
+import { SubscriptionPlansStatus } from "@/components/subscription-plans-status";
 import { useSubscribe } from "@/stores/subscribe";
 
 interface Props {
   trigger: ReactNode;
   title: string;
-  loading?: boolean;
   initialData?: API.UserSubscribe;
-  onSubmit: (values: any) => Promise<boolean>;
+  onSubmit: (values: SubscriptionFormValues) => Promise<void>;
 }
 
-const formSchema = z.object({
-  subscribe_id: z.number().optional(),
-  traffic: z.number().optional(),
-  speed_limit: z.number().optional(),
-  device_limit: z.number().optional(),
-  expired_at: z.number().nullish().optional(),
-  upload: z.number().optional(),
-  download: z.number().optional(),
-  id: z.number().optional(),
-});
+const formSchema = (requiredPlan: string) =>
+  z.object({
+    subscribe_id: z
+      .number(requiredPlan)
+      .int(requiredPlan)
+      .positive(requiredPlan),
+    traffic: z.number().optional(),
+    speed_limit: z.number().optional(),
+    device_limit: z.number().optional(),
+    expired_at: z.number().optional(),
+    upload: z.number().optional(),
+    download: z.number().optional(),
+    id: z.number().optional(),
+  });
+
+type SubscriptionFormValues = z.infer<ReturnType<typeof formSchema>>;
 
 export function SubscriptionForm({
   trigger,
   title,
-  loading,
   initialData,
   onSubmit,
 }: Props) {
   const { t } = useTranslation("user");
   const [open, setOpen] = useState(false);
+  const defaultValues: SubscriptionFormValues = {
+    subscribe_id: initialData?.subscribe_id ?? 0,
+    traffic: initialData?.traffic ?? 0,
+    upload: initialData?.upload ?? 0,
+    download: initialData?.download ?? 0,
+    expired_at: initialData?.expire_time ?? 0,
+    id: initialData?.id,
+  };
 
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      subscribe_id: initialData?.subscribe_id || 0,
-      traffic: initialData?.traffic || 0,
-      upload: initialData?.upload || 0,
-      download: initialData?.download || 0,
-      expired_at: initialData?.expire_time || 0,
-      ...(initialData && { id: initialData.id }),
-    },
+  const form = useForm<SubscriptionFormValues>({
+    resolver: zodResolver(
+      formSchema(
+        t("subscriptionRequired", "Please select a subscription plan.")
+      )
+    ),
+    defaultValues,
   });
   const safety = useFormSafety({ form, open, onOpenChange: setOpen });
 
-  const handleSubmit = async (values: any) => {
-    const success = await onSubmit(values);
-    if (success === false) throw new Error("Write was not confirmed");
-    if (success) {
-      await safety.completeSave();
-    }
+  const handleSubmit = async (values: SubscriptionFormValues) => {
+    await onSubmit(values);
+    await safety.completeSave();
   };
 
   const { subscribes } = useSubscribe();
+  const planOptions = subscribes.map(({ id, name }) => ({
+    value: id,
+    label: name,
+  }));
+  if (
+    initialData?.subscribe?.name &&
+    !planOptions.some((option) => option.value === initialData.subscribe_id)
+  ) {
+    planOptions.unshift({
+      value: initialData.subscribe_id,
+      label: initialData.subscribe.name,
+    });
+  }
 
   return (
     <Sheet onOpenChange={safety.requestOpenChange} open={open}>
@@ -88,7 +108,7 @@ export function SubscriptionForm({
           aria-label={title}
           className={initialData ? "size-8 rounded-full" : undefined}
           onClick={() => {
-            form.reset();
+            form.reset(initialData ? undefined : defaultValues);
             setOpen(true);
           }}
           size={initialData ? "icon" : "default"}
@@ -130,10 +150,7 @@ export function SubscriptionForm({
                           clearable={false}
                           onBlur={field.onBlur}
                           onChange={field.onChange}
-                          options={subscribes?.map((item) => ({
-                            value: item.id!,
-                            label: item.name!,
-                          }))}
+                          options={planOptions}
                           placeholder={t(
                             "selectSubscription",
                             "Select subscription"
@@ -143,6 +160,7 @@ export function SubscriptionForm({
                         />
                       </FormControl>
                       <FormMessage />
+                      <SubscriptionPlansStatus />
                     </FormItem>
                   )}
                 />
@@ -262,15 +280,15 @@ export function SubscriptionForm({
         </ScrollArea>
         <SheetFooter className="flex-row justify-end gap-2 border-t bg-background px-6 py-4">
           <Button
-            disabled={loading}
+            disabled={safety.busy}
             onClick={() => safety.requestOpenChange(false)}
             variant="outline"
           >
             {t("cancel", "Cancel")}
           </Button>
           <Button
-            disabled={loading}
-            loading={loading || safety.submitting}
+            disabled={safety.busy}
+            loading={safety.submitting}
             loadingLabel={t("components:actions.processing")}
             onClick={safety.handleSubmit(handleSubmit)}
           >

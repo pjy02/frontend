@@ -75,6 +75,22 @@ const site = {
   },
 };
 const user = { id: 1, email: "fixture@example.com", username: "Fixture" };
+const adminAccount = {
+  ...user,
+  enable: true,
+  auth_methods: [{ auth_type: "email", auth_identifier: user.email }],
+};
+const assignedSubscription = {
+  id: 42,
+  subscribe_id: plan.id,
+  subscribe: plan,
+  status: 1,
+  traffic: 1024 ** 3,
+  upload: 0,
+  download: 0,
+  expire_time: 0,
+  token: "fixture-subscription",
+};
 const mime = {
   ".html": "text/html",
   ".css": "text/css",
@@ -243,6 +259,70 @@ test("guest checkout validates the quote and restores its credential after reloa
   );
 });
 
+test("switching products starts a new purchase quote without the old coupon", async (t) => {
+  const coupon = "FIRST-PLAN-ONLY";
+  const quotes = [];
+  const page = await fixture(t, "user", (path, request) => {
+    if (path.endsWith("/public/subscribe/list")) {
+      return {
+        data: {
+          list: [
+            { ...plan, unit_price: 1000 },
+            { ...otherPlan, unit_price: 2000 },
+          ],
+        },
+      };
+    }
+    if (path.endsWith("/portal/payment-method")) {
+      return { data: { list: [payment] } };
+    }
+    if (path.endsWith("/public/order/pre")) {
+      const body = request.postDataJSON();
+      quotes.push(body);
+      if (body.subscribe_id === otherPlan.id && body.coupon === coupon) {
+        return unavailable;
+      }
+      return { data: { amount: body.subscribe_id * 1000 } };
+    }
+  });
+  await page.context().addCookies([
+    { name: "Authorization", value: "fixture-only", url: origin },
+  ]);
+  await page.goto(`${origin}/#/subscribe`);
+
+  const buyPlan = (name) =>
+    page
+      .locator('[data-slot="card"]')
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Buy", exact: true });
+  const editor = page.getByRole("dialog", { name: "Buy Subscription" });
+  const couponField = editor.getByPlaceholder("Enter Coupon Code");
+  const confirmedQuote = page.waitForResponse((response) => {
+    const request = response.request();
+    return (
+      request.url().endsWith("/public/order/pre") &&
+      request.postDataJSON().coupon === coupon
+    );
+  });
+  await buyPlan(plan.name).click();
+  await couponField.fill(coupon);
+  await confirmedQuote;
+  await page.keyboard.press("Escape");
+  await editor.waitFor({ state: "hidden" });
+
+  await buyPlan(otherPlan.name).click();
+  await editor
+    .getByRole("button", { name: "Buy Now", exact: true })
+    .and(editor.locator("button:enabled"))
+    .waitFor();
+  assert.equal(await couponField.inputValue(), "");
+  const newQuotes = quotes.filter(
+    ({ subscribe_id }) => subscribe_id === otherPlan.id
+  );
+  assert.ok(newQuotes.length > 0);
+  assert.ok(newQuotes.every((quote) => !quote.coupon));
+});
+
 test("server reads recover and copying reports which changes were actually saved", async (t) => {
   let failRead = true;
   const writes = [];
@@ -351,46 +431,38 @@ test("site settings only submit the payment return option when the backend expos
 });
 
 test("subscription plans can be selected in the mobile filter and subscription editor", async (t) => {
-  const account = {
-    ...user,
-    enable: true,
-    auth_methods: [{ auth_type: "email", auth_identifier: user.email }],
-  };
-  const subscription = {
-    id: 42,
-    subscribe_id: plan.id,
-    subscribe: plan,
-    status: 1,
-    traffic: 1024 ** 3,
-    upload: 0,
-    download: 0,
-    expire_time: 0,
-    token: "fixture-subscription",
-  };
+  let reads = 0;
   const writes = [];
   const page = await fixture(
     t,
     "admin",
     (path, request) => {
       if (path.endsWith("/admin/subscribe/list")) {
+        if (++reads === 1) return unavailable;
         return { data: { list: [plan, otherPlan], total: 2 } };
       }
       if (path.endsWith("/admin/user/list")) {
-        return { data: { list: [account], total: 1 } };
+        return { data: { list: [adminAccount], total: 1 } };
       }
-      if (path.endsWith("/admin/user/detail")) return { data: account };
+      if (path.endsWith("/admin/user/detail")) return { data: adminAccount };
       if (path.endsWith("/admin/user/subscribe")) {
         if (request.method() === "PUT") {
           writes.push(request.postDataJSON());
           return { data: {} };
         }
-        return { data: { list: [subscription], total: 1 } };
+        return { data: { list: [assignedSubscription], total: 1 } };
       }
     },
     { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } }
   );
 
   await page.goto(`${origin}/#/dashboard/user`);
+  const planError = page.getByText("Could not load subscription plans.");
+  await planError.waitFor();
+  assert.equal(reads, 1);
+  await page.getByRole("button", { name: "Retry", exact: true }).tap();
+  await planError.waitFor({ state: "hidden" });
+  assert.equal(reads, 2);
   await page.getByRole("button", { name: "More filters", exact: true }).tap();
   const filters = page.getByRole("dialog", { name: "More filters" });
   await filters.getByRole("combobox").tap();
@@ -432,8 +504,65 @@ test("subscription plans can be selected in the mobile filter and subscription e
   await editor.waitFor({ state: "hidden" });
   assert.equal(writes.length, 1);
   assert.equal(writes[0].subscribe_id, otherPlan.id);
-  assert.equal(writes[0].user_subscribe_id, subscription.id);
+  assert.equal(writes[0].user_subscribe_id, assignedSubscription.id);
   assert.ok(writes[0].expired_at > 0);
+});
+
+test("subscription forms reject a missing plan and recover from failed writes", async (t) => {
+  let planReads = 0;
+  const writes = { POST: [], PUT: [] };
+  const page = await fixture(t, "admin", (path, request) => {
+    if (path.endsWith("/admin/subscribe/list")) {
+      if (++planReads === 1) return unavailable;
+      return { data: { list: [plan, otherPlan], total: 2 } };
+    }
+    if (path.endsWith("/admin/user/detail")) return { data: adminAccount };
+    if (path.endsWith("/admin/user/subscribe")) {
+      const method = request.method();
+      if (method === "POST" || method === "PUT") {
+        writes[method].push(request.postDataJSON());
+        return writes[method].length === 1 ? unavailable : { data: {} };
+      }
+      return { data: { list: [assignedSubscription], total: 1 } };
+    }
+  });
+
+  await page.goto(`${origin}/#/dashboard/user/1?tab=subscriptions`);
+  for (const [title, method] of [
+    ["Create Subscription", "POST"],
+    ["Edit Subscription", "PUT"],
+  ]) {
+    await page.getByRole("button", { name: title, exact: true }).click();
+    const editor = page.getByRole("dialog", { name: title });
+    const confirm = editor.getByRole("button", { name: "Confirm", exact: true });
+    const cancel = editor.getByRole("button", { name: "Cancel", exact: true });
+    const picker = editor.getByRole("combobox");
+    if (method === "POST") {
+      await editor.getByText("Could not load subscription plans.").waitFor();
+      await confirm.click();
+      await editor
+        .getByText("Please select a subscription plan.", { exact: true })
+        .waitFor();
+      assert.equal(writes.POST.length, 0);
+      await editor.getByRole("button", { name: "Retry", exact: true }).click();
+    }
+    await picker.click();
+    const option = page.getByRole("option", { name: otherPlan.name });
+    await option.click();
+    await option.waitFor({ state: "hidden" });
+    await confirm.click();
+    await editor
+      .getByText("Save failed. Your input has been kept; please retry.")
+      .waitFor();
+    await cancel.and(editor.locator("button:enabled")).waitFor();
+    assert.equal(await picker.innerText(), otherPlan.name);
+    assert.equal(writes[method].length, 1);
+    await confirm.click();
+    await editor.waitFor({ state: "hidden" });
+    assert.equal(writes[method].length, 2);
+    assert.equal(writes[method][1].subscribe_id, otherPlan.id);
+    assert.deepEqual(writes[method][1], writes[method][0]);
+  }
 });
 
 test("node filters share paginated inventory and never expose filtered sorting", async (t) => {
@@ -553,6 +682,17 @@ test("node filters share paginated inventory and never expose filtered sorting",
   );
   await options.getByRole("searchbox").fill("isvoro");
   await page.getByRole("button", { name: /HK-isvoro/ }).click();
+  const address = form.getByLabel("Address", { exact: true });
+  await address.fill("https://edge.example.com:8443/path");
+  await form.getByRole("button", { name: "Confirm", exact: true }).click();
+  await form
+    .getByText(
+      "Enter an IPv4 address, IPv6 address or hostname. Use the separate Port field for the port.",
+      { exact: true }
+    )
+    .waitFor();
+  assert.equal(created, undefined);
+  await address.fill(ip);
   const port = form.getByRole("spinbutton", { name: "Port" });
   assert.equal(await port.inputValue(), "443");
   await port.fill("3083");

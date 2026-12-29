@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { LoadingState, NotFoundState } from "@/components/states";
+import { SubscriptionPlansStatus } from "@/components/subscription-plans-status";
 import { useSubscribe } from "@/stores/subscribe";
 import SubscribeForm from "./subscribe-form";
 
@@ -20,7 +21,8 @@ export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
   const { t } = useTranslation("product");
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
-  const { fetchSubscribes, getSubscribeById, loaded } = useSubscribe();
+  const { fetchSubscribes, getSubscribeById, loaded, loadFailed } =
+    useSubscribe();
   const [saving, setSaving] = useState(false);
   const product =
     productId === undefined ? undefined : getSubscribeById(productId);
@@ -48,11 +50,17 @@ export function ProductRouteEditor({ productId }: ProductRouteEditorProps) {
           }}
           title={fallbackTitle}
         />
-        <LoadingState
-          className="mx-auto w-full max-w-4xl py-8"
-          label={t("loadingProduct", "Loading product")}
-          rows={8}
-        />
+        {loadFailed ? (
+          <div className="mx-auto w-full max-w-4xl py-8">
+            <SubscriptionPlansStatus />
+          </div>
+        ) : (
+          <LoadingState
+            className="mx-auto w-full max-w-4xl py-8"
+            label={t("loadingProduct", "Loading product")}
+            rows={8}
+          />
+        )}
       </div>
     );
   }

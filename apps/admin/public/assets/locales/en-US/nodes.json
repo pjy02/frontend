@@ -1,5 +1,6 @@
 {
   "address": "Address",
+  "invalid_entry_address": "Enter an IPv4 address, IPv6 address or hostname. Use the separate Port field for the port.",
   "cancel": "Cancel",
   "confirm": "Confirm",
   "confirmDeleteDesc": "This action cannot be undone.",

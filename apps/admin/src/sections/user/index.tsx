@@ -37,6 +37,7 @@ import { AsyncSwitch, synchronizeTable } from "@/components/async-switch";
 import { Display } from "@/components/display";
 import { PageHeader } from "@/components/page-header";
 import { StatusChip } from "@/components/status-chip";
+import { SubscriptionPlansStatus } from "@/components/subscription-plans-status";
 import { useSubscribe } from "@/stores/subscribe";
 import { formatDate } from "@/utils/common";
 import {
@@ -107,6 +108,7 @@ export default function User() {
         eyebrow={t("userManagement", "User management")}
         title={t("userList", "Users")}
       />
+      <SubscriptionPlansStatus />
       <ProTable<API.User, API.getUserListParams>
         action={ref}
         actions={{

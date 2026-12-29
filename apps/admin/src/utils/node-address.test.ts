@@ -9,6 +9,8 @@ it.each([
   ["例子.测试", "hostname"],
   ["300.0.0.1", undefined],
   ["https://edge.example.com", undefined],
+  ["edge.example.com:443", undefined],
+  ["edge%2eexample.com", undefined],
   ["", undefined],
 ])("classifies %s using its stored address", (address, kind) => {
   expect(nodeAddressKind(address)).toBe(kind);
