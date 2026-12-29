@@ -1073,6 +1073,10 @@ html.admin-console [data-slot="sheet-content"] {
   z-index: 51;
 }
 
+html.admin-console [data-slot="popover-content"] {
+  z-index: 60;
+}
+
 html.admin-console [data-slot="alert-dialog-overlay"] {
   z-index: 70;
 }

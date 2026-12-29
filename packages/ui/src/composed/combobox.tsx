@@ -30,20 +30,26 @@ type OnChangeType<T, M extends boolean> = M extends true ? T[] : T;
 
 type ComboboxProps<T = string, M extends boolean = false> = {
   multiple?: M;
+  clearable?: boolean;
   options?: Option<T>[];
   placeholder?: string;
   value?: OnChangeType<T, M>;
   onChange: (value: OnChangeType<T, M>) => void;
   className?: string;
-};
+} & Pick<
+  React.ComponentProps<typeof Button>,
+  "aria-describedby" | "aria-invalid" | "id" | "onBlur" | "ref"
+>;
 
 export function Combobox<T, M extends boolean = false>({
   multiple = false as M,
+  clearable = true,
   options = [],
   placeholder,
   value,
   onChange,
   className,
+  ...triggerProps
 }: ComboboxProps<T, M>) {
   const { t } = useTranslation("components");
   const [open, setOpen] = React.useState(false);
@@ -60,8 +66,11 @@ export function Combobox<T, M extends boolean = false>({
         onChange([...newValue, selectedValue] as OnChangeType<T, M>);
       }
     } else {
-      const newValue = selectedValue === value ? ("" as T) : selectedValue;
-      onChange(newValue as OnChangeType<T, M>);
+      if (selectedValue !== value) {
+        onChange(selectedValue as OnChangeType<T, M>);
+      } else if (clearable) {
+        onChange("" as OnChangeType<T, M>);
+      }
       setOpen(false);
     }
   };
@@ -94,12 +103,16 @@ export function Combobox<T, M extends boolean = false>({
           className={cn("w-full items-center justify-between", className)}
           role="combobox"
           variant="outline"
+          {...triggerProps}
         >
           <span className="truncate">{renderButtonLabel()}</span>
           <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-fit p-0">
+      <PopoverContent
+        align="start"
+        className="w-fit min-w-(--radix-popover-trigger-width) max-w-(--radix-popover-content-available-width) p-0"
+      >
         <Command>
           <CommandInput
             className="h-9"
@@ -110,6 +123,7 @@ export function Combobox<T, M extends boolean = false>({
           </CommandEmpty>
           <CommandGroup>
             <CommandList
+              className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]"
               onWheel={(e) => {
                 e.currentTarget.scrollTop += e.deltaY;
               }}

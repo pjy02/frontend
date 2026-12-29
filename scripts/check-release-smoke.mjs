@@ -350,11 +350,105 @@ test("site settings only submit the payment return option when the backend expos
   assert.equal(saves[1]?.payment_return_any_origin, true);
 });
 
+test("subscription plans can be selected in the mobile filter and subscription editor", async (t) => {
+  const account = {
+    ...user,
+    enable: true,
+    auth_methods: [{ auth_type: "email", auth_identifier: user.email }],
+  };
+  const subscription = {
+    id: 42,
+    subscribe_id: plan.id,
+    subscribe: plan,
+    status: 1,
+    traffic: 1024 ** 3,
+    upload: 0,
+    download: 0,
+    expire_time: 0,
+    token: "fixture-subscription",
+  };
+  const writes = [];
+  const page = await fixture(
+    t,
+    "admin",
+    (path, request) => {
+      if (path.endsWith("/admin/subscribe/list")) {
+        return { data: { list: [plan, otherPlan], total: 2 } };
+      }
+      if (path.endsWith("/admin/user/list")) {
+        return { data: { list: [account], total: 1 } };
+      }
+      if (path.endsWith("/admin/user/detail")) return { data: account };
+      if (path.endsWith("/admin/user/subscribe")) {
+        if (request.method() === "PUT") {
+          writes.push(request.postDataJSON());
+          return { data: {} };
+        }
+        return { data: { list: [subscription], total: 1 } };
+      }
+    },
+    { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } }
+  );
+
+  await page.goto(`${origin}/#/dashboard/user`);
+  await page.getByRole("button", { name: "More filters", exact: true }).tap();
+  const filters = page.getByRole("dialog", { name: "More filters" });
+  await filters.getByRole("combobox").tap();
+  const secondPlan = page.getByRole("option", { name: otherPlan.name });
+  await Promise.all([
+    page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        url.pathname.endsWith("/admin/user/list") &&
+        url.searchParams.get("subscribe_id") === String(otherPlan.id)
+      );
+    }),
+    secondPlan.tap(),
+  ]);
+  await filters.getByRole("button", { name: "Done", exact: true }).tap();
+
+  await page.goto(`${origin}/#/dashboard/user/1?tab=subscriptions`);
+  await page
+    .getByRole("button", { name: "Edit Subscription", exact: true })
+    .tap();
+  const editor = page.getByRole("dialog", { name: "Edit Subscription" });
+  const planPicker = editor.getByRole("combobox");
+  assert.equal(await planPicker.innerText(), plan.name);
+  await planPicker.tap();
+  await secondPlan.tap();
+  await secondPlan.waitFor({ state: "hidden" });
+  assert.equal(await planPicker.innerText(), otherPlan.name);
+
+  const datePicker = editor.getByRole("button", {
+    name: "Permanent",
+    exact: true,
+  });
+  await datePicker.tap();
+  assert.equal(await datePicker.getAttribute("aria-expanded"), "true");
+  const day = page.getByRole("grid").getByRole("button").first();
+  await day.tap();
+  await page.keyboard.press("Escape");
+  await editor.getByRole("button", { name: "Confirm", exact: true }).tap();
+  await editor.waitFor({ state: "hidden" });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].subscribe_id, otherPlan.id);
+  assert.equal(writes[0].user_subscribe_id, subscription.id);
+  assert.ok(writes[0].expired_at > 0);
+});
+
 test("node filters share paginated inventory and never expose filtered sorting", async (t) => {
   let reads = 0;
   let failServers = false;
   let created;
   let inventory = nodes.map((entry) => ({ ...entry }));
+  const servers = [
+    ...Array.from({ length: 12 }, (_, index) => ({
+      ...firstServer,
+      id: index + 3,
+      name: `Server ${index + 3}`,
+    })),
+    secondServer,
+  ];
   const page = await fixture(t, "admin", (path, request, search) => {
     if (path.endsWith("/admin/server/node/list")) {
       reads += 1;
@@ -375,7 +469,7 @@ test("node filters share paginated inventory and never expose filtered sorting",
     }
     if (path.endsWith("/admin/server/list")) {
       if (failServers) return unavailable;
-      return { data: { list: [secondServer], total: 1 } };
+      return { data: { list: servers, total: servers.length } };
     }
     if (path.endsWith("/admin/server/node/tags")) return { data: { tags: [] } };
     if (path.endsWith("/admin/server/node/create")) {
@@ -444,8 +538,21 @@ test("node filters share paginated inventory and never expose filtered sorting",
   failServers = false;
   await retry.click();
   await retry.waitFor({ state: "hidden" });
-  await form.getByLabel("Server", { exact: true }).click();
-  await form.getByRole("button", { name: /HK-isvoro/ }).click();
+  const serverPicker = form.getByLabel("Server", { exact: true });
+  await serverPicker.click();
+  const options = page.getByRole("dialog", { name: "Select server…" });
+  const list = options.getByRole("list");
+  assert.ok(
+    await list.evaluate((element) => element.scrollHeight > element.clientHeight)
+  );
+  await list.hover();
+  await page.mouse.wheel(0, 240);
+  await page.waitForFunction(
+    (id) => document.getElementById(id)?.querySelector("ul")?.scrollTop > 0,
+    await serverPicker.getAttribute("aria-controls")
+  );
+  await options.getByRole("searchbox").fill("isvoro");
+  await page.getByRole("button", { name: /HK-isvoro/ }).click();
   const port = form.getByRole("spinbutton", { name: "Port" });
   assert.equal(await port.inputValue(), "443");
   await port.fill("3083");
@@ -510,18 +617,18 @@ test("phone taps can select an IPv6 server and a specific listener, then create 
   const server = form.getByLabel("Server", { exact: true });
   assert.equal(await protocol.isDisabled(), true);
   await server.tap();
-  const search = form.getByRole("searchbox", {
+  const search = page.getByRole("searchbox", {
     name: "Search servers by name or address",
   });
   await search.fill("not present");
-  await form.getByText("No matching servers.").waitFor();
+  await page.getByText("No matching servers.").waitFor();
   await search.fill("isvoro");
-  await form.getByRole("button", { name: /HK-isvoro/ }).waitFor();
+  await page.getByRole("button", { name: /HK-isvoro/ }).waitFor();
   await search.fill("db8::42");
-  await form.getByRole("button", { name: /HK-isvoro/ }).tap();
+  await page.getByRole("button", { name: /HK-isvoro/ }).tap();
   assert.equal(await protocol.innerText(), "Select protocol…");
   await protocol.tap();
-  await form.getByRole("button", { name: /vless · xhttp/ }).tap();
+  await page.getByRole("button", { name: /vless · xhttp/ }).tap();
   assert.equal(
     await form.getByLabel("Address", { exact: true }).inputValue(),
     ip
@@ -632,6 +739,21 @@ test("narrow phone node cards keep details, filters, and actions usable", async 
     await editor.getByLabel("Name", { exact: true }).inputValue(),
     name
   );
+  const server = editor.getByLabel("Server", { exact: true });
+  const body = editor.locator(".admin-workspace-dialog__body");
+  const bodyHeight = await body.evaluate((element) => element.scrollHeight);
+  await server.tap();
+  const search = page.getByRole("searchbox", {
+    name: "Search servers by name or address",
+  });
+  await search.waitFor();
+  assert.equal(
+    await body.evaluate((element) => element.scrollHeight),
+    bodyHeight
+  );
+  await page.keyboard.press("Escape");
+  await search.waitFor({ state: "hidden" });
+  assert.equal(await server.getAttribute("aria-expanded"), "false");
   await editor.getByRole("button", { name: "Cancel", exact: true }).tap();
   await editor.waitFor({ state: "hidden" });
 

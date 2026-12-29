@@ -127,9 +127,9 @@ export function SubscriptionForm({
                       <FormLabel>{t("subscription", "Subscription")}</FormLabel>
                       <FormControl>
                         <Combobox<number, false>
-                          onChange={(value) => {
-                            form.setValue(field.name, value);
-                          }}
+                          clearable={false}
+                          onBlur={field.onBlur}
+                          onChange={field.onChange}
                           options={subscribes?.map((item) => ({
                             value: item.id!,
                             label: item.name!,
@@ -138,6 +138,7 @@ export function SubscriptionForm({
                             "selectSubscription",
                             "Select subscription"
                           )}
+                          ref={field.ref}
                           value={field.value}
                         />
                       </FormControl>
@@ -241,7 +242,7 @@ export function SubscriptionForm({
                       <FormControl>
                         <DatePicker
                           onChange={(value: number | null | undefined) => {
-                            form.setValue(field.name, value || 0);
+                            field.onChange(value || 0);
                           }}
                           placeholder={t("permanent", "Permanent")}
                           value={
