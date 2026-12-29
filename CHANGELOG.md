@@ -19,6 +19,12 @@ This document records all notable changes to ShadCN Admin.
 ---
 
 
+## [1.26.1](https://github.com/pjy02/frontend/compare/v1.26.0...v1.26.1) (2026-12-29)
+
+### 🐛 Bug Fixes / 问题修复
+
+* **admin:** restore subscription and node pickers ([8ad8b3e](https://github.com/pjy02/frontend/commit/8ad8b3e267815b662537ca8eb0e6c040c2e060d9))
+
 ## [1.26.0](https://github.com/pjy02/frontend/compare/v1.25.2...v1.26.0) (2026-12-28)
 
 ### ✨ Features / 新功能
